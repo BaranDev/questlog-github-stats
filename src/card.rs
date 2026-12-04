@@ -118,12 +118,6 @@ impl<'a> Card<'a> {
         self.outlined(&self.assets.text_font, &line, x, tb.y, false, self.title_ink());
     }
 
-    pub fn subtitle(&mut self, s: &str) {
-        let tb = self.painting.anchors.subtitle;
-        let line = if self.truncate { fit(&self.assets.text_font, s, tb.w) } else { s.to_string() };
-        self.outlined(&self.assets.text_font, &line, tb.x, tb.y, false, self.title_ink());
-    }
-
     /// Label left, value right-aligned; the label gives way (trimmed) so big numbers never collide. A value
     /// wider than the row is trimmed too.
     pub fn row(&mut self, label: &str, value: &str, x: i64, y: i64, w: i64) -> String {

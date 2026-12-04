@@ -422,4 +422,24 @@ mod tests {
         assert_eq!(look.label(s, "commits"), "Deeds");
         assert_eq!(look.title_or(s, "streak"), "My Journey");
     }
+
+    #[test]
+    fn a_subtitle_on_the_title_line_starts_after_the_title() {
+        let a = Assets::embedded().unwrap();
+        for scene in a.scene_names() {
+            for (w, langs) in [(Widget::Stats, 5), (Widget::Languages, 5), (Widget::Languages, 3), (Widget::Streak, 5)] {
+                let title = Look { scene: scene.into(), langs, animate: false, title: Some("Wizard".into()), ..Default::default() };
+                let both = Look { subtitle: Some("Mage".into()), ..title.clone() };
+                let mut c = card(&a, w, &title).unwrap();
+                let (tb, sb) = (c.painting.anchors.title, c.painting.anchors.subtitle);
+                let end = tb.x + c.title("Wizard");
+                if sb.y >= tb.y + tb.line_h {
+                    continue; // its own line under the title
+                }
+                let (x, y) = (&render(&a, w, &title, &sample()).unwrap().frames[0], &render(&a, w, &both, &sample()).unwrap().frames[0]);
+                let over = (0..x.px.len()).find(|&i| x.px[i] != y.px[i] && ((i % x.w) as i64) < end);
+                assert!(over.is_none(), "{scene} {w:?} langs={langs}: subtitle over the title at {over:?}");
+            }
+        }
+    }
 }
