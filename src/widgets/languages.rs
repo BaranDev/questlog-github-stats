@@ -77,9 +77,9 @@ fn rune(layer: &mut Image, edge_ink: Rgb, mask: &Image, x: i64, y: i64, color: R
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
     let (scene, painting) = (c.scene, c.painting);
-    c.title(&look.title_or(scene, "languages"));
+    let title_width = c.title(&look.title_or(scene, "languages"));
     if let Some(sub) = &look.subtitle {
-        c.subtitle(sub);
+        c.subtitle_after(sub, title_width);
     }
     let list = painting.anchors.boxes["list"];
     // langs rows (five fill the page); each note line takes the place of the last language rows.

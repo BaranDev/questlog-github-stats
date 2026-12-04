@@ -18,9 +18,9 @@ pub fn tier(current: u32) -> &'static str {
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
     let (assets, scene, painting) = (c.assets, c.scene, c.painting);
-    c.title(&look.title_or(scene, "streak"));
+    let title_width = c.title(&look.title_or(scene, "streak"));
     if let Some(sub) = &look.subtitle {
-        c.subtitle(sub);
+        c.subtitle_after(sub, title_width);
     }
     let b = &painting.anchors.boxes;
     let (fire, text, notches) = (b["fire"], b["text"], b["notches"]);
