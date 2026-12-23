@@ -149,7 +149,6 @@ impl<'a> Card<'a> {
         self.nearest(mid, |c| contrast(c, paper) >= 4.5).unwrap_or(text)
     }
 
-    /// The scene's color nearest to `want`, among those that pass.
     fn nearest(&self, want: Rgb, pass: impl Fn(Rgb) -> bool) -> Option<Rgb> {
         let far = |c: &Rgb| (0..3).map(|i| (c[i] as i32 - want[i] as i32).pow(2)).sum::<i32>();
         let colors = self.scene.palette.iter().map(|&c| self.scene.tone(c, self.night));
@@ -195,7 +194,6 @@ impl<'a> Card<'a> {
         }
     }
 
-    /// A row of embers, the first `lit` of them glowing.
     pub fn embers(&mut self, x: i64, y: i64, n: i64, lit: i64) {
         let (edge, on, off) = (self.ink("title_edge"), self.ink("xp"), self.track());
         for i in 0..n {
@@ -215,7 +213,6 @@ impl<'a> Card<'a> {
         y
     }
 
-    /// A message centered in the painting's message area (placeholder and error cards).
     pub fn message(&mut self, msg: &str) {
         let r = self.painting.anchors.message;
         let font = &self.assets.text_font;

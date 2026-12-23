@@ -46,7 +46,6 @@ const SHED_AFTER: Duration = Duration::from_secs(2);
 const RENDERS_PER_IP_MINUTE: usize = 240;
 /// Finished cards kept in memory (the container has 1 GB).
 pub const CACHE_BYTES: usize = 256 << 20;
-/// Finished cards kept on disk, for this build.
 pub const DISK_BYTES: u64 = 2 << 30;
 
 /// GitHub's image proxy is reported to keep images sent with a bare no-cache; this spelling it does not keep.
@@ -233,7 +232,6 @@ fn describe(kind: &str) -> &str {
     }
 }
 
-/// A short client label for the log, from the user agent.
 fn client_kind(ua: &str) -> String {
     let low = ua.to_ascii_lowercase();
     if ua.is_empty() {

@@ -80,7 +80,6 @@ function restore(): Partial<Saved> & { oldLogin?: string } {
   }
 }
 
-/** Whether the text reached the clipboard. */
 async function toClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -118,7 +117,6 @@ function useNarrow() {
 
 const STEPS = m.builder.profile.steps;
 
-/** The same four steps, for a page that is not a GitHub profile. */
 const OTHER_STEPS = [{ ...STEPS[0], title: m.builder.profile.otherLoginTitle }, STEPS[1], STEPS[2], m.builder.profile.otherCopyStep];
 
 type Toast = { text: string; undo?: boolean; error?: boolean; n: number };

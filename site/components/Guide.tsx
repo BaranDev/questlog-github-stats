@@ -21,7 +21,6 @@ const NAMES: Record<Widget, string> = {
 const TOP: Record<Widget, string> = { stats: "castle-sky", streak: "forest-moonlit", languages: "witch-cottage" };
 const PLACES: Record<string, string> = { "readme-banners": "rose-garden", "github-profile-readme": "observatory" };
 
-/** The picture at the top of a guide: the card it is about, or a banner. */
 function Top({ guide }: { guide: GuideText }) {
   const widget = guide.widget ?? (guide.slug === "readme-banners" ? null : "stats");
   const at = (time: string) =>
@@ -142,7 +141,6 @@ function Show({ show, widget = "stats" }: { show: NonNullable<Block["show"]>; wi
   }
 }
 
-/** One guide page, drawn from its text in i18n. */
 export default function Guide({ guide }: { guide: GuideText }) {
   const toc = [...guide.blocks.map((b) => [b.id, b.title]), ["faq", G.faqTitle]];
   return (

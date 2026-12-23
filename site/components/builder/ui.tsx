@@ -116,7 +116,6 @@ export function SelectField({
   );
 }
 
-/** A choice between a few values, all visible at once. */
 export function Segmented<T extends string>({
   label,
   value,

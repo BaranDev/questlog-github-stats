@@ -14,7 +14,6 @@ pub const EVICT_SECS: u64 = 30 * 86400;
 pub struct Store {
     dir: PathBuf,
     mem: Mutex<Mem>,
-    /// Who has used it, for the admin page.
     pub people: People,
 }
 

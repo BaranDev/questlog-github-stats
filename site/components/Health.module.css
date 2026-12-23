@@ -160,7 +160,6 @@
   text-underline-offset: 3px;
 }
 
-/* loading: panels in their real shape with a soft light passing over */
 .shimmer {
   min-height: 14rem;
   background: linear-gradient(100deg, transparent 30%, var(--line) 50%, transparent 70%) 0 0 / 300% 100%, var(--raise);
@@ -188,7 +187,6 @@
   background: var(--watch);
 }
 
-/* admin: full-width panels for the traffic chart and the log */
 .wide {
   margin-top: 1.25rem;
 }

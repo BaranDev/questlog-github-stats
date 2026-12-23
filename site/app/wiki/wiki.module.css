@@ -100,7 +100,6 @@
   font-size: inherit;
 }
 
-/* A card that opens the preview */
 .shot {
   position: relative;
   display: block;
@@ -238,7 +237,6 @@
   font-size: 1rem;
 }
 
-/* Every scene */
 .theme {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

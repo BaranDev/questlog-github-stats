@@ -53,7 +53,6 @@ pub struct Summary {
     pub in_readme: usize,
     pub decorations: usize,
     pub decorations_in_readme: usize,
-    /// Logins removed at the person's request.
     pub removed: Vec<String>,
 }
 
@@ -148,7 +147,6 @@ impl People {
         touch(&mut self.seen.lock().unwrap().decorations, address, readme, now, MAX_DECORATIONS);
     }
 
-    /// The numbers at the top of the admin page's people section.
     pub fn summary(&self) -> Summary {
         let s = self.seen.lock().unwrap();
         Summary {

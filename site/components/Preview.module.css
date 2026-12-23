@@ -1,4 +1,3 @@
-/* the preview: the live card big, its address and what to do with it */
 .preview {
   width: min(100% - 1.5rem, 1040px);
   max-height: calc(100% - 1.5rem);
@@ -111,7 +110,6 @@
   }
 }
 
-/* the small sign on a picture that opens the preview */
 .hint {
   position: absolute;
   top: 6px;

@@ -68,7 +68,6 @@ img {
   height: auto;
 }
 
-/* Cards and paintings are pixel art: keep their pixels square. */
 .pix,
 .pix img {
   image-rendering: pixelated;
@@ -83,7 +82,6 @@ figure {
   margin: 0;
 }
 
-/* Titles are in the lettering of the cards' titles. */
 h1,
 h2,
 .display {
@@ -255,7 +253,6 @@ pre code {
   font: inherit;
 }
 
-/* The painting every page opens in */
 .place {
   position: relative;
   overflow: hidden;
@@ -557,7 +554,6 @@ img[src*="/streak"] {
   }
 }
 
-/* What a page says first, under its painting */
 .opening {
   padding: clamp(1.5rem, 3vw, 2.25rem) 0 clamp(2rem, 4vw, 3.5rem);
 }

@@ -71,7 +71,6 @@ pub struct Anchors {
     pub boxes: HashMap<String, Rect>,
 }
 
-/// Where a decoration's title sits in its box.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Align {

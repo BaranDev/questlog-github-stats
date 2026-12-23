@@ -37,7 +37,6 @@ export default function CardOptions(props: Props) {
   return props.spot.card.widget === "decorations" ? <DecorationOptions {...props} /> : <WidgetOptions {...props} />;
 }
 
-/** The panel's top: what is being changed, and stepping through the cards of the README. */
 function Head({ name, sub, index, count, onStep, onClose }: { name: string; sub: string } & Pick<Props, "index" | "count" | "onStep" | "onClose">) {
   return (
     <>
@@ -83,7 +82,6 @@ function Foot({ onRemove, onClose }: Pick<Props, "onRemove" | "onClose">) {
   );
 }
 
-/** A decoration has no stats: the painting, day or night, its title and the title's colors. */
 function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, onStep }: Props) {
   const c = spot.card;
   const mode: Mode = spot.kind === "picture" && spot.dark ? "auto" : "single";

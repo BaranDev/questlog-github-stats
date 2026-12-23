@@ -19,7 +19,6 @@ const ATTRIBUTIONS: [string, string, Tags][] = [
   [A.software.what, A.software.credit, {}],
 ];
 
-/** A native dialog: Escape or a click outside closes it. */
 export default function Attributions() {
   const ref = useRef<HTMLDialogElement>(null);
   return (

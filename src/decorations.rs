@@ -18,7 +18,6 @@ pub struct Options {
     pub truncate: bool,
     pub animate: bool,
     pub scale: u8,
-    /// `time=night`: the night painting, for a dark theme.
     pub night: bool,
     /// `pixels=chunky`: the painting in pixels twice as big.
     pub chunky: bool,

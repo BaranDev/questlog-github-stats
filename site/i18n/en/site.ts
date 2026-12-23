@@ -147,7 +147,6 @@ export const catalog = {
     cozy: { name: "Cozy", blurb: "A fairy ring, a witch's hearth, a kingdom on the clouds and a rose garden." },
     scholarly: { name: "Scholarly", blurb: "A royal library, a war room, a guild hall and an observatory full of brass." },
   },
-  /** Each scene's name, by its id. */
   scenes: {
     forest: "Forest",
     "forest-autumn": "Forest autumn",
@@ -169,7 +168,6 @@ export const catalog = {
   cards: { stats: "Character Sheet", languages: "Spellbook" },
   /** The streak card's name, by the fire its scene burns. */
   fires: { campfire: "Campfire", brazier: "Brazier", hearth: "Hearth", lantern: "Lantern", fireBowl: "Fire Bowl" },
-  /** Each decoration's name, by its id. */
   decorations: {
     "reading-nook": "Reading nook",
     workbench: "Workbench",
@@ -181,7 +179,6 @@ export const catalog = {
   },
   /** The rune for every language without its own. */
   otherLanguage: "Anything else",
-  /** The All cards page's rows and groups. */
   combos: {
     looks: {
       dayFine: "Day, fine pixels",
