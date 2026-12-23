@@ -125,7 +125,7 @@ function Combos({ title, list }: { title: string; list: Group[] }) {
       </p>
       {list.map((g) => (
         <div key={g.title} id={id(g)} className={s.group}>
-          <h3 className={s.groupName}>{g.title}</h3>
+          <h3 className={list.length > 1 ? s.groupName : "visually-hidden"}>{g.title}</h3>
           {g.note && <p className={s.note}>{g.note}</p>}
           <Header />
           {g.rows.map((r) => (
