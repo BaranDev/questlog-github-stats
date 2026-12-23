@@ -5,5 +5,6 @@ import { builder } from "./builder";
 import { builderParts } from "./builderParts";
 import { health, allCards, attributions } from "./status";
 import { privacy } from "./privacy";
+import { guides } from "./guides";
 
-export const en = { site, meta, home, catalog, wiki, builder, builderParts, health, allCards, attributions, privacy };
+export const en = { site, meta, home, catalog, wiki, builder, builderParts, health, allCards, attributions, privacy, guides };

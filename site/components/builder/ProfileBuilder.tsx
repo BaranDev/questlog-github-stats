@@ -611,8 +611,12 @@ export default function ProfileBuilder() {
 
   if (!ready)
     return (
-      <div className={s.loading} role="status">
-        <span className="visually-hidden">{m.builder.profile.loading}</span>
+      <div className={s.loading}>
+        <h1 className="visually-hidden">{m.builder.profile.profileBuilder}</h1>
+        <p className="visually-hidden">{m.builder.profile.ledeProfile}</p>
+        <span className="visually-hidden" role="status">
+          {m.builder.profile.loading}
+        </span>
       </div>
     );
 

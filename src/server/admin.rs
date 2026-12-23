@@ -13,7 +13,7 @@ use std::time::Instant;
 use tokio::sync::RwLock;
 
 /// Never kept by a browser or an edge: it is behind a login.
-const ADMIN: &str = "private, no-store";
+const ADMIN: &str = "private, no-store, no-transform";
 /// People on one page of the admin page's list.
 const PEOPLE_PER_PAGE: usize = 5;
 /// Access's signing keys are kept this long, and fetched again at most this often for an unknown key id.

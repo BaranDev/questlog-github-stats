@@ -19,6 +19,13 @@ export default function Footer() {
           <a href={REPO}>{m.site.footer.github}</a>
         </nav>
       </div>
+      <nav className="footer-guides" aria-label={m.guides.label}>
+        {m.guides.list.map((g) => (
+          <a key={g.slug} href={`/${g.slug}`}>
+            {g.link}
+          </a>
+        ))}
+      </nav>
       <p className="footer-fine">
         {rich(m.site.footer.fine, {
           home: (c) => <a href="https://questlog.cc">{c}</a>,

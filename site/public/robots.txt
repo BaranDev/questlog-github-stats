@@ -1,5 +1,11 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+# Cards drawn on demand: images, not pages. The site's pages show their own copies under /static/.
+Disallow: /stats?
+Disallow: /languages?
+Disallow: /streak?
+Disallow: /demo/
+Disallow: /decorations/
 
 Sitemap: https://questlog.cc/sitemap.xml

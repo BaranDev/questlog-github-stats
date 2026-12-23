@@ -23,6 +23,10 @@ export const site = {
     github: "GitHub",
     fine: "<home>questlog</home> by Cevdet Baran Oral. Code under the <mit>MIT license</mit>, paintings under <cc>CC BY-NC 4.0</cc> (commercial use needs permission).",
   },
+  notFound: {
+    title: "No such page",
+    lede: "Nothing lives at this address. Build a card in the profile builder, look through all of them, or read how they work.",
+  },
   /** The picture a card that failed to load is swapped for. */
   failedCard: { title: "This card did not load.", hint: "Reload the page to try again." },
   noscript: {
@@ -33,16 +37,16 @@ export const site = {
 
 export const meta = {
   home: {
-    title: "questlog: pixel art GitHub profile cards",
+    title: "Pixel art GitHub stats cards for your README | questlog",
     description:
-      "Pixel art cards for your GitHub profile README: a character sheet of your stats, a spellbook of your languages and a fire for your streak, in 16 painted scenes.",
+      "Free pixel art cards for your GitHub profile README: your stats, top languages and streak in 16 painted scenes, day and night. One line, no token, no Action.",
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
     ogDescription: "Pixel art cards for your GitHub profile README: stats, languages and streak in 16 painted scenes.",
     ogImageAlt: "questlog: pixel art cards for your GitHub profile, on a castle in the sky",
   },
   builder: {
-    title: "questlog profile builder: your GitHub README with pixel art cards",
+    title: "GitHub profile README builder with pixel art cards | questlog",
     description:
       "Write your GitHub profile README, add pixel art cards for your stats, languages and streak, and see it the way GitHub will show it, in light and dark.",
     ogTitle: "questlog profile builder",
@@ -50,7 +54,7 @@ export const meta = {
     ogImageAlt: "questlog profile builder, in a guild hall",
   },
   cards: {
-    title: "All questlog cards: every scene, time and pixel style",
+    title: "All cards: GitHub stats in 16 pixel art scenes | questlog",
     description:
       "Every questlog card in one place: pick a scene and see all of its cards by day and by night, in fine and chunky pixels, with every fire and board.",
     ogTitle: "All questlog cards",
@@ -65,6 +69,7 @@ export const meta = {
     ogDescription: "Live health of the questlog card service.",
     ogImageAlt: "questlog health, in a war room",
   },
+  notFound: { title: "No such page | questlog" },
   adminStatus: { title: "questlog health, every number" },
 };
 
@@ -78,7 +83,7 @@ export const home = {
   },
   bento: {
     title: "How it works",
-    lede: "Your README links to an image. questlog draws it on its own server, so there is nothing to install or keep running.",
+    lede: "Your README links to an image. questlog draws it on its own server, so there is nothing to install or keep running. No profile README yet? <readme>Here is how to make one</readme>.",
     scenesBig: "16",
     scenesTitle: "painted scenes",
     scenesText: "Forests, castles, cozy places and old halls. Every scene has all three cards.",
@@ -98,14 +103,14 @@ export const home = {
   stack: {
     title: "The three cards",
     lede: "Use one, or all three in the same scene.",
-    stats: "Your level from lifetime contributions, with commits, PRs, stars, reviews and a class.",
-    languages: "Your top five languages by code, each marked with its own rune.",
-    streak: "Your current and best streak. Keep it going and the fire grows.",
+    stats: "Your <stats>GitHub stats</stats>: a level from lifetime contributions, with commits, PRs, stars, reviews and a class.",
+    languages: "Your <languages>top five languages</languages> by code, each marked with its own rune.",
+    streak: "Your current and best <streak>GitHub streak</streak>. Keep it going and the fire grows.",
     alt: (user: string, card: string) => `${user}'s ${card} in the forest scene`,
   },
   decorations: {
     title: "Decorations",
-    lede: "Painted banners to head the sections of your README, or to divide them. Write any title you like, or none. Each one is painted by day and by night, and switches with the reader's theme like the cards.",
+    lede: "Painted <banners>banners for your README</banners>, to head its sections or to divide them. Write any title you like, or none. Each one is painted by day and by night, and switches with the reader's theme like the cards.",
     alt: (label: string, title: string) => (title ? `The ${label} decoration titled ${title}` : `The ${label} decoration`),
     more: "Add one in the profile builder",
   },

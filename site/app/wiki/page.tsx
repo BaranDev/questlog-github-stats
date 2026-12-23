@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Rune from "@/components/Rune";
-import { PreviewHint, PreviewLinks } from "@/components/Preview";
+import JsonLd, { faqPage } from "@/components/JsonLd";
+import { Code, Faq, Shot } from "@/components/Doc";
+import { TAGS } from "@/components/tags";
+import { FIRES, OPTIONS, STATS_ROWS } from "@/components/reference";
+import { PreviewLinks } from "@/components/Preview";
 import { RUNES, THEMES, REPO, HOST, ogImages, card, cardName, DECORATIONS, sceneName, snap, type Widget } from "@/components/data";
-import { m, rich, type Tags } from "@/i18n";
+import { m, rich } from "@/i18n";
 import w from "./wiki.module.css";
 
 export const metadata: Metadata = {
@@ -36,33 +39,6 @@ const TOC = [
 
 const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 
-
-/** A live card that links to its full size; with `dark`, readers in dark mode see that address instead. */
-function Shot({ src, alt, scale = 2, h = 128, dark }: { src: string; alt: string; scale?: number; h?: number; dark?: string }) {
-  const img = <img className="pix" src={snap(`${src}&scale=${scale}`)} width={320 * scale} height={h * scale} alt={alt} loading="lazy" />;
-  return (
-    <a className={w.shot} href={src} data-preview="" data-name={alt} data-h={h}>
-      {dark ? (
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcSet={snap(`${dark}&scale=${scale}`)} />
-          {img}
-        </picture>
-      ) : (
-        img
-      )}
-      <PreviewHint />
-    </a>
-  );
-}
-
-function Code({ children }: { children: string }) {
-  return (
-    <pre className={w.code}>
-      <code>{children}</code>
-    </pre>
-  );
-}
-
 const SNIPPET = `![My Character Sheet](${HOST}/you/stats/forest)`;
 const PICTURE = `<picture>
   <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">
@@ -73,40 +49,9 @@ const DECO_PICTURE = `<picture>
   <img alt="Connect" src="${HOST}/decorations/raven-moon?title=Connect">
 </picture>`;
 
-const STATS_KEYS = ["level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"] as const;
-const STATS_ROWS = STATS_KEYS.map((key) => [m.wiki.cards.statsRows[key].row, key, m.wiki.cards.statsRows[key].text]);
-
 const CLASSES = m.wiki.cards.classRows.map(({ lang, cls }) => [lang, cls]);
 
 const LEVELS = [2, 3, 4, 5, 10, 15, 20, 30, 50];
-
-const FIRES = [
-  [0, m.wiki.fire.ashes.name, m.wiki.fire.ashes.range],
-  [4, m.wiki.fire.small.name, m.wiki.fire.small.range],
-  [12, m.wiki.fire.steady.name, m.wiki.fire.steady.range],
-  [45, m.wiki.fire.bonfire.name, m.wiki.fire.bonfire.range],
-] as const;
-
-const OPTIONS = [
-  ["user", m.wiki.options.rows.user.values, m.wiki.options.rows.user.default],
-  ["scene", m.wiki.options.rows.scene.values, "forest"],
-  ["time", "day, night", "day"],
-  ["pixels", m.wiki.options.rows.pixels.values, "fine"],
-  ["title", m.wiki.options.rows.title.values, m.wiki.options.rows.title.default],
-  ["subtitle", m.wiki.options.rows.subtitle.values, m.wiki.options.rows.subtitle.default],
-  ["labels", m.wiki.options.rows.labels.values, m.wiki.options.rows.labels.default],
-  ["values", m.wiki.options.rows.valuesKey.values, m.wiki.options.rows.valuesKey.default],
-  ["note", m.wiki.options.rows.note.values, m.wiki.options.rows.note.default],
-  ["title_color", m.wiki.options.rows.titleColor.values, m.wiki.options.rows.titleColor.default],
-  ["text_color", m.wiki.options.rows.textColor.values, m.wiki.options.rows.textColor.default],
-  ["outline_color", m.wiki.options.rows.outlineColor.values, m.wiki.options.rows.outlineColor.default],
-  ["fire", m.wiki.options.rows.fire.values, "classic"],
-  ["langs", m.wiki.options.rows.langs.values, "5"],
-  ["hide", m.wiki.options.rows.hide.values, m.wiki.options.rows.hide.default],
-  ["truncate", m.wiki.options.rows.truncate.values, "true"],
-  ["animate", "true, false", "true"],
-  ["scale", m.wiki.options.rows.scale.values, "5"],
-];
 
 const EXAMPLES: [string, Widget, string, string][] = [
   ["title=My Journey", "stats", "&title=My%20Journey", m.wiki.options.examples.title],
@@ -127,16 +72,6 @@ const EXAMPLES: [string, Widget, string, string][] = [
 
 const MESSAGES = (["placeholder", "quota", "unknown", "busy", "failed", "error"] as const).map((kind) => [kind, m.wiki.messages[kind]]);
 
-const FAQ = m.wiki.faq.items.map(({ q, a }) => [q, a]);
-
-/** The tags the wiki texts use for inline markup. */
-const TAGS: Tags = {
-  code: (c?: ReactNode) => <code>{c}</code>,
-  strong: (c?: ReactNode) => <strong>{c}</strong>,
-  em: (c?: ReactNode) => <em>{c}</em>,
-  builder: (c?: ReactNode) => <a href="/builder">{c}</a>,
-};
-
 export default function Wiki() {
   return (
     <>
@@ -145,6 +80,7 @@ export default function Wiki() {
       </a>
       <Nav />
       <main style={{ overflowX: "clip" }}>
+        <JsonLd data={faqPage(m.wiki.faq.items)} />
         <header className={w.header}>
           <h1 className={w.h1}>{m.wiki.title}</h1>
           <p className="lede">{m.wiki.lede}</p>
@@ -185,7 +121,6 @@ export default function Wiki() {
                 {rich(m.wiki.gettingStarted.note, {
                   ...TAGS,
                   md: () => <code>![My stats]({HOST}/stats?user=you)</code>,
-                  decorations: (c) => <a href="#decorations">{c}</a>,
                 })}
               </p>
             </section>
@@ -435,14 +370,7 @@ docker run -d -p 8080:8080 --env-file .env -v questlog-data:/data questlog`}</Co
 
             <section id="faq" className={w.section}>
               <h2>{m.wiki.faq.title}</h2>
-              <div className={w.faq}>
-                {FAQ.map(([q, a]) => (
-                  <details key={q}>
-                    <summary>{q}</summary>
-                    <p>{a}</p>
-                  </details>
-                ))}
-              </div>
+              <Faq items={m.wiki.faq.items} />
             </section>
           </div>
         </div>

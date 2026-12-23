@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Guides** for the [stats card](https://questlog.cc/github-stats-card), the [streak card](https://questlog.cc/github-streak-card), the [top languages card](https://questlog.cc/github-languages-card), the [banners](https://questlog.cc/readme-banners) and [making a profile README](https://questlog.cc/github-profile-readme).
+- **[llms.txt](https://questlog.cc/llms.txt)** and [llms-full.txt](https://questlog.cc/llms-full.txt): how to write a card's address, and the whole wiki as one Markdown file, for language models.
+- **A page for wrong addresses** with links onward, and `/wiki/` leads to `/wiki`.
+- Structured data, clearer page titles, and pages that no longer draw themselves twice when they open.
+- **Subtitles** start after the title on every card.
+
 ## 1.2.0
 
 - **All cards** at [questlog.cc/cards](https://questlog.cc/cards): every card in every scene, every fire size in classic and themed fire, and every decoration, by day and night in fine and chunky pixels. Clicking one opens a preview with copy and open actions.

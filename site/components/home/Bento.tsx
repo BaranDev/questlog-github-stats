@@ -1,4 +1,5 @@
 import { SCENES, card, snap } from "../data";
+import { TAGS } from "../tags";
 import s from "./Bento.module.css";
 import { m, rich } from "@/i18n";
 
@@ -11,7 +12,7 @@ export default function Bento() {
         <h2 className="h2" id="features-title">
           {m.home.bento.title}
         </h2>
-        <p className="lede">{m.home.bento.lede}</p>
+        <p className="lede">{rich(m.home.bento.lede, TAGS)}</p>
       </div>
 
       <div className={s.grid}>

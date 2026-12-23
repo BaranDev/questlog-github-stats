@@ -1,6 +1,6 @@
 export const wiki = {
   meta: {
-    title: "questlog wiki: every card, option and scene",
+    title: "Wiki: GitHub stats card options, scenes and setup | questlog",
     description: "How questlog works: the snippet, what every number means, fire tiers, runes, all sixteen scenes, every option and the messages.",
     ogTitle: "questlog wiki",
     ogDescription: "Every card, option and scene of questlog.",
@@ -21,7 +21,7 @@ export const wiki = {
   },
   skip: "Skip to content",
   title: "The questlog wiki",
-  lede: "How the cards work, what every number means, every option and every scene, with live examples.",
+  lede: "questlog draws pixel art cards of your GitHub stats, top languages and streak as images for your README. Here is how the cards work, what every number means, every option and every scene, with live examples.",
   onThisPage: "On this page",
   lightTheme: "Light theme",
   darkTheme: "Dark theme",
