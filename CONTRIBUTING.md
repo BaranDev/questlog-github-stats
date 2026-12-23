@@ -8,7 +8,7 @@ Thanks for wanting to help. Bug reports, ideas and pull requests are all welcome
 - **Anything bigger** (a new option, a change to how a card looks, a new scene): open an issue first, so we can agree on it before you spend time on it.
 - **Security problems:** see [SECURITY.md](SECURITY.md) and report them privately.
 
-Every pull request is reviewed by the maintainer before it is merged.
+Pull requests target `main`. Run the tests below before opening one: CI runs only on release branches. Every pull request is reviewed by the maintainer before it is merged.
 
 ## Running it locally
 
@@ -35,6 +35,17 @@ Cards are compared pixel by pixel with `tests/goldens/`. When you change the dra
 2. Draw the site's own card copies again: with a local server of your build running, `uv run site/scripts/snap_cards.py http://127.0.0.1:8080`, then `npm run build` in `site/` once more.
 3. If a painting changed, draw the scenery beside the pages again: `uv run site/scripts/grounds.py`.
 4. Put before and after screenshots in the pull request, by day and by night.
+
+## Releasing
+
+questlog.cc runs a release branch, never `main`. All work reaches `main` first, through squash-merged pull requests.
+
+1. In a pull request into `main`, set the version in `Cargo.toml` and name its section in `CHANGELOG.md`.
+2. Cut `release/<version>`, for example `release/1.3.0`, from `main` and push it.
+3. Run CI on it: `gh workflow run CI --ref release/<version>`. Anything the release still needs goes in through a pull request into its branch, where CI runs by itself, and into `main` too.
+4. Once CI passes, switch the server to the branch and rebuild it.
+
+Release branches stay after the release. A fix after a release is a new version on a new release branch.
 
 ## Style
 

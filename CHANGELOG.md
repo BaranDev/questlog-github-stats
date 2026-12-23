@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - **A new look for the site:**
   - Every page is a place: it opens in one of the painted scenes with its fire burning, takes its colors from the painting, and has pieces of the scene standing at both sides.

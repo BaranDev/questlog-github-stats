@@ -357,7 +357,7 @@ mod tests {
     async fn access() -> Access {
         let a = Access::new(TEAM, "aud1", vec!["owner@example.com".into()], Algorithm::HS256);
         let mut k = a.keys.write().await;
-        k.by_kid.insert("k1".into(), DecodingKey::from_secret(b"secret"));
+        k.by_kid.insert("k1".into(), DecodingKey::from_secret(b"secret").unwrap());
         k.fetched = Some(Instant::now());
         drop(k);
         a
@@ -368,7 +368,7 @@ mod tests {
         h.kid = Some(kid.into());
         let exp = now_secs() as i64 + exp_in;
         let claims = serde_json::json!({"aud": [aud], "iss": format!("https://{TEAM}"), "email": email, "exp": exp});
-        encode(&h, &claims, &EncodingKey::from_secret(b"secret")).unwrap()
+        encode(&h, &claims, &EncodingKey::from_secret(b"secret").unwrap()).unwrap()
     }
 
     #[tokio::test]
@@ -384,7 +384,7 @@ mod tests {
                 let mut h = Header::new(Algorithm::HS384);
                 h.kid = Some("k1".into());
                 let claims = serde_json::json!({"aud": ["aud1"], "iss": format!("https://{TEAM}"), "email": "owner@example.com", "exp": now_secs() + 600});
-                encode(&h, &claims, &EncodingKey::from_secret(b"secret")).unwrap()
+                encode(&h, &claims, &EncodingKey::from_secret(b"secret").unwrap()).unwrap()
             }),
             ("not a token", "abc.def.ghi".to_string()),
         ] {
