@@ -25,6 +25,9 @@ export default function Home() {
   const [typed, setTyped] = useState("");
   /** The login whose real cards are on the page; the demo profile's until someone asks for their own. */
   const [login, setLogin] = useState("");
+  /** Goes up with every ask, so asking for the same login again looks again. */
+  const [asked, setAsked] = useState(0);
+  const [slow, setSlow] = useState(false);
   const [status, setStatus] = useState<Status | "idle">("idle");
   const [wrong, setWrong] = useState("");
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
@@ -33,6 +36,8 @@ export default function Home() {
   useEffect(() => {
     if (!login || (status !== "checking" && status !== "placeholder")) return;
     let stop = false;
+    setSlow(false);
+    const late = window.setTimeout(() => setSlow(true), 10_000);
     (async () => {
       for (let n = 0; n < 30 && !stop; n++) {
         const kind = await probe(login);
@@ -45,9 +50,10 @@ export default function Home() {
     })();
     return () => {
       stop = true;
+      window.clearTimeout(late);
     };
-    // only a new login starts a new look
-  }, [login]);
+    // only a new ask starts a new look
+  }, [asked]);
 
   const name = typed.trim().replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/.*$/, "");
   const ask = (e: React.FormEvent) => {
@@ -56,6 +62,7 @@ export default function Home() {
     setWrong("");
     setStatus("checking");
     setLogin(name);
+    setAsked((n) => n + 1);
   };
 
   const mine = login !== "" && status === "card";
@@ -75,7 +82,8 @@ export default function Home() {
     window.setTimeout(() => setCopied(""), 2200);
   };
 
-  const said = wrong || (login && status !== "idle" ? H.copy.status[status](login) : "");
+  const waiting = status === "checking" || status === "placeholder";
+  const said = wrong || (login && status !== "idle" ? H.copy.status[waiting && slow ? "slow" : status](login) : "");
 
   return (
     <>

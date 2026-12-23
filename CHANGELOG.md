@@ -9,6 +9,8 @@
   - No effects tied to scrolling. The front page is less than half as long.
   - Every example card is one ready-made file, the big preview's too, so looking around the site makes the server draw nothing.
   - With "reduce motion" on, the cards on the site stand still.
+  - The message cards read the same in every scene, so All cards shows them once, under Messages.
+  - Asking for a login that takes long says so after ten seconds, and asking for the same login again looks again.
 - **Profile builder:** the pane with the settings no longer slides up and leaves a gap under it after a click on one of its switches.
 - **Cards that read at a glance:**
   - The Character Sheet opens with your level as a big number, its XP bar and how many contributions the next level needs. The counts stand in two even columns.

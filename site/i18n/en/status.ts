@@ -210,10 +210,11 @@ export const health = {
 
 export const allCards = {
   title: "All cards",
-  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every board, fire size and message. Click a card to open it live, or copy its address for your README.",
+  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every board and fire size. Click a card to open it live, or copy its address for your README.",
   pickScene: "Pick a scene",
-  banners: "Banners",
+  extras: "Banners and messages",
   decorations: "Decorations",
+  messages: "Messages",
   empty: "Pick a scene above. Its cards show here, sorted by card and by look.",
   count: (n: number) => `${n} cards.`,
   jumpTo: "Jump to",

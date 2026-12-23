@@ -7,11 +7,17 @@ import Pic from "./Pic";
 import Place from "./Place";
 import Preview, { PreviewHint, itemOf } from "./Preview";
 import { DECORATIONS, HOST, THEMES, sceneName, snap } from "./data";
-import { DECORATION_GROUPS, LOOKS, address, copyOf, groups, type Group, type Look } from "./combos";
+import { DECORATION_GROUPS, LOOKS, MESSAGE_GROUPS, address, copyOf, groups, type Group, type Look } from "./combos";
 import s from "./AllCards.module.css";
 
-const DECOS = "decorations";
 const A = m.allCards;
+/** What the page shows besides the scenes, and the picture on each one's button. */
+const deco = `/decorations/${DECORATIONS[0].name}?scale=2&animate=false`;
+const message = (l: Look) => copyOf(address(MESSAGE_GROUPS[0].rows[0], l));
+const EXTRAS = [
+  { id: "decorations", name: A.decorations, list: DECORATION_GROUPS, day: deco, night: `${deco}&time=night` },
+  { id: "messages", name: A.messages, list: MESSAGE_GROUPS, day: message(LOOKS[0]), night: message(LOOKS[2]) },
+];
 
 export default function AllCards() {
   const [picked, setPicked] = useState<string | null>(null);
@@ -20,7 +26,7 @@ export default function AllCards() {
   useEffect(() => {
     const read = () => {
       const v = new URLSearchParams(location.search).get("scene");
-      setPicked(v && (v === DECOS || THEMES.some((t) => t.scenes.includes(v))) ? v : null);
+      setPicked(v && (EXTRAS.some((x) => x.id === v) || THEMES.some((t) => t.scenes.includes(v))) ? v : null);
     };
     read();
     window.addEventListener("popstate", read);
@@ -33,9 +39,11 @@ export default function AllCards() {
     window.setTimeout(() => document.getElementById("combos")?.scrollIntoView({ block: "start" }));
   };
 
+  const extra = EXTRAS.find((x) => x.id === picked);
+
   return (
     <>
-      <Place scene={!picked || picked === DECOS ? "cloud-kingdom" : picked} title={A.title} at="/cards" />
+      <Place scene={!picked || extra ? "cloud-kingdom" : picked} title={A.title} at="/cards" />
       <main id="top" className="page">
         <p className="lede opening">{A.lede}</p>
 
@@ -54,18 +62,14 @@ export default function AllCards() {
             </fieldset>
           ))}
           <fieldset className={s.theme}>
-            <legend className={s.themeName}>{A.banners}</legend>
+            <legend className={s.themeName}>{A.extras}</legend>
             <div className={s.chips}>
-              <button type="button" className={s.chip} aria-pressed={picked === DECOS} onClick={() => pick(DECOS)}>
-                <Pic
-                day={snap(`/decorations/${DECORATIONS[0].name}?scale=2&animate=false`)}
-                night={snap(`/decorations/${DECORATIONS[0].name}?scale=2&animate=false&time=night`)}
-                w={320}
-                h={128}
-                alt=""
-              />
-                <span className="sign">{A.decorations}</span>
-              </button>
+              {EXTRAS.map((x) => (
+                <button key={x.id} type="button" className={s.chip} aria-pressed={picked === x.id} onClick={() => pick(x.id)}>
+                  <Pic day={snap(x.day)} night={snap(x.night)} w={320} h={128} alt="" />
+                  <span className="sign">{x.name}</span>
+                </button>
+              ))}
             </div>
           </fieldset>
         </nav>
@@ -73,8 +77,8 @@ export default function AllCards() {
         <div id="combos" className={s.combos} aria-live="polite">
           {!picked ? (
             <p className={s.empty}>{A.empty}</p>
-          ) : picked === DECOS ? (
-            <Combos title={A.decorations} list={DECORATION_GROUPS} />
+          ) : extra ? (
+            <Combos title={extra.name} list={extra.list} />
           ) : (
             <Combos title={sceneName(picked)} list={groups(picked)} />
           )}
@@ -94,7 +98,7 @@ function Header() {
   );
 }
 
-/** A scene (or the decorations): a jump list, then one block per kind of card, one row per variant, one column per look. */
+/** A scene (or the decorations or messages): a jump list, then one block per kind of card, one row per variant, one column per look. */
 function Combos({ title, list }: { title: string; list: Group[] }) {
   const count = list.reduce((n, g) => n + g.rows.length, 0) * LOOKS.length;
   const items = list.flatMap((g) => g.rows.flatMap((r) => LOOKS.map((l) => itemOf(address(r, l), snap(copyOf(address(r, l))), r.name, title, r.h))));

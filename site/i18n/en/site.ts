@@ -94,6 +94,7 @@ export const home = {
       checking: (login: string) => `Looking for ${login}.`,
       placeholder: (login: string) => `Reading ${login}'s stats from GitHub. This takes a few seconds.`,
       card: (login: string) => `These are ${login}'s cards.`,
+      slow: () => "Still waiting for GitHub. This can take a minute or two.",
       unknown: (login: string) => `GitHub has no user named ${login}. Check the spelling.`,
       busy: () => "Many people are asking right now. Try again in a minute.",
       failed: () => "GitHub did not answer. The lines below still work: your cards show up once it does.",

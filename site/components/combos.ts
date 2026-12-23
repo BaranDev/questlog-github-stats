@@ -59,19 +59,24 @@ export function groups(scene: string): Group[] {
         })),
       ),
     },
-    {
-      title: c.messagesTitle,
-      note: c.messagesNote,
-      rows: MESSAGES.flatMap((msg) =>
-        WIDGETS.map((w) => ({
-          name: c.messageRow(cardName(w, scene), msg.label),
-          base: `/demo/message?kind=${msg.kind}&widget=${w}&scene=${scene}`,
-          h: 128,
-        })),
-      ),
-    },
   ];
 }
+
+/** The messages read the same in every scene, so one scene shows them all. */
+const MESSAGE_SCENE = "forest";
+export const MESSAGE_GROUPS: Group[] = [
+  {
+    title: c.messagesTitle,
+    note: c.messagesNote,
+    rows: MESSAGES.flatMap((msg) =>
+      WIDGETS.map((w) => ({
+        name: c.messageRow(cardName(w, MESSAGE_SCENE), msg.label),
+        base: `/demo/message?kind=${msg.kind}&widget=${w}&scene=${MESSAGE_SCENE}`,
+        h: 128,
+      })),
+    ),
+  },
+];
 
 export const DECORATION_GROUPS: Group[] = [
   {
@@ -93,6 +98,6 @@ export const address = (r: Row, l: Look) => join(r.base, `time=${l.time}${l.chun
 export const copyOf = (a: string) => `${a}&scale=2`;
 
 /** Every copy the page can show, for scripts/snap_cards.py. */
-export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS].flatMap((g) =>
+export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS, ...MESSAGE_GROUPS].flatMap((g) =>
   g.rows.flatMap((r) => LOOKS.map((l) => copyOf(address(r, l)))),
 );
