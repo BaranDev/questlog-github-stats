@@ -453,7 +453,7 @@ mod tests {
     }
 
     fn ok(login: &str, quota: Option<Quota>) -> Result<Fetched, FetchError> {
-        Ok(Fetched { stats: derive(&RawUser { login: login.into(), ..Default::default() }, 0, now_secs()), quota })
+        Ok(Fetched { stats: derive(&RawUser { login: login.into(), ..Default::default() }, now_secs()), quota })
     }
 
     fn setup(name: &str, cfg: QueueConfig, script: Vec<(&str, Result<Fetched, FetchError>)>) -> (Queue<Arc<Mock>>, Arc<Mock>, Arc<Store>) {
@@ -679,7 +679,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn not_found_stops_serving_the_old_stats() {
         let (q, _, store) = setup("q-forget", QueueConfig::default(), vec![("gone", Err(FetchError::NotFound))]);
-        store.put(derive(&RawUser { login: "gone".into(), ..Default::default() }, 0, 0)).unwrap();
+        store.put(derive(&RawUser { login: "gone".into(), ..Default::default() }, 0)).unwrap();
         assert!(store.get("gone", 1).is_some());
         q.start();
         q.enqueue("gone", None);

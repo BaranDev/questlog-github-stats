@@ -29,11 +29,13 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tokio::sync::Semaphore;
 
+/// A stale card whose refresh is seconds away: the next view after a minute gets the new numbers.
+pub const STALE_SOON: &str = "public, max-age=60";
+/// A stale card while many refreshes wait: cached for hours, or every README view would come back here in vain.
 /// stale-while-revalidate: past max-age an edge serves the old card at once and fetches the new one behind it.
-pub const READY: &str = "public, max-age=43200, stale-while-revalidate=86400";
-/// Stale cards (a refresh is queued) are cached for hours too: under load most cards are stale, and a short edge
-/// cache would turn every README view into a render.
 pub const STALE: &str = "public, max-age=21600, stale-while-revalidate=86400";
+/// Fewer waiting refreshes than this are done within a few minutes.
+const REFRESH_SOON: usize = 100;
 /// A busy card answered when the renderer is overloaded or the client used its render budget.
 pub const SHED: &str = "public, max-age=60";
 /// How long a request may wait for a render slot. GitHub's image proxy gives up after about 4 s (observed, not
@@ -319,7 +321,7 @@ mod tests {
                 Err(FetchError::NotFound)
             } else {
                 let raw = RawUser { login: login.into(), ..Default::default() };
-                Ok(Fetched { stats: derive(&raw, 0, now_secs()), quota: None })
+                Ok(Fetched { stats: derive(&raw, now_secs()), quota: None })
             };
             async move { r }
         }
@@ -369,7 +371,8 @@ mod tests {
         assert_eq!((kind.as_str(), cache.as_str()), ("placeholder", NO_CACHE));
         assert!(is_webp(&body));
         let (kind, cache, _) = settled(&format!("{base}/stats?user=octocat&time=night")).await;
-        assert_eq!((kind.as_str(), cache.as_str()), ("card", READY));
+        assert_eq!(kind, "card");
+        assert!(cache.starts_with("public, max-age=43"), "just fetched, so kept close to 12 hours: {cache}");
         let (kind, _, _) = get(&format!("{base}/streak?user=octocat&animate=false"), &[]).await;
         assert_eq!(kind, "card", "one fetch serves every widget");
     }
@@ -391,7 +394,7 @@ mod tests {
     #[tokio::test]
     async fn scale_sizes_the_card_and_bad_scale_is_an_error_card() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
-        app.store.put(derive(&RawUser { login: "sized".into(), ..Default::default() }, 0, now_secs())).unwrap();
+        app.store.put(derive(&RawUser { login: "sized".into(), ..Default::default() }, now_secs())).unwrap();
         let (kind, _, body) = get(&format!("{base}/stats?user=sized&scale=2&animate=false"), &[]).await;
         assert_eq!((kind.as_str(), dims(&body)), ("card", (640, 256)));
         let (_, _, body) = get(&format!("{base}/stats?user=sized&animate=false"), &[]).await;
@@ -431,10 +434,20 @@ mod tests {
     #[tokio::test]
     async fn stale_data_still_draws_and_refreshes() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
-        app.store.put(derive(&RawUser { login: "old".into(), ..Default::default() }, 0, 1)).unwrap();
+        app.store.put(derive(&RawUser { login: "old".into(), ..Default::default() }, 1)).unwrap();
         let (kind, cache, _) = get(&format!("{base}/stats?user=old"), &[]).await;
-        assert_eq!((kind.as_str(), cache.as_str()), ("card", STALE));
+        assert_eq!((kind.as_str(), cache.as_str()), ("card", STALE_SOON));
         assert_eq!(app.queue.refresh_len(), 1, "refresh queued in its own lane");
+        (0..REFRESH_SOON).for_each(|i| app.queue.refresh(&format!("waiting{i}")));
+        let (kind, cache, _) = get(&format!("{base}/stats?user=old"), &[]).await;
+        assert_eq!((kind.as_str(), cache.as_str()), ("card", STALE), "a long lane keeps caches from asking again and again");
+    }
+
+    #[test]
+    fn a_fresh_card_is_cached_until_its_refresh() {
+        assert_eq!(ready(1000, 1000), "public, max-age=43200, stale-while-revalidate=86400");
+        assert_eq!(ready(1000, 1000 + 40_000), "public, max-age=3200, stale-while-revalidate=86400");
+        assert_eq!(ready(1000, 1000 + 43_200), "public, max-age=600, stale-while-revalidate=86400");
     }
 
     #[tokio::test]
@@ -593,7 +606,7 @@ mod tests {
     #[tokio::test]
     async fn admin_health_lists_the_people_who_used_it() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
-        app.store.put(derive(&RawUser { login: "ana".into(), followers: 7, ..Default::default() }, 0, now_secs())).unwrap();
+        app.store.put(derive(&RawUser { login: "ana".into(), followers: 7, ..Default::default() }, now_secs())).unwrap();
         let browser = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0";
         let asks: [(&str, &[(&str, &str)]); 7] = [
             ("/ana/stats/forest", &[("user-agent", browser)]),
@@ -648,7 +661,7 @@ mod tests {
     #[tokio::test]
     async fn hostile_text_renders_fast() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
-        app.store.put(derive(&RawUser { login: "kanji".into(), ..Default::default() }, 0, now_secs())).unwrap();
+        app.store.put(derive(&RawUser { login: "kanji".into(), ..Default::default() }, now_secs())).unwrap();
         let han = "漢".repeat(60);
         let labels: Vec<String> = ["level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"]
             .iter()
@@ -679,7 +692,7 @@ mod tests {
     #[tokio::test]
     async fn the_short_path_draws_the_same_card() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
-        app.store.put(derive(&RawUser { login: "octo".into(), ..Default::default() }, 0, now_secs())).unwrap();
+        app.store.put(derive(&RawUser { login: "octo".into(), ..Default::default() }, now_secs())).unwrap();
         for (short, long) in [
             ("/octo/stats", "/stats?user=octo"),
             ("/octo/streak/castle", "/streak?user=octo&scene=castle"),
@@ -734,9 +747,9 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel::<()>();
         let a = app.clone();
         let handle = tokio::spawn(async move {
-            render_image(&a, 1, Widget::Stats, None, READY, "card", move || {
+            render_image(&a, 1, Widget::Stats, None, STALE, "card", move || {
                 rx.recv().ok();
-                None
+                Some(vec![7])
             })
             .await
         });
@@ -750,5 +763,26 @@ mod tests {
         tx.send(()).unwrap();
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         assert_eq!(app.renders.available_permits(), 2, "released when the render ends");
+        assert_eq!(app.cache.drawn(1).as_deref(), Some(&vec![7]), "and the card is kept for the next ask");
+    }
+
+    #[tokio::test]
+    async fn two_asks_for_one_new_card_draw_it_once() {
+        let (_, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
+        let all = app.renders.clone().acquire_many_owned(2).await.unwrap();
+        let (a, asked) = (app.clone(), Arc::new(std::sync::atomic::AtomicUsize::new(0)));
+        let drawn = asked.clone();
+        let late = tokio::spawn(async move {
+            render_image(&a, 9, Widget::Stats, None, STALE, "card", move || {
+                asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Some(vec![7])
+            })
+            .await
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await; // it found no card and waits for a slot
+        app.cache.put(9, Arc::new(vec![7])); // meanwhile another ask drew it
+        drop(all);
+        late.await.unwrap();
+        assert_eq!(drawn.load(std::sync::atomic::Ordering::SeqCst), 0);
     }
 }

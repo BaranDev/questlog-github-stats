@@ -94,6 +94,11 @@ impl RenderCache {
         }
     }
 
+    /// A card in memory, without counting as an ask: for one that waited while another drew the same card.
+    pub fn drawn(&self, key: u64) -> Option<Arc<Vec<u8>>> {
+        self.inner.lock().unwrap().map.get(&key).map(|(bytes, _)| bytes.clone())
+    }
+
     /// Written aside, then renamed in, so a reader never sees half a file.
     pub fn put(&self, key: u64, bytes: Arc<Vec<u8>>) {
         if let Some(f) = self.file(key) {

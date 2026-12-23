@@ -121,6 +121,23 @@ fn card<'a>(assets: &'a Assets, w: Widget, look: &Look) -> Option<Card<'a>> {
     Some(card)
 }
 
+/// The stats a card shows, with everything else left empty. Cards are cached by this and drawn from it, so a refresh
+/// that changes nothing on a card keeps its drawing, and a field missing here shows up as 0 instead of as an old card.
+pub fn shown(w: Widget, s: UserStats) -> UserStats {
+    match w {
+        Widget::Languages => UserStats { languages: s.languages, ..Default::default() },
+        Widget::Streak => UserStats {
+            contributions: s.contributions,
+            current_streak: s.current_streak,
+            best_streak: s.best_streak,
+            ..Default::default()
+        },
+        Widget::Stats => {
+            UserStats { login: String::new(), languages: Vec::new(), current_streak: 0, best_streak: 0, fetched_at: 0, ..s }
+        }
+    }
+}
+
 /// A drawn card: its frames, and the title layer that encode() lays over each of them (see Card::title_layer).
 #[derive(Debug, PartialEq)]
 pub struct Drawn {
@@ -178,7 +195,7 @@ pub fn sample() -> UserStats {
 
 #[cfg(test)]
 pub fn empty() -> UserStats {
-    crate::stats::derive(&crate::stats::RawUser { login: "newbie".into(), ..Default::default() }, 0, 0)
+    crate::stats::derive(&crate::stats::RawUser { login: "newbie".into(), ..Default::default() }, 0)
 }
 
 #[cfg(test)]
@@ -236,6 +253,16 @@ mod tests {
         let mut look = Look::default();
         look.labels.insert("empty".into(), "Zz".into());
         assert_ne!(render(&a, Widget::Languages, &look, &empty()), render(&a, Widget::Languages, &Look::default(), &empty()));
+    }
+
+    #[test]
+    fn a_card_needs_only_the_stats_it_shows() {
+        let a = Assets::embedded().unwrap();
+        for w in ALL {
+            let s = UserStats { fetched_at: 7, ..sample() };
+            assert_eq!(render(&a, w, &Look::default(), &shown(w, s.clone())), render(&a, w, &Look::default(), &s), "{w:?}");
+            assert_eq!(shown(w, s), shown(w, UserStats { fetched_at: 8, ..sample() }), "{w:?}: a refresh with the same numbers");
+        }
     }
 
     #[test]

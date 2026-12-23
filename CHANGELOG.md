@@ -7,6 +7,9 @@
 - **A page for wrong addresses** with links onward, and `/wiki/` leads to `/wiki`.
 - Structured data, clearer page titles, and pages that no longer draw themselves twice when they open.
 - **Subtitles** start after the title on every card.
+- **Fresher cards:** caches keep a card only until its stats are 12 hours old, and a card waiting for its refresh for a minute. Before, the hours added up to more than a day.
+- **Streaks** no longer drop to 0 on an evening in America, when it is already tomorrow in UTC.
+- **Less drawing:** a refresh that changes nothing on a card, or an update of the server alone, keeps the drawings, and drawing one takes about a quarter less time.
 
 ## 1.2.0
 

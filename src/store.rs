@@ -204,7 +204,7 @@ mod tests {
     use crate::stats::{RawUser, derive};
 
     fn stats(login: &str, fetched_at: u64) -> UserStats {
-        derive(&RawUser { login: login.into(), ..Default::default() }, 0, fetched_at)
+        derive(&RawUser { login: login.into(), ..Default::default() }, fetched_at)
     }
 
     #[test]
