@@ -174,7 +174,6 @@ impl<F: Fetcher> Queue<F> {
         self.inner.state.lock().unwrap().quota
     }
 
-    /// The queue's side of /health.
     pub fn health(&self) -> serde_json::Value {
         let now = Instant::now();
         let cfg = &self.inner.cfg;

@@ -59,19 +59,24 @@ export function groups(scene: string): Group[] {
         })),
       ),
     },
-    {
-      title: c.messagesTitle,
-      note: c.messagesNote,
-      rows: MESSAGES.flatMap((msg) =>
-        WIDGETS.map((w) => ({
-          name: c.messageRow(cardName(w, scene), msg.label),
-          base: `/demo/message?kind=${msg.kind}&widget=${w}&scene=${scene}`,
-          h: 128,
-        })),
-      ),
-    },
   ];
 }
+
+/** The messages read the same in every scene, so one scene shows them all. */
+const MESSAGE_SCENE = "forest";
+export const MESSAGE_GROUPS: Group[] = [
+  {
+    title: c.messagesTitle,
+    note: c.messagesNote,
+    rows: MESSAGES.flatMap((msg) =>
+      WIDGETS.map((w) => ({
+        name: c.messageRow(cardName(w, MESSAGE_SCENE), msg.label),
+        base: `/demo/message?kind=${msg.kind}&widget=${w}&scene=${MESSAGE_SCENE}`,
+        h: 128,
+      })),
+    ),
+  },
+];
 
 export const DECORATION_GROUPS: Group[] = [
   {
@@ -89,10 +94,10 @@ const join = (base: string, query: string) => `${base}${base.includes("?") ? "&"
 
 /** A row's address in a look: what goes in a README (demo cards show the built-in adventurer). */
 export const address = (r: Row, l: Look) => join(r.base, `time=${l.time}${l.chunky ? "&pixels=chunky" : ""}`);
-/** The site's still copy of it. */
-export const stillOf = (a: string) => `${a}&scale=2&animate=false`;
+/** The site's one copy of it: the grid and the preview show this file, so a visitor never makes the server draw. */
+export const copyOf = (a: string) => `${a}&scale=2`;
 
-/** Every still the page can show, for scripts/snap_cards.py. */
-export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS].flatMap((g) =>
-  g.rows.flatMap((r) => LOOKS.map((l) => stillOf(address(r, l)))),
+/** Every copy the page can show, for scripts/snap_cards.py. */
+export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS, ...MESSAGE_GROUPS].flatMap((g) =>
+  g.rows.flatMap((r) => LOOKS.map((l) => copyOf(address(r, l)))),
 );

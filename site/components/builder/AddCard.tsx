@@ -9,7 +9,6 @@ import { CloseButton, SelectField } from "./ui";
 import { m } from "@/i18n";
 import s from "./builder.module.css";
 
-/** The card picker: a scene, then one of the three cards in it. */
 export default function AddCard({
   scene: first,
   night,

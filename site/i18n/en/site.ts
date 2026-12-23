@@ -7,10 +7,10 @@ export const site = {
     home: "questlog home",
     label: "Main",
     makeCards: "Profile builder",
-    scenes: "Scenes",
     allCards: "All cards",
     wiki: "Wiki",
     github: "GitHub",
+    time: "Switch between day and night",
   },
   footer: {
     label: "Footer",
@@ -43,7 +43,7 @@ export const meta = {
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
     ogDescription: "Pixel art cards for your GitHub profile README: stats, languages and streak in 16 painted scenes.",
-    ogImageAlt: "questlog: pixel art cards for your GitHub profile, on a castle in the sky",
+    ogImageAlt: "questlog: pixel art cards for your GitHub profile, beside a campfire in the forest",
   },
   builder: {
     title: "GitHub profile README builder with pixel art cards | questlog",
@@ -78,53 +78,65 @@ export const home = {
     title: "Pixel art cards for your GitHub profile",
     line: "Your stats, your top languages and your streak, drawn in one of 16 painted scenes. Add them to your README with one line: no token, no setup.",
     make: "Build my profile",
-    wiki: "Read the wiki",
-    alt: (user: string) => `${user}'s Character Sheet in the castle scene`,
+    see: "See my cards",
   },
-  bento: {
-    title: "How it works",
-    lede: "Your README links to an image. questlog draws it on its own server, so there is nothing to install or keep running. No profile README yet? <readme>Here is how to make one</readme>.",
-    scenesBig: "16",
-    scenesTitle: "painted scenes",
-    scenesText: "Forests, castles, cozy places and old halls. Every scene has all three cards.",
-    setupTitle: "Nothing to set up",
-    setupText: "GitHub loads a public image. No token, no workflow, no Action to schedule.",
-    dayNightTitle: "Day and night",
-    dayNightText: "Readers on a dark theme get the night painting, through a plain <code><picture></code> tag.",
-    threeTitle: "Three cards",
-    threeText: "A Character Sheet of your stats, a Spellbook of your top languages and a fire that grows with your streak.",
+  map: {
+    title: "Pick a scene",
+    lede: "This page moves there, and so do your cards.",
   },
-  themes: {
-    title: "Scenes",
-    lede: "16 scenes in four themes, each painted by day and by night. Open one in the wiki to see all of its cards.",
-    label: (theme: string) => `${theme} scenes`,
-    thumbAlt: (card: string, scene: string) => `${card} in the ${scene} scene`,
+  copy: {
+    title: "Put them in your README",
+    login: "Your GitHub login",
+    show: "Show mine",
+    empty: "Type your GitHub login first.",
+    invalid: "That is not a GitHub login. Use letters, numbers and hyphens, like octocat.",
+    status: {
+      checking: (login: string) => `Looking for ${login}.`,
+      placeholder: (login: string) => `Reading ${login}'s stats from GitHub. This takes a few seconds.`,
+      card: (login: string) => `These are ${login}'s cards.`,
+      slow: () => "Still waiting for GitHub. This can take a minute or two.",
+      unknown: (login: string) => `GitHub has no user named ${login}. Check the spelling.`,
+      busy: () => "Many people are asking right now. Try again in a minute.",
+      failed: () => "GitHub did not answer. The lines below still work: your cards show up once it does.",
+      error: () => "The cards could not be drawn. Try again in a minute.",
+      offline: () => "No connection to questlog. Check your internet and try again.",
+    },
+    button: "Copy the lines",
+    copied: "Copied",
+    copyFailed: "Copy failed",
+    where: "Paste them into the README of the repository named after you. No such README yet? <readme>Here is how to make one</readme>. To change words, colors or the fire, use the <builder>profile builder</builder>.",
+    about: {
+      stats: "Your <stats>GitHub stats</stats>: a level from lifetime contributions, with commits, PRs, stars, reviews and a class.",
+      languages: "Your <languages>top five languages</languages> by code, each marked with its own <runes>rune</runes>.",
+      streak: "Your current and best <streak>GitHub streak</streak>, and how far the next fire is.",
+    },
+    alt: (user: string, card: string, scene: string) => `${user}'s ${card} in the ${scene} scene`,
   },
-  stack: {
-    title: "The three cards",
-    lede: "Use one, or all three in the same scene.",
-    stats: "Your <stats>GitHub stats</stats>: a level from lifetime contributions, with commits, PRs, stars, reviews and a class.",
-    languages: "Your <languages>top five languages</languages> by code, each marked with its own rune.",
-    streak: "Your current and best <streak>GitHub streak</streak>. Keep it going and the fire grows.",
-    alt: (user: string, card: string) => `${user}'s ${card} in the forest scene`,
+  fire: {
+    title: "The fire grows with your streak",
+    lede: "Every day with a contribution feeds it. Miss a day and it falls back to ashes.",
+    steps: [
+      { name: "Ashes", days: "No streak" },
+      { name: "Small flame", days: "1 to 6 days" },
+      { name: "Steady flame", days: "7 to 29 days" },
+      { name: "Bonfire", days: "30 days and more" },
+    ],
+    alt: (card: string, days: number) => `The ${card} at a streak of ${days} days`,
   },
-  decorations: {
-    title: "Decorations",
-    lede: "Painted <banners>banners for your README</banners>, to head its sections or to divide them. Write any title you like, or none. Each one is painted by day and by night, and switches with the reader's theme like the cards.",
-    alt: (label: string, title: string) => (title ? `The ${label} decoration titled ${title}` : `The ${label} decoration`),
-    more: "Add one in the profile builder",
+  banners: {
+    title: "Banners for the sections around them",
+    lede: "Painted <banners>banners for your README</banners>. Write any title on them, or none.",
+    alt: (label: string, title: string) => (title ? `The ${label} banner titled ${title}` : `The ${label} banner`),
   },
-  runes: {
-    title: "Language runes",
-    lede: "The Spellbook marks each of your top five languages with a rune in that language's color. There are 30 runes, and othala for every other language.",
-  },
-  gallery: {
-    title: "Day and night",
-    lede: "A light theme shows the day painting and a dark theme the night one. The numbers stay the same.",
-    times: { day: "day", night: "night" },
-    fires: { themed: "themed", classic: "classic" },
-    alt: (user: string, card: string, scene: string, time: string) => `${user}'s ${card} in the ${scene} scene, ${time}`,
-    fire: (fire: string) => `, ${fire} fire`,
+  facts: {
+    title: "Good to know",
+    rows: [
+      ["Setup", "None. Your README links to an image and questlog draws it on its own server. No token, no workflow, no Action to schedule."],
+      ["Price", "Free, and open source."],
+      ["Numbers", "Your public GitHub data, read again every 12 hours."],
+      ["Day and night", "Readers on a dark theme get the night painting, through a plain <code><picture></code> tag. The switch at the top of this page shows both."],
+      ["Your words", "Every title, label and number can say something else. All of it is in <options>the options</options>."],
+    ] as [string, string][],
   },
 };
 
@@ -135,7 +147,6 @@ export const catalog = {
     cozy: { name: "Cozy", blurb: "A fairy ring, a witch's hearth, a kingdom on the clouds and a rose garden." },
     scholarly: { name: "Scholarly", blurb: "A royal library, a war room, a guild hall and an observatory full of brass." },
   },
-  /** Each scene's name, by its id. */
   scenes: {
     forest: "Forest",
     "forest-autumn": "Forest autumn",
@@ -157,7 +168,6 @@ export const catalog = {
   cards: { stats: "Character Sheet", languages: "Spellbook" },
   /** The streak card's name, by the fire its scene burns. */
   fires: { campfire: "Campfire", brazier: "Brazier", hearth: "Hearth", lantern: "Lantern", fireBowl: "Fire Bowl" },
-  /** Each decoration's name, by its id. */
   decorations: {
     "reading-nook": "Reading nook",
     workbench: "Workbench",
@@ -169,7 +179,6 @@ export const catalog = {
   },
   /** The rune for every language without its own. */
   otherLanguage: "Anything else",
-  /** The All cards page's rows and groups. */
   combos: {
     looks: {
       dayFine: "Day, fine pixels",

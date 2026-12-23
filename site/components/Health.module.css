@@ -1,26 +1,4 @@
 /* Pixel meters are 20 blocks, like the cards' own bars. */
-.page {
-  --good: var(--moss);
-  --watch: var(--ember);
-  --bad: #d0543f;
-  width: min(100% - 2 * var(--gutter), var(--wide));
-  margin: 0 auto;
-  padding: clamp(8rem, 14vw, 11rem) 0 var(--section);
-}
-
-.header {
-  display: grid;
-  gap: 1rem;
-  margin-bottom: clamp(2.5rem, 5vw, 4rem);
-}
-
-.eyebrow {
-  font-family: var(--tiny);
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
 
 .titleRow {
   display: flex;
@@ -30,32 +8,21 @@
   gap: 1rem 2rem;
 }
 
-.h1 {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  font-family: var(--display);
-  font-size: clamp(2.4rem, 5vw, 4.5rem);
-  letter-spacing: -0.02em;
-}
-
 /* a square pixel lamp: steady when fine, slow pulse while waiting */
 .dot {
-  flex: none;
-  width: 0.42em;
-  height: 0.42em;
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.6em;
   background: var(--good);
-  box-shadow: 0 0 0.5em var(--good);
 }
 
 .dot[data-tone="bad"] {
   background: var(--bad);
-  box-shadow: 0 0 0.5em var(--bad);
 }
 
 .dot[data-tone="wait"] {
   background: var(--gold);
-  box-shadow: none;
   animation: pulse 1.4s steps(2) infinite;
 }
 
@@ -66,14 +33,7 @@
 }
 
 .refresh {
-  min-height: 2.75rem;
   font-variant-numeric: tabular-nums;
-}
-
-.refresh:disabled {
-  opacity: 0.6;
-  cursor: default;
-  transform: none;
 }
 
 .spin {
@@ -88,12 +48,12 @@
 
 .updated {
   max-width: 46rem;
-  color: var(--muted);
+  color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
 
 .failed {
-  color: #f0a08f;
+  color: var(--bad);
 }
 
 .grid {
@@ -105,11 +65,9 @@
 .panel {
   display: grid;
   align-content: start;
-  gap: 0.9rem;
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: rgba(8, 7, 12, 0.72);
+  gap: 0.8rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+  background: var(--raise);
 }
 
 .panelHead {
@@ -120,55 +78,47 @@
 }
 
 .panelHead h2 {
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
-  color: var(--gold);
+  font-size: 1.75rem;
 }
 
 .chip {
   flex: none;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-family: var(--tiny);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #7fc58f;
+  font-weight: 700;
+  color: var(--good);
 }
 
 .chip[data-tone="watch"] {
-  color: #e7a564;
+  color: var(--watch);
 }
 
 .chip[data-tone="bad"] {
-  color: #f0a08f;
+  color: var(--bad);
 }
 
 .value {
-  font-size: clamp(2rem, 3vw, 2.6rem);
-  font-weight: 600;
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .of {
   font-size: 1rem;
   font-weight: 400;
-  letter-spacing: 0;
-  color: var(--muted);
+  color: var(--soft);
 }
 
 .meter {
   display: grid;
   grid-template-columns: repeat(20, 1fr);
-  gap: 3px;
-  height: 14px;
+  gap: 2px;
+  height: 16px;
+  padding: 3px;
+  background: var(--well);
 }
 
 .meter span {
-  background: rgba(245, 222, 160, 0.1);
+  background: transparent;
 }
 
 .meter .on {
@@ -186,36 +136,33 @@
 .notes {
   display: grid;
   gap: 0.5rem;
-  font-size: 0.95rem;
-  color: var(--muted);
+  font-size: 1.045rem;
+  color: var(--soft);
 }
 
 .notes strong {
-  color: var(--parchment);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .warn {
-  color: #f0a08f;
+  color: var(--bad);
 }
 
 .raw {
   margin-top: 2.5rem;
-  color: var(--faint);
-  font-size: 0.95rem;
+  color: var(--soft);
+  font-size: 1.045rem;
 }
 
 .raw a {
-  color: var(--gold);
+  color: var(--title);
   text-underline-offset: 3px;
 }
 
-/* loading: panels in their real shape with a soft light passing over */
 .shimmer {
   min-height: 14rem;
-  background:
-    linear-gradient(100deg, transparent 30%, rgba(245, 222, 160, 0.06) 50%, transparent 70%) 0 0 / 300% 100%,
-    rgba(8, 7, 12, 0.72);
+  background: linear-gradient(100deg, transparent 30%, var(--line) 50%, transparent 70%) 0 0 / 300% 100%, var(--raise);
   animation: shimmer 1.6s linear infinite;
 }
 
@@ -238,17 +185,15 @@
 
 .dot[data-tone="watch"] {
   background: var(--watch);
-  box-shadow: 0 0 0.5em var(--watch);
 }
 
-/* admin: full-width panels for the traffic chart and the log */
 .wide {
   margin-top: 1.25rem;
 }
 
 .peak {
-  color: var(--faint);
-  font-size: 0.9rem;
+  color: var(--soft);
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -258,8 +203,8 @@
   align-items: end;
   gap: 2px;
   height: 10rem;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--line);
+  padding: 4px;
+  background: var(--well);
 }
 
 .col {
@@ -295,14 +240,14 @@
 
 .col [data-kind="other"],
 .legend [data-kind="other"] {
-  background: rgba(245, 222, 160, 0.28);
+  background: var(--title);
 }
 
 .axis {
   display: flex;
   justify-content: space-between;
-  color: var(--faint);
-  font-size: 0.85rem;
+  color: var(--soft);
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -313,8 +258,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--muted);
-  font-size: 0.95rem;
+  color: var(--soft);
+  font-size: 1.045rem;
 }
 
 .legend li {
@@ -329,7 +274,7 @@
 }
 
 .legend strong {
-  color: var(--parchment);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -342,35 +287,30 @@
 .toggle {
   min-height: 2.5rem;
   padding: 0 1rem;
-  border: 1px solid rgba(242, 230, 201, 0.3);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--parchment);
+  border: 0;
+  background: var(--well);
+  color: var(--parch);
   font: inherit;
-  font-size: 0.9rem;
   cursor: pointer;
 }
 
 .toggle[aria-pressed="true"] {
-  border-color: var(--gold);
-  background: rgba(245, 222, 160, 0.14);
-  color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
 }
 
 .search input {
   min-height: 2.5rem;
   width: min(16rem, 100%);
   padding: 0 1rem;
-  border: 1px solid rgba(242, 230, 201, 0.3);
-  border-radius: 999px;
-  background: rgba(8, 7, 12, 0.6);
-  color: var(--parchment);
+  border: 0;
+  background: var(--well);
+  color: var(--parch);
   font: inherit;
-  font-size: 0.9rem;
 }
 
 .search input::placeholder {
-  color: var(--faint);
+  color: var(--well-soft);
 }
 
 .log {
@@ -378,23 +318,21 @@
   margin: 0;
   padding: 0.75rem 1rem;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(4, 3, 7, 0.75);
+  background: var(--well);
   list-style: none;
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
   white-space: pre;
-  color: var(--muted);
+  color: var(--parch);
 }
 
 .log li[data-level="warn"] {
-  color: #e7a564;
+  color: var(--watch);
 }
 
 .log li[data-level="error"] {
-  color: #f0a08f;
+  color: var(--bad);
 }
 
 @media (max-width: 640px) {
@@ -419,10 +357,9 @@
 
 .person {
   display: grid;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  border-top: 2px solid var(--line);
 }
 
 .personHead {
@@ -437,20 +374,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  color: var(--gold);
+  color: var(--title);
   font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
 
 .who img {
   flex: none;
-  border-radius: 50%;
 }
 
 .made summary {
   cursor: pointer;
-  color: var(--muted);
-  font-size: 0.95rem;
+  color: var(--soft);
+  font-size: 1.045rem;
 }
 
 .cards {
@@ -475,42 +411,36 @@
   aspect-ratio: 5 / 2;
   object-fit: contain;
   image-rendering: pixelated;
-  border-radius: 6px;
-  background: rgba(242, 230, 201, 0.04);
+  background: var(--line);
 }
 
 .cards code {
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: 1rem;
+  color: var(--soft);
   overflow-wrap: anywhere;
 }
 
 .where {
-  font-family: var(--tiny);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--faint);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--soft);
 }
 
 .confirm {
   display: grid;
   gap: 0.75rem;
   padding: 0.9rem 1rem;
-  border: 1px solid #f0a08f;
-  border-radius: 10px;
-  color: var(--parchment);
-  font-size: 0.95rem;
+  background: var(--well);
+  color: var(--parch);
 }
 
 .danger {
-  color: #f0a08f;
-  border-color: currentColor;
+  color: var(--bad);
 }
 
 .subhead {
   font-size: 1rem;
-  color: var(--gold);
+  color: var(--title);
 }
 
 .removed {
@@ -541,8 +471,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  color: var(--muted);
-  font-size: 0.95rem;
+  color: var(--soft);
+  font-size: 1.045rem;
   font-variant-numeric: tabular-nums;
 }
 

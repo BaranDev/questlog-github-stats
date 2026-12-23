@@ -33,7 +33,8 @@ Cards are compared pixel by pixel with `tests/goldens/`. When you change the dra
 
 1. Re-record the goldens: `UPDATE_GOLDENS=1 cargo test --release --test goldens`, then look at the changed images.
 2. Draw the site's own card copies again: with a local server of your build running, `uv run site/scripts/snap_cards.py http://127.0.0.1:8080`, then `npm run build` in `site/` once more.
-3. Put before and after screenshots in the pull request, by day and by night.
+3. If a painting changed, draw the scenery beside the pages again: `uv run site/scripts/grounds.py`.
+4. Put before and after screenshots in the pull request, by day and by night.
 
 ## Style
 

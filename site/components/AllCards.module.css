@@ -1,148 +1,119 @@
-.page {
-  width: min(100% - 2 * var(--gutter), var(--wide));
-  margin: 0 auto;
-  padding: clamp(8rem, 14vw, 11rem) 0 var(--section);
-}
-
-.head {
-  display: grid;
-  gap: 1.25rem;
-  margin-bottom: clamp(2rem, 4vw, 3rem);
-}
-
-.h1 {
-  font-size: clamp(2.6rem, 5vw, 5rem);
-  letter-spacing: -0.04em;
-}
-
-/* the scene picker: one group per theme, chips with a small Character Sheet */
+/* the scenes to pick from, a row per theme, laid edge to edge */
 .picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 1rem;
-  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  gap: 1.5rem;
 }
 
 .theme {
   min-width: 0;
   margin: 0;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: rgba(8, 7, 12, 0.6);
+  padding: 0;
+  border: 0;
 }
 
 .themeName {
-  padding: 0 0.4rem;
-  font-family: var(--tiny);
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold);
+  padding: 0 0 0.4rem;
+  font-weight: 700;
+  color: var(--title);
 }
 
 .chips {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .chip {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.4rem;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  position: relative;
+  padding: 0;
+  border: 0;
   background: none;
-  color: var(--muted);
   font: inherit;
-  font-size: 0.9rem;
-  text-align: left;
   cursor: pointer;
-  transition:
-    border-color 0.2s,
-    background-color 0.2s;
 }
 
 .chip img {
   display: block;
   width: 100%;
-  height: auto;
-  border-radius: 6px;
 }
 
-.chip:hover {
-  border-color: rgba(245, 222, 160, 0.3);
-  color: var(--parchment);
+.chip span {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.4rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.chip[aria-pressed="true"] {
-  border-color: var(--gold);
-  background: rgba(245, 222, 160, 0.08);
-  color: var(--gold);
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.chip:hover::after {
+  box-shadow: inset 0 0 0 var(--px) var(--ink);
+}
+
+.chip[aria-pressed="true"]::after {
+  box-shadow:
+    inset 0 0 0 var(--px) var(--gold),
+    inset 0 0 0 calc(2 * var(--px)) var(--ink);
 }
 
 .combos {
-  scroll-margin-top: 6rem;
+  margin-top: var(--gap);
+  scroll-margin-top: 1.5rem;
 }
 
 .empty {
-  padding: 3rem 1rem;
-  border: 1px dashed var(--line);
-  border-radius: 16px;
-  color: var(--muted);
-  text-align: center;
+  color: var(--soft);
 }
 
-.h2 {
-  margin-bottom: 1.25rem;
+.count {
+  margin-top: 0.6rem;
+}
+
+.group {
+  padding-top: 2.75rem;
+}
+
+.groupName {
+  color: var(--title);
   font-family: var(--display);
-  font-weight: 400;
-  font-size: clamp(2.2rem, 4vw, 3.5rem);
-  letter-spacing: 0;
-  color: var(--gold);
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  line-height: 1;
 }
 
-/* column heads line up with the four looks; on phones each tile says its look instead */
+.note {
+  max-width: 46rem;
+  margin-top: 0.4rem;
+}
+
+/* the four looks, one column each; on phones each tile says its look instead */
 .cols {
   position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + 5.25rem); /* below the floating nav */
-  z-index: 5;
+  top: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 0.6rem 0;
-  background: linear-gradient(var(--night) 70%, transparent);
-  color: var(--faint);
-  font-size: 0.85rem;
-  font-family: var(--tiny);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin-top: 1rem;
+  padding: 0.5rem 0;
+  background: var(--ground);
+  font-weight: 700;
 }
 
 .row {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--line);
+  padding: 0.75rem 0 1.25rem;
 }
 
 .rowName {
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
-  color: var(--parchment);
+  margin-bottom: 0.4rem;
+  font-weight: 400;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.tile {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
 }
 
 .shot {
@@ -153,54 +124,47 @@
   border: 0;
   background: none;
   cursor: zoom-in;
-  overflow: hidden;
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px rgba(245, 222, 160, 0.12);
-  transition: box-shadow 0.2s;
 }
 
 .shot:hover {
-  box-shadow: 0 0 0 2px var(--gold);
+  outline: var(--px) solid var(--title);
+  outline-offset: calc(-1 * var(--px));
+  z-index: 1;
 }
 
 .shot img {
   display: block;
   width: 100%;
-  height: auto;
 }
 
 .cap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.3rem 0.6rem;
+  gap: 0 0.9rem;
 }
 
 .look {
   display: none;
-  color: var(--faint);
-  font-size: 0.85rem;
 }
 
 .copy {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 2.25rem;
-  padding: 0 0.7rem;
-  border: 1px solid rgba(242, 230, 201, 0.2);
-  border-radius: 999px;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
   background: none;
-  color: var(--muted);
+  color: var(--soft);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1.0625rem;
   cursor: pointer;
 }
 
 .copy:hover {
-  border-color: rgba(242, 230, 201, 0.5);
-  color: var(--parchment);
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .copy svg {
@@ -213,6 +177,7 @@
     display: none;
   }
 
+  .chips,
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -226,41 +191,10 @@
   .grid {
     grid-template-columns: 1fr;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .chip,
-  .shot {
-    transition: none;
+  .chip span {
+    left: 0.5rem;
+    bottom: 0.25rem;
+    font-size: 1rem;
   }
 }
-
-.count {
-  margin-bottom: 1.5rem;
-  color: var(--muted);
-}
-
-.count a {
-  color: var(--gold);
-  text-underline-offset: 3px;
-}
-
-.group {
-  padding-top: 2rem;
-  scroll-margin-top: 5rem;
-}
-
-.groupName {
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
-  letter-spacing: 0;
-  color: var(--parchment);
-}
-
-.note {
-  max-width: 46rem;
-  margin-top: 0.4rem;
-  color: var(--muted);
-}
-

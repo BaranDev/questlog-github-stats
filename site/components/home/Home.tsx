@@ -1,0 +1,223 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import Pic from "../Pic";
+import Place from "../Place";
+import { LOGIN } from "../builder/cards";
+import { probe, type Status } from "../probe";
+import { DECORATIONS, DEMO_USER, HOST, SCENES, card, cardName, sceneName, snap, type Widget } from "../data";
+import { TAGS } from "../tags";
+import { m, rich } from "@/i18n";
+import s from "./home.module.css";
+
+const H = m.home;
+const WIDGETS: Widget[] = ["stats", "languages", "streak"];
+const FIRES = [0, 3, 14, 60] as const;
+
+const banner = (name: string, title: string, night = false) =>
+  `/decorations/${name}?${title ? `title=${encodeURIComponent(title)}&` : ""}scale=2${night ? "&time=night" : ""}`;
+
+/** The home page is one place at a time: the scene picked on the map paints the top of the page, colors the rest of it
+ * and holds every card on it. */
+export default function Home() {
+  const [scene, setScene] = useState("forest");
+  const [typed, setTyped] = useState("");
+  /** The login whose real cards are on the page; the demo profile's until someone asks for their own. */
+  const [login, setLogin] = useState("");
+  /** Goes up with every ask, so asking for the same login again looks again. */
+  const [asked, setAsked] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const [status, setStatus] = useState<Status | "idle">("idle");
+  const [wrong, setWrong] = useState("");
+  const [copied, setCopied] = useState<"" | "yes" | "no">("");
+
+  // a first visit's stats take a few seconds: look again until they are in, for up to two minutes
+  useEffect(() => {
+    if (!login || (status !== "checking" && status !== "placeholder")) return;
+    let stop = false;
+    setSlow(false);
+    const late = window.setTimeout(() => setSlow(true), 10_000);
+    (async () => {
+      for (let n = 0; n < 30 && !stop; n++) {
+        const kind = await probe(login);
+        if (stop) return;
+        setStatus(kind);
+        if (kind !== "placeholder") return;
+        await new Promise((r) => window.setTimeout(r, 4000));
+      }
+      if (!stop) setStatus("failed");
+    })();
+    return () => {
+      stop = true;
+      window.clearTimeout(late);
+    };
+    // only a new ask starts a new look
+  }, [asked]);
+
+  const name = typed.trim().replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/.*$/, "");
+  const ask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!LOGIN.test(name)) return setWrong(name ? H.copy.invalid : H.copy.empty);
+    setWrong("");
+    setStatus("checking");
+    setLogin(name);
+    setAsked((n) => n + 1);
+  };
+
+  const mine = login !== "" && status === "card";
+  // someone's own cards use the very address their README will, so the server draws each of them once
+  const src = (w: Widget, time: "day" | "night") =>
+    mine ? `/${login}/${w}/${scene}${time === "night" ? "/night" : ""}` : snap(card(w, scene, `${time === "night" ? "&time=night" : ""}&scale=2`));
+  const who = mine ? login : DEMO_USER;
+  const lines = WIDGETS.map((w) => `![${cardName(w, scene)}](${HOST}/${LOGIN.test(name) ? name : "you"}/${w}/${scene})`).join("\n");
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(lines);
+      setCopied("yes");
+    } catch {
+      setCopied("no");
+    }
+    window.setTimeout(() => setCopied(""), 2200);
+  };
+
+  const waiting = status === "checking" || status === "placeholder";
+  const said = wrong || (login && status !== "idle" ? H.copy.status[waiting && slow ? "slow" : status](login) : "");
+
+  return (
+    <>
+      <Place scene={scene} title={H.hero.title} className={s.hero} />
+      <main id="top" className={`page ${s.main}`}>
+        <section className={s.offer}>
+          <p className="lede">{H.hero.line}</p>
+          <p className={s.ctas}>
+            <a className="btn" href="/builder">
+              {H.hero.make}
+            </a>
+            <a className="btn btn-ghost" href="#yours">
+              {H.hero.see}
+            </a>
+          </p>
+        </section>
+
+        <fieldset className={s.scenes} id="scenes">
+          <legend>
+            <h2>{H.map.title}</h2>
+            <span>{H.map.lede}</span>
+          </legend>
+          <div className={s.map}>
+            {SCENES.map((sc) => (
+              <label key={sc} className={s.spot}>
+                <input type="radio" name="scene" value={sc} checked={sc === scene} onChange={() => setScene(sc)} />
+                <Pic day={`/art/${sc}/streak.webp`} night={`/art/${sc}/streak-night.webp`} w={320} h={128} alt="" />
+                <span className="sign">{sceneName(sc)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <section className={s.yours} id="yours" aria-labelledby="yours-title">
+          <div className={s.stack}>
+            {WIDGETS.map((w) => (
+              <Pic
+                key={w}
+                day={src(w, "day")}
+                night={src(w, "night")}
+                alt={H.copy.alt(who, cardName(w, scene), sceneName(scene).toLowerCase())}
+              />
+            ))}
+          </div>
+          <div className={s.take}>
+            <h2 id="yours-title">{H.copy.title}</h2>
+            <form onSubmit={ask} noValidate>
+              <label htmlFor="login">{H.copy.login}</label>
+              <div className={s.ask}>
+                <input
+                  id="login"
+                  className="well"
+                  value={typed}
+                  onChange={(e) => {
+                    setTyped(e.target.value);
+                    setWrong("");
+                  }}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  aria-invalid={wrong ? true : undefined}
+                  aria-describedby="login-said"
+                />
+                <button type="submit" className="btn btn-ghost" disabled={status === "checking"}>
+                  {H.copy.show}
+                </button>
+              </div>
+              <p id="login-said" className={s.said} role="status" data-wrong={wrong || ["unknown", "failed", "offline", "error"].includes(status) ? "" : undefined}>
+                {said}
+              </p>
+            </form>
+            <pre className={`well ${s.lines}`}>
+              <code>{lines}</code>
+            </pre>
+            <button type="button" className="btn" onClick={copy} aria-live="polite">
+              {copied === "yes" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {copied === "yes" ? H.copy.copied : copied === "no" ? H.copy.copyFailed : H.copy.button}
+            </button>
+            <p>{rich(H.copy.where, TAGS)}</p>
+            <dl className={s.rows}>
+              {WIDGETS.map((w) => (
+                <div key={w}>
+                  <dt>{cardName(w, scene)}</dt>
+                  <dd>{rich(H.copy.about[w], TAGS)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section aria-labelledby="fire-title">
+          <h2 id="fire-title">{H.fire.title}</h2>
+          <p className={`lede ${s.under}`}>{H.fire.lede}</p>
+          <ol className={s.fires}>
+            {FIRES.map((n, i) => {
+              const at = (time: string) => snap(`/demo/streak?scene=${scene}&streak=${n}&time=${time}&scale=2`);
+              return (
+                <li key={n}>
+                  <Pic day={at("day")} night={at("night")} alt={H.fire.alt(cardName("streak", scene), n)} />
+                  <strong>{H.fire.steps[i].name}</strong> {H.fire.steps[i].days}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section aria-labelledby="banners-title">
+          <h2 id="banners-title">{H.banners.title}</h2>
+          <p className={`lede ${s.under}`}>{rich(H.banners.lede, TAGS)}</p>
+          <div className={s.banners}>
+            {DECORATIONS.map((d) => (
+              <Pic
+                key={d.name}
+                day={snap(banner(d.name, d.title))}
+                night={snap(banner(d.name, d.title, true))}
+                h={d.h * 2}
+                alt={H.banners.alt(d.label, d.title)}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className={s.facts} aria-labelledby="facts-title">
+          <h2 id="facts-title">{H.facts.title}</h2>
+          <dl className={s.rows}>
+            {H.facts.rows.map(([label, text]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{rich(text, TAGS)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </main>
+    </>
+  );
+}

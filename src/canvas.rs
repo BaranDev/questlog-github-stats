@@ -76,7 +76,6 @@ impl Image {
         out
     }
 
-    /// Nearest-neighbour upscale by an integer factor.
     /// Twice the size with Eagle: a corner takes the color its three outer neighbours share, which rounds shapes off.
     pub fn eagle(&self) -> Image {
         let at = |x: i64, y: i64| self.px[(y.clamp(0, self.h as i64 - 1) as usize) * self.w + x.clamp(0, self.w as i64 - 1) as usize];

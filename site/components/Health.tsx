@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { m, rich } from "@/i18n";
+import Place from "./Place";
 import s from "./Health.module.css";
 
 /** What the public /health answers: no counts or capacities, only states and times. */
@@ -89,7 +90,6 @@ function since(secs: number) {
 
 type Tone = "good" | "watch" | "bad";
 
-/** A pixel meter: 20 blocks, filled by share, coloured by tone. */
 function Meter({ share, tone, label }: { share: number; tone: Tone; label: string }) {
   const filled = Math.round(Math.min(1, Math.max(0, share)) * 20);
   return (
@@ -128,7 +128,6 @@ function Panel({ title, tone, value, of, meter, children }: {
   );
 }
 
-/** Used share to tone: under 70% fine, under 90% busy, then needs attention. */
 const toneOfUsed = (used: number): Tone => (used < 0.7 ? "good" : used < 0.9 ? "watch" : "bad");
 
 /** `full`: the admin view with every number, from /admin/health (behind a login). */
@@ -205,24 +204,16 @@ export default function Health({ full = false }: { full?: boolean }) {
           : H.headline.busy;
 
   return (
-    <div className={s.page}>
-      <header className={s.header}>
-        <p className={s.eyebrow}>{H.eyebrow}</p>
-        <div className={s.titleRow}>
-          <h1 className={s.h1}>
-            <span
-              className={s.dot}
-              data-tone={!data ? (down ? "bad" : "wait") : failedAt ? "bad" : calm ? "good" : "watch"}
-              aria-hidden="true"
-            />
-            {headline}
-          </h1>
-          <button type="button" className={`btn btn-ghost ${s.refresh}`} onClick={refresh} disabled={rest > 0 || asking}>
-            <RefreshCw aria-hidden="true" className={asking ? s.spin : undefined} />
-            {asking ? H.updating : rest > 0 ? H.refreshIn(rest) : H.refresh}
-          </button>
-        </div>
+    <>
+    <Place scene="war-room" title={headline} />
+    <main id="top" className="page">
+      <header className={`opening ${s.titleRow}`}>
         <p className={s.updated} aria-live="polite">
+          <span
+            className={s.dot}
+            data-tone={!data ? (down ? "bad" : "wait") : failedAt ? "bad" : calm ? "good" : "watch"}
+            aria-hidden="true"
+          />
           {at ? H.updated(clockUtc(at), EVERY) : H.asking}
           {failedAt && (
             <span className={s.failed}>
@@ -231,6 +222,10 @@ export default function Health({ full = false }: { full?: boolean }) {
             </span>
           )}
         </p>
+        <button type="button" className={`btn btn-ghost ${s.refresh}`} onClick={refresh} disabled={rest > 0 || asking}>
+          <RefreshCw aria-hidden="true" className={asking ? s.spin : undefined} />
+          {asking ? H.updating : rest > 0 ? H.refreshIn(rest) : H.refresh}
+        </button>
       </header>
 
       {!data ? (
@@ -248,7 +243,8 @@ export default function Health({ full = false }: { full?: boolean }) {
       <p className={s.raw}>
         {rich(H.raw(!full), { a: () => <a href={url}>{url}</a> })}
       </p>
-    </div>
+    </main>
+    </>
   );
 }
 
@@ -430,7 +426,6 @@ async function change(login: string, what: "remove" | "allow") {
   if (!r.ok) throw new Error(String(r.status));
 }
 
-/** Everyone who tried it, newest first: their GitHub profile, the stats saved for them, and the cards they made. */
 /** What /admin/people answers: one page of the list, newest first. */
 type PeoplePage = { page: number; pages: number; per: number; total: number; list: Person[] };
 
@@ -686,7 +681,6 @@ const KINDS = [
   { key: "other", label: H.kinds.other },
 ] as const;
 
-/** Requests per minute for the last hour, stacked by what they were answered with. */
 function Traffic({ minutes }: { minutes: Minute[] }) {
   const total = (m: Minute) => KINDS.reduce((n, k) => n + m[k.key], 0);
   const peak = Math.max(1, ...minutes.map(total));
@@ -725,7 +719,6 @@ function Traffic({ minutes }: { minutes: Minute[] }) {
   );
 }
 
-/** The latest log lines, newest first, with a filter for warnings and errors and a text search. */
 function Log({ lines }: { lines: string[] }) {
   const [only, setOnly] = useState(false);
   const [find, setFind] = useState("");

@@ -315,7 +315,6 @@ pub(super) async fn message_cached<F: Fetcher>(
     .await
 }
 
-/// A decoration: a painted banner for a README section, with an optional title.
 pub(super) async fn decoration<F: Fetcher>(
     State(app): State<Arc<App<F>>>,
     Path(name): Path<String>,

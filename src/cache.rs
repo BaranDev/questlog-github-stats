@@ -110,7 +110,6 @@ impl RenderCache {
         self.remember(key, bytes);
     }
 
-    /// Bytes of saved cards on disk, for the admin page.
     pub fn disk_bytes(&self) -> Option<u64> {
         let dir = std::fs::read_dir(self.disk.as_ref()?).ok()?;
         Some(dir.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum())

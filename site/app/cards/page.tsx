@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import AllCards from "@/components/AllCards";
 import { m } from "@/i18n";
@@ -23,10 +22,7 @@ export default function CardsPage() {
       <a className="skip" href="#top">
         {m.site.skip}
       </a>
-      <Nav />
-      <main id="top">
-        <AllCards />
-      </main>
+      <AllCards />
       <Footer />
     </>
   );

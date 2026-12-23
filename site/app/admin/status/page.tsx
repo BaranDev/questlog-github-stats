@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
 import Health from "@/components/Health";
 import { m } from "@/i18n";
 
@@ -11,11 +10,6 @@ export const metadata: Metadata = {
 
 export default function AdminStatusPage() {
   return (
-    <>
-      <Nav still />
-      <main id="top">
-        <Health full />
-      </main>
-    </>
+    <Health full />
   );
 }

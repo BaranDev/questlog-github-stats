@@ -14,11 +14,9 @@ export type Block = {
 };
 
 export type Guide = {
-  /** The page's address, without the slash. */
   slug: string;
   /** The link to it in the footer. */
   link: string;
-  /** The card the page is about, for its pictures. */
   widget?: "stats" | "languages" | "streak";
   meta: { title: string; description: string; ogTitle: string };
   title: string;
@@ -398,11 +396,10 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 ];
 
 export const guides = {
-  /** The heading of the guides' links in the footer. */
   label: "Guides",
   faqTitle: "Questions",
   make: "Build it in the profile builder",
-  ogImageAlt: "questlog: pixel art cards for your GitHub profile, on a castle in the sky",
+  ogImageAlt: "questlog: pixel art cards for your GitHub profile, beside a campfire in the forest",
   sceneAlt: (what: string, scene: string) => `${what} in the ${scene} scene`,
   list,
 };

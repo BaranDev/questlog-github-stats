@@ -52,7 +52,6 @@ export function AnywhereHelp({ copied, onCopy, onClose }: { copied: boolean; onC
   );
 }
 
-/** After copying: where the text goes on GitHub, step by step. */
 export default function CopyHelp({ login, copied, onCopy, onClose }: { login: string; copied: boolean; onCopy: () => void; onClose: () => void }) {
   const repo = `https://github.com/${login}/${login}`;
   return (

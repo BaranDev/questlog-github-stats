@@ -73,7 +73,6 @@ export default function LoginStep({
   initial: string;
   /** The login already in use, when changing it. */
   current: string;
-  /** The README text already in the builder. */
   draft: string;
   tour: boolean;
   onTourDone: () => void;

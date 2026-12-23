@@ -57,7 +57,6 @@ pub fn level(total: u64) -> (u32, f64) {
     ((lvl + 1) as u32, (xp * 10000.0).round() / 10000.0)
 }
 
-/// Contributions still missing for the next level.
 pub fn to_next_level(s: &UserStats) -> u64 {
     let l = s.level as u64;
     (25 * l * (l + 1)).saturating_sub(s.contributions)

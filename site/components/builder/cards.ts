@@ -52,7 +52,6 @@ export const sceneLabel = sceneName;
 /** What a card is called: "Spellbook", "Campfire" in its scene, or the decoration's name. */
 export const kindName = (c: Card) => (c.widget === "decorations" ? decorationLabel(c.scene) : cardName(c.widget, c.scene));
 
-/** A decoration's small picture, without a title. */
 export const decorationThumb = (name: string, night = false) => snap(decorationThumbUrl(name, night));
 const decorationThumbUrl = (name: string, night = false) => `/decorations/${name}?scale=2&animate=false${night ? "&time=night" : ""}`;
 

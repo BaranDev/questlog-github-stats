@@ -16,7 +16,6 @@ export type Messages = typeof en;
 const LOCALES: Record<string, Messages> = { en };
 const LOCALE = "en";
 
-/** The active messages. */
 export const m: Messages = LOCALES[LOCALE];
 /** The active language, for <html lang>. */
 export const lang = LOCALE;

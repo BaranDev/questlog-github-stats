@@ -210,10 +210,11 @@ export const health = {
 
 export const allCards = {
   title: "All cards",
-  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every board, fire size and message. Click a card to open it live, or copy its address for your README.",
+  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every board and fire size. Click a card to open it live, or copy its address for your README.",
   pickScene: "Pick a scene",
-  banners: "Banners",
+  extras: "Banners and messages",
   decorations: "Decorations",
+  messages: "Messages",
   empty: "Pick a scene above. Its cards show here, sorted by card and by look.",
   count: (n: number) => `${n} cards.`,
   jumpTo: "Jump to",
@@ -233,7 +234,7 @@ export const allCards = {
   next: "Next card",
   previewSub: (place: string, look: string, n: number, count: number) =>
     `${place}, ${look.toLowerCase()} · ${n} of ${count}`,
-  liveAlt: (name: string, look: string) => `${name}, ${look}, live`,
+  bigAlt: (name: string, look: string) => `${name}, ${look}`,
   helpOwn:
     "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. These cards show the owner's stats: put your login in their place, or use the <a>profile builder</a>.",
   wikiPlace: "Wiki",
@@ -255,15 +256,15 @@ export const attributions = {
   },
   nodesto: {
     what: "Nodesto Caps Condensed",
-    credit: "By Solbera, under <ccbysa>CC BY-SA 4.0</ccbysa>. The card titles.",
+    credit: "By Solbera, under <ccbysa>CC BY-SA 4.0</ccbysa>. The titles on the cards and the site.",
   },
   tiny5: {
     what: "Tiny5",
     credit: "By Stefan Schmidt, under the <ofl>SIL Open Font License 1.1</ofl>. The card text.",
   },
-  outfit: {
-    what: "Outfit",
-    credit: "By the Outfit Project Authors, under the <ofl>SIL Open Font License 1.1</ofl>. The site text.",
+  scaly: {
+    what: "Scaly Sans",
+    credit: "By Solbera and Ners, under <ccbysa>CC BY-SA 4.0</ccbysa>. The site text.",
   },
   silkscreen: {
     what: "Silkscreen",
@@ -277,6 +278,6 @@ export const attributions = {
   software: {
     what: "Software",
     credit:
-      "The card server uses axum, tokio, reqwest, serde, png and skrifa (MIT or Apache 2.0). The site uses Next.js and React (MIT) and GSAP (<gsap>GSAP Standard License</gsap>).",
+      "The card server uses axum, tokio, reqwest, serde, png and skrifa (MIT or Apache 2.0). The site uses Next.js and React (MIT), and Lucide icons (ISC).",
   },
 };
