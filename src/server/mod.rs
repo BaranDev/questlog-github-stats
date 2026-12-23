@@ -21,7 +21,7 @@ use crate::store::Store;
 use crate::widgets::{self, Look, Widget};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderName, StatusCode, Uri, header};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use std::collections::HashMap;
@@ -49,7 +49,10 @@ pub const DISK_BYTES: u64 = 2 << 30;
 
 /// GitHub's image proxy is reported to keep images sent with a bare no-cache; this spelling it does not keep.
 pub const NO_CACHE: &str = "max-age=0, no-cache, no-store, must-revalidate";
-pub const PAGE: &str = "public, max-age=300";
+/// no-transform: Cloudflare otherwise rewrites the email address in the pages, which breaks React's hydration (it
+/// then draws the whole page again) and leaves crawlers a dead /cdn-cgi/ link.
+pub const PAGE: &str = "public, max-age=300, no-transform";
+const MISSING: &str = "no-store, no-transform";
 pub const DEMO: &str = "public, max-age=86400";
 const DEMO_USER: &str = "demo-adventurer";
 const DEMO_STATS: &str = include_str!("../../tests/fixtures/sample.json");
@@ -109,16 +112,24 @@ impl<F: Fetcher> App<F> {
     }
 }
 
+/// The site's pages: /wiki is static/wiki.html, and /wiki/ redirects to it.
+const PAGES: [&str; 10] = [
+    "wiki", "builder", "status", "cards", "privacy",
+    "github-stats-card", "github-streak-card", "github-languages-card", "readme-banners", "github-profile-readme",
+];
+
 pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
-    Router::new()
+    let mut r = Router::new();
+    for p in PAGES {
+        r = r
+            .route(&format!("/{p}"), get(move || async move { static_file(&format!("{p}.html"), PAGE) }))
+            .route(&format!("/{p}/"), get(move || async move { Redirect::permanent(&format!("/{p}")) }));
+    }
+    for f in ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt"] {
+        r = r.route(&format!("/{f}"), get(move || async move { static_file(f, PAGE) }));
+    }
+    r
         .route("/", get(|| async { static_file("index.html", PAGE) }))
-        .route("/wiki", get(|| async { static_file("wiki.html", PAGE) }))
-        .route("/builder", get(|| async { static_file("builder.html", PAGE) }))
-        .route("/status", get(|| async { static_file("status.html", PAGE) }))
-        .route("/cards", get(|| async { static_file("cards.html", PAGE) }))
-        .route("/privacy", get(|| async { static_file("privacy.html", PAGE) }))
-        .route("/robots.txt", get(|| async { static_file("robots.txt", PAGE) }))
-        .route("/sitemap.xml", get(|| async { static_file("sitemap.xml", PAGE) }))
         .route("/admin/status", get(admin_status::<F>))
         .route("/admin/health", get(admin_health::<F>))
         .route("/admin/people", get(admin_people::<F>))
@@ -142,7 +153,19 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/{user}/{widget}/{scene}", get(card_at::<F>))
         .route("/{user}/{widget}/{scene}/{time}", get(card_at::<F>))
         .with_state(app)
+        .layer(axum::middleware::from_fn(page_for_404))
         .layer(axum::middleware::from_fn(log_request))
+}
+
+/// A browser or crawler that opens a wrong address gets the site's "no such page" with links, still as a 404. Images
+/// and scripts (which do not ask for text/html) keep the plain answer.
+async fn page_for_404(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let wants_html = req.headers().get(header::ACCEPT).and_then(|v| v.to_str().ok()).is_some_and(|a| a.contains("text/html"));
+    let res = next.run(req).await;
+    if !wants_html || res.status() != StatusCode::NOT_FOUND {
+        return res;
+    }
+    (StatusCode::NOT_FOUND, static_file("404.html", MISSING)).into_response()
 }
 
 /// One log line per request. Busy and failed answers are WARN, server errors ERROR.
@@ -448,14 +471,23 @@ mod tests {
     async fn pages_and_static_files() {
         let (base, _) = serve(QueueConfig::default()).await;
         assert_eq!(content_type("cards/demo_stats.scale=2.webp"), "image/webp", "the site's own card copies");
-        for (path, html) in [("/", true), ("/wiki", true), ("/builder", true), ("/privacy", true), ("/static/index.html", true)] {
+        let pages = PAGES.iter().map(|p| format!("/{p}")).chain(["/".into(), "/static/index.html".into()]);
+        for path in pages {
             let (st, ct, cc, body) = raw(&format!("{base}{path}")).await;
             assert_eq!((st, ct.as_str()), (200, "text/html; charset=utf-8"), "{path}");
             assert_eq!(cc, if path == "/static/index.html" { ASSET } else { PAGE }, "{path}");
-            assert!(html && !body.is_empty());
+            let body = String::from_utf8(body).unwrap();
+            assert!(body.contains("<h1"), "{path} has its heading without JavaScript");
+            assert_eq!(body.matches("rel=\"canonical\"").count(), 1, "{path}");
+        }
+        let sitemap = String::from_utf8(raw(&format!("{base}/sitemap.xml")).await.3).unwrap();
+        for p in PAGES {
+            assert!(sitemap.contains(&format!("<loc>https://questlog.cc/{p}</loc>")), "{p} is in the sitemap");
         }
         for (path, ct, has) in [("/robots.txt", "text/plain; charset=utf-8", "Sitemap: https://questlog.cc/sitemap.xml"),
-            ("/sitemap.xml", "application/xml; charset=utf-8", "<loc>https://questlog.cc/wiki</loc>")] {
+            ("/sitemap.xml", "application/xml; charset=utf-8", "<loc>https://questlog.cc/wiki</loc>"),
+            ("/llms.txt", "text/plain; charset=utf-8", "https://questlog.cc/llms-full.txt"),
+            ("/llms-full.txt", "text/plain; charset=utf-8", "`title_color`")] {
             let (st, got, _, body) = raw(&format!("{base}{path}")).await;
             assert_eq!((st, got.as_str()), (200, ct), "{path}");
             assert!(String::from_utf8_lossy(&body).contains(has), "{path}");
@@ -466,6 +498,25 @@ mod tests {
         assert_eq!(content_type("a/b.woff2"), "font/woff2");
         assert_eq!(content_type("x.js"), "text/javascript; charset=utf-8");
         assert_eq!(content_type("x.svg"), "image/svg+xml");
+    }
+
+    #[tokio::test]
+    async fn wrong_addresses_get_a_page_in_a_browser_and_a_slash_is_forgiven() {
+        let (base, _) = serve(QueueConfig::default()).await;
+        let http = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+        for path in ["/nope", "/a/b", "/a/b/c/d/e", "/static/missing.css"] {
+            let res = http.get(format!("{base}{path}")).header("accept", "text/html,*/*;q=0.8").send().await.unwrap();
+            assert_eq!(res.status().as_u16(), 404, "{path}");
+            assert_eq!(res.headers()["content-type"], "text/html; charset=utf-8", "{path}");
+            assert!(res.text().await.unwrap().contains("href=\"/builder\""), "{path} links onward");
+            let res = http.get(format!("{base}{path}")).header("accept", "image/webp,*/*").send().await.unwrap();
+            assert_eq!(res.status().as_u16(), 404, "{path}");
+            assert!(!res.text().await.unwrap().contains("<html"), "{path}: an image gets the plain answer");
+        }
+        let res = http.get(format!("{base}/wiki/")).send().await.unwrap();
+        assert_eq!((res.status().as_u16(), res.headers()["location"].to_str().unwrap()), (308, "/wiki"));
+        let res = http.get(format!("{base}/wiki/stats")).send().await.unwrap();
+        assert_eq!(res.headers()["content-type"], "image/webp", "a login named like a page still has its cards");
     }
 
     #[tokio::test]

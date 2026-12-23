@@ -1,0 +1,61 @@
+import { HOST, REPO, SCENES } from "@/components/data";
+import { m } from "@/i18n";
+
+// The site for language models (llmstxt.org): what questlog is, how to write a card's address, and where to read more.
+export const dynamic = "force-static";
+
+export function GET() {
+  const text = `# questlog
+
+> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages and contribution streak, as images for a GitHub profile README. A card is one line of Markdown: no token, no GitHub Action, no setup.
+
+A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
+
+- \`<login>\`: a GitHub login.
+- \`<card>\`: \`stats\` (a character sheet: level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (a spellbook of the top five languages) or \`streak\` (a fire that grows with the contribution streak).
+- \`<scene>\`: optional, \`forest\` by default. One of ${SCENES.map((s) => `\`${s}\``).join(", ")}.
+- \`<time>\`: optional, \`day\` (default) or \`night\`.
+- Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. The full reference lists them all. A wrong value draws an error card that names the mistake.
+
+To put all three cards in a README, for the login octocat:
+
+\`\`\`md
+![octocat's GitHub stats](${HOST}/octocat/stats/forest)
+![octocat's top languages](${HOST}/octocat/languages/forest)
+![octocat's GitHub streak](${HOST}/octocat/streak/forest)
+\`\`\`
+
+To show the night painting to readers in dark mode:
+
+\`\`\`html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/octocat/stats/forest/night">
+  <img alt="octocat's GitHub stats" src="${HOST}/octocat/stats/forest">
+</picture>
+\`\`\`
+
+Banners for README sections need no login: \`![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\`.
+
+## Docs
+
+- [Full reference](${HOST}/llms-full.txt): every card, option, scene, banner, limit and message in one Markdown file
+- [Wiki](${HOST}/wiki): the same for people, with live examples
+- [Source code](${REPO}): the Rust server and the site, with how to host it yourself
+
+## Tools
+
+- [Profile builder](${HOST}/builder): edits a GitHub profile README visually and writes the card lines
+- [All cards](${HOST}/cards): every card in every scene, to preview and copy
+
+## Guides
+
+${m.guides.list.map((g) => `- [${g.link}](${HOST}/${g.slug}): ${g.meta.description}`).join("\n")}
+
+## Optional
+
+- [Status](${HOST}/status): whether the service is up; as JSON at ${HOST}/health
+- [Privacy](${HOST}/privacy): what questlog keeps and how to have it removed
+- [License of the art](${REPO}/blob/main/ART-LICENSE.md): CC BY-NC 4.0, free on your own profile with no credit line; commercial use needs permission. The code is MIT.
+`;
+  return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8" } });
+}

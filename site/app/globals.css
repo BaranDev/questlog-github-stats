@@ -223,6 +223,18 @@ pre {
     font-size: 0.875rem;
   }
 
+  /* the GitHub link keeps its mark; the word would push it out of the pill */
+  .nav nav a.nav-gh {
+    gap: 0;
+    padding: 0.5rem;
+    font-size: 0;
+  }
+
+  .nav .gh-mark {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
   /* the scene gallery is one scroll down the home page; the pill keeps what fits */
   .nav .nav-more {
     display: none;
@@ -375,6 +387,11 @@ pre {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 2rem;
+}
+
+.footer .footer-guides {
+  margin-top: 1.5rem;
+  font-size: 0.95rem;
 }
 
 .footer nav a {

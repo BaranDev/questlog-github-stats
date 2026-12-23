@@ -1,6 +1,7 @@
 import { DECORATIONS, snap } from "../data";
 import s from "./Decorations.module.css";
-import { m } from "@/i18n";
+import { TAGS } from "../tags";
+import { m, rich } from "@/i18n";
 
 const address = (name: string, title: string) => `/decorations/${name}${title ? `?title=${encodeURIComponent(title)}` : ""}`;
 
@@ -11,7 +12,7 @@ export default function Decorations() {
         <h2 className="h2" id="decorations-title">
           {m.home.decorations.title}
         </h2>
-        <p className="lede">{m.home.decorations.lede}</p>
+        <p className="lede">{rich(m.home.decorations.lede, TAGS)}</p>
       </div>
       <div className={s.grid}>
         {DECORATIONS.map((d) => (

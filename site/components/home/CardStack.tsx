@@ -6,7 +6,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { DEMO_USER, card, cardName, snap } from "../data";
 import s from "./CardStack.module.css";
-import { m } from "@/i18n";
+import { TAGS } from "../tags";
+import { m, rich } from "@/i18n";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -61,7 +62,7 @@ export default function CardStack() {
               <span className={s.dim} aria-hidden="true" />
               <figcaption>
                 <strong className="display">{c.name}</strong>
-                <span>{c.caption}</span>
+                <span>{rich(c.caption, TAGS)}</span>
               </figcaption>
             </figure>
           ))}

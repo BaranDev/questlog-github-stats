@@ -4,10 +4,10 @@ import "./globals.css";
 import { HOST, ogImages } from "@/components/data";
 import { lang, m } from "@/i18n";
 
-const outfit = localFont({ src: "./fonts/Outfit-Variable.ttf", weight: "100 900", variable: "--font-outfit", display: "swap" });
-const nodesto = localFont({ src: "./fonts/NodestoCapsCondensed-Bold.otf", variable: "--font-nodesto", display: "swap" });
+const outfit = localFont({ src: "./fonts/Outfit-Variable.woff2", weight: "100 900", variable: "--font-outfit", display: "swap" });
+const nodesto = localFont({ src: "./fonts/NodestoCapsCondensed-Bold.woff2", variable: "--font-nodesto", display: "swap" });
 const silk = localFont({ src: "./fonts/Silkscreen-Bold.woff2", weight: "700", variable: "--font-mark", display: "swap" });
-const tiny = localFont({ src: "./fonts/Tiny5-Regular.ttf", variable: "--font-tiny", display: "swap" });
+const tiny = localFont({ src: "./fonts/Tiny5-Regular.woff2", variable: "--font-tiny", display: "swap" });
 
 const meta = m.meta.home;
 

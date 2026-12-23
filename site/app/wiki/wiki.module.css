@@ -11,6 +11,53 @@
   letter-spacing: -0.04em;
 }
 
+/* a guide opens with its answer beside the card it is about */
+.withTop {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+.withTop h1 {
+  grid-column: 1 / -1;
+}
+
+.intro {
+  display: grid;
+  gap: 1.75rem;
+  justify-items: start;
+}
+
+.top img {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(245, 222, 160, 0.14),
+    0 40px 70px -40px rgba(0, 0, 0, 0.9);
+}
+
+@media (max-width: 960px) {
+  .withTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* on a phone the card comes right after the title */
+  .top {
+    order: 1;
+  }
+
+  .intro {
+    order: 2;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
