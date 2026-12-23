@@ -1,9 +1,9 @@
 name: CI
 
+# Only for releases: pull requests into a release branch, and by hand on a branch just cut from main.
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: ["release/*"]
   workflow_dispatch:
 
 permissions:
