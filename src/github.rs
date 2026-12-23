@@ -173,7 +173,7 @@ impl<T: Transport> Fetcher for GitHub<T> {
         async move {
             let (raw, quota) = self.raw(login).await?;
             let now = now_secs();
-            Ok(Fetched { stats: derive(&raw, day_of(now), now), quota })
+            Ok(Fetched { stats: derive(&raw, now), quota })
         }
     }
 }

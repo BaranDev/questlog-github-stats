@@ -4,15 +4,23 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::{env, fs, path::Path};
 
+/// Code no card is drawn from: a change here keeps the saved cards. Anything not listed counts as drawing code.
+const NOT_DRAWING: [&str; 8] = [
+    "src/server", "src/main.rs", "src/cache.rs", "src/queue.rs", "src/github.rs", "src/store.rs", "src/people.rs", "src/log.rs",
+];
+
 fn hash_tree(dir: &Path, h: &mut DefaultHasher) {
     let Ok(entries) = fs::read_dir(dir) else { return };
     let mut paths: Vec<_> = entries.map(|e| e.unwrap().path()).collect();
     paths.sort();
     for p in paths {
-        if p.is_dir() {
+        let name = p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/");
+        if NOT_DRAWING.contains(&name.as_str()) {
+            continue;
+        } else if p.is_dir() {
             hash_tree(&p, h);
         } else {
-            p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/").hash(h);
+            name.hash(h);
             fs::read(&p).unwrap_or_default().hash(h);
         }
     }

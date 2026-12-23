@@ -11,12 +11,13 @@ pub fn encode(frames: &[Image], title: Option<&Image>, scale: u8) -> Result<Vec<
     encode_at(frames, title, scale, FRAME_MS)
 }
 
-/// Lossless at libwebp's middle effort: about a third of a PNG's size, in tens of milliseconds per card.
+/// Lossless, so the settings only trade time for size. Measured at scale 5: method 1 at quality 25 gives the size of
+/// method 4 at quality 75 in about three quarters of the time; method 0 makes animated cards twice as big.
 fn config() -> Result<WebPConfig, BoxError> {
     let mut c = WebPConfig::new().map_err(|_| "webp: no config")?;
     c.lossless = 1;
-    c.method = 4;
-    c.quality = 75.0;
+    c.method = 1;
+    c.quality = 25.0;
     Ok(c)
 }
 

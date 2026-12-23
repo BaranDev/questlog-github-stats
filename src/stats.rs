@@ -1,4 +1,5 @@
 //! Raw GitHub data → the numbers the cards show. Pure functions; fetching lives in github.rs.
+use crate::dates::day_of;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -26,7 +27,7 @@ pub struct RawYear {
     pub days: Vec<(i64, u64)>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct UserStats {
     pub login: String,
     pub level: u32,
@@ -61,8 +62,15 @@ pub fn by_day(years: &[RawYear]) -> HashMap<i64, u64> {
     years.iter().flat_map(|y| y.days.iter().copied()).collect()
 }
 
-/// (current, best). No contribution *yet today* doesn't break the current streak.
-pub fn streaks(days: &HashMap<i64, u64>, today: i64) -> (u32, u32) {
+/// Today's date where it is still earliest and where it is already latest (UTC-12 and UTC+14). GitHub dates a
+/// contribution by the person's own clock, and which one that is isn't public.
+pub fn todays(now: u64) -> (i64, i64) {
+    (day_of(now.saturating_sub(12 * 3600)), day_of(now + 14 * 3600))
+}
+
+/// (current, best). A day without a contribution breaks the current streak only once it is over everywhere;
+/// otherwise an evening in America, already tomorrow in UTC, would show a living streak as 0.
+pub fn streaks(days: &HashMap<i64, u64>, (earliest, latest): (i64, i64)) -> (u32, u32) {
     let Some((&lo, &hi)) = days.keys().min().zip(days.keys().max()) else { return (0, 0) };
     let has = |d: i64| days.get(&d).is_some_and(|&n| n > 0);
     let (mut best, mut run) = (0u32, 0u32);
@@ -70,12 +78,8 @@ pub fn streaks(days: &HashMap<i64, u64>, today: i64) -> (u32, u32) {
         run = if has(d) { run + 1 } else { 0 };
         best = best.max(run);
     }
-    let mut d = if has(today) { today } else { today - 1 };
-    let mut current = 0;
-    while has(d) {
-        current += 1;
-        d -= 1;
-    }
+    let last = (earliest - 1..=latest).rev().find(|&d| has(d));
+    let current = last.map_or(0, |last| (lo..=last).rev().take_while(|&d| has(d)).count() as u32);
     (current, best)
 }
 
@@ -112,11 +116,11 @@ pub fn class_for(top: Option<&str>) -> &'static str {
     }
 }
 
-pub fn derive(raw: &RawUser, today: i64, now: u64) -> UserStats {
+pub fn derive(raw: &RawUser, now: u64) -> UserStats {
     let days = by_day(&raw.years);
     let contributions = days.values().sum();
     let (level, xp) = level(contributions);
-    let (current_streak, best_streak) = streaks(&days, today);
+    let (current_streak, best_streak) = streaks(&days, todays(now));
     let languages = languages(&raw.repos, 10);
     UserStats {
         login: raw.login.to_lowercase(),
@@ -147,23 +151,39 @@ mod tests {
         RawYear { commits: 0, reviews: 0, days: days.iter().map(|&((y, m, d), n)| (day(y, m, d), n)).collect() }
     }
 
+    /// The same day everywhere on earth.
+    fn on(y: i64, m: u32, d: u32) -> (i64, i64) {
+        (day(y, m, d), day(y, m, d))
+    }
+
+    #[test]
+    fn a_streak_lives_until_the_day_is_over_where_the_person_is() {
+        let days = by_day(&[year(&[((2026, 1, 20), 1), ((2026, 1, 21), 1)])]);
+        let at = |d: u32, hour: u64| streaks(&days, todays(day(2026, 1, d) as u64 * 86400 + hour * 3600)).0;
+        assert_eq!(at(23, 1), 2, "the evening of the 22nd in California, nothing yet that day");
+        assert_eq!(at(23, 11), 2, "still the 22nd at UTC-12");
+        assert_eq!(at(23, 12), 0, "the 22nd is over everywhere");
+        let ahead = by_day(&[year(&[((2026, 1, 21), 1), ((2026, 1, 22), 1)])]);
+        assert_eq!(streaks(&ahead, todays(day(2026, 1, 21) as u64 * 86400 + 20 * 3600)).0, 2, "the 22nd in Tokyo counts at once");
+    }
+
     #[test]
     fn streaks_follow_python_version() {
         let y = year(&[((2026, 1, 1), 1), ((2026, 1, 2), 2), ((2026, 1, 3), 0), ((2026, 1, 4), 1), ((2026, 1, 5), 3), ((2026, 1, 6), 0)]);
         let dup = year(&[((2026, 1, 5), 3)]); // boundary day returned by two yearly queries
         let days = by_day(&[y, dup]);
-        assert_eq!(streaks(&days, day(2026, 1, 6)), (2, 2), "nothing yet today: streak counts from yesterday");
-        assert_eq!(streaks(&days, day(2026, 1, 7)), (0, 2), "a full empty day breaks it");
+        assert_eq!(streaks(&days, on(2026, 1, 6)), (2, 2), "nothing yet today: streak counts from yesterday");
+        assert_eq!(streaks(&days, on(2026, 1, 7)), (0, 2), "a full empty day breaks it");
         assert_eq!(days.values().sum::<u64>(), 7, "the duplicated day counts once");
     }
 
     #[test]
     fn streaks_cross_leap_day_and_new_year() {
         let leap = by_day(&[year(&[((2024, 2, 28), 1), ((2024, 2, 29), 1), ((2024, 3, 1), 1)])]);
-        assert_eq!(streaks(&leap, day(2024, 3, 1)), (3, 3));
+        assert_eq!(streaks(&leap, on(2024, 3, 1)), (3, 3));
         let ny = by_day(&[year(&[((2025, 12, 31), 2)]), year(&[((2026, 1, 1), 1)])]);
-        assert_eq!(streaks(&ny, day(2026, 1, 1)), (2, 2));
-        assert_eq!(streaks(&HashMap::new(), day(2026, 1, 1)), (0, 0));
+        assert_eq!(streaks(&ny, on(2026, 1, 1)), (2, 2));
+        assert_eq!(streaks(&HashMap::new(), on(2026, 1, 1)), (0, 0));
     }
 
     #[test]
@@ -188,7 +208,7 @@ mod tests {
 
     #[test]
     fn empty_account_still_derives() {
-        let s = derive(&RawUser { login: "New-User".into(), ..Default::default() }, day(2026, 10, 11), 1);
+        let s = derive(&RawUser { login: "New-User".into(), ..Default::default() }, 1);
         assert_eq!((s.login.as_str(), s.level, s.xp, s.current_streak, s.best_streak), ("new-user", 1, 0.0, 0, 0));
         assert_eq!((s.class.as_str(), s.languages.len(), s.contributions), ("Adventurer", 0, 0));
     }
@@ -205,7 +225,7 @@ mod tests {
             repos: vec![RawRepo { stars: 7, languages: vec![("Rust".into(), 10)] }, RawRepo { stars: 1, languages: vec![] }],
             years: vec![y1, y2],
         };
-        let s = derive(&raw, day(2026, 10, 11), 99);
+        let s = derive(&raw, 99);
         assert_eq!((s.commits, s.reviews, s.contributions, s.stars, s.repos), (15, 2, 10, 8, 2));
         assert_eq!((s.class.as_str(), s.fetched_at), ("Blacksmith", 99));
     }

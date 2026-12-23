@@ -15,7 +15,7 @@ fn stack(d: &Drawn) -> Image {
 fn goldens() {
     let a = Assets::embedded().unwrap();
     let sample: UserStats = serde_json::from_str(include_str!("fixtures/sample.json")).unwrap();
-    let empty = derive(&RawUser { login: "newbie".into(), ..Default::default() }, 0, 0);
+    let empty = derive(&RawUser { login: "newbie".into(), ..Default::default() }, 0);
     let mut cases: Vec<(String, Drawn)> = Vec::new();
     for scene in a.scene_names() {
         for w in [Widget::Stats, Widget::Languages, Widget::Streak] {

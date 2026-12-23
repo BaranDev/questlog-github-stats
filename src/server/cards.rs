@@ -1,5 +1,6 @@
 //! Cards: the short and long addresses, the demo cards, and drawing a card or a message once per look.
 use super::*;
+use std::borrow::Cow;
 
 /// /<user>/<card>[/<scene>[/<time>]]: the same card as /<card>?user=..&scene=..&time=..; the path wins over the
 /// query, and every other option still goes in the query.
@@ -148,13 +149,13 @@ pub(super) fn placeholder_text(eta_secs: u64, paused: bool) -> String {
     }
 }
 
-pub(super) fn image(bytes: Vec<u8>, cache: &'static str, kind: &'static str) -> Response {
+pub(super) fn image(bytes: Vec<u8>, cache: impl Into<Cow<'static, str>>, kind: &'static str) -> Response {
     let headers = [
-        (header::CONTENT_TYPE, crate::encode::CONTENT_TYPE),
-        (header::CACHE_CONTROL, cache),
-        (HeaderName::from_static("x-questlog"), kind),
+        (header::CONTENT_TYPE, Cow::from(crate::encode::CONTENT_TYPE)),
+        (header::CACHE_CONTROL, cache.into()),
+        (HeaderName::from_static("x-questlog"), kind.into()),
     ];
-    (headers, bytes).into_response()
+    (headers.map(|(k, v)| (k, v.into_owned())), bytes).into_response()
 }
 
 /// A render or encode failure still answers 200 with an image (anything else is a broken image on GitHub): a
@@ -200,13 +201,14 @@ pub(super) fn shed<F: Fetcher>(app: &App<F>, w: Widget, cache: &'static str) -> 
 }
 
 /// A card from the render cache, or rendered on the blocking pool and kept. The permit moves into the closure, so
-/// the render cap holds until the render really ends, even when the client has already gone away.
+/// the render cap holds until the render really ends; the card is kept from in there too, so a render whose client
+/// has gone away (GitHub's image proxy hangs up after a few seconds) is ready for the next ask.
 pub(super) async fn render_image<F: Fetcher>(
     app: &Arc<App<F>>,
     key: u64,
     w: Widget,
     ip: Option<&str>,
-    cache: &'static str,
+    cache: impl Into<Cow<'static, str>>,
     kind: &'static str,
     job: impl FnOnce() -> Option<Vec<u8>> + Send + 'static,
 ) -> Response {
@@ -224,15 +226,20 @@ pub(super) async fn render_image<F: Fetcher>(
         Err(_) => return served(shed(app, w, SHED), "busy, both render slots stayed full for 2 s".into()),
     };
     let waited = started.elapsed().as_millis();
+    if let Some(bytes) = app.cache.drawn(key) {
+        return served(image((*bytes).clone(), cache, kind), "from the memory cache, drawn for someone else while this waited".into());
+    }
+    let keep = app.clone();
     let out = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         let t = std::time::Instant::now();
-        job().map(|b| (b, t.elapsed().as_millis()))
+        let bytes = Arc::new(job()?);
+        let drew = t.elapsed().as_millis();
+        keep.cache.put(key, bytes.clone());
+        Some((bytes, drew))
     });
     match out.await.ok().flatten() {
         Some((bytes, drew)) => {
-            let bytes = Arc::new(bytes);
-            app.cache.put(key, bytes.clone());
             let wait = if waited > 0 { format!(" after {waited} ms waiting for a render slot") } else { String::new() };
             let how = format!("not in cache, drawn in {drew} ms{wait}, saved to memory and disk");
             served(image((*bytes).clone(), cache, kind), how)
@@ -245,16 +252,30 @@ pub(super) async fn render_image<F: Fetcher>(
 }
 
 pub(super) async fn draw<F: Fetcher>(app: &Arc<App<F>>, req: Request, stats: UserStats, fresh: bool, ip: Option<&str>) -> Response {
-    render_card(app, req, stats, if fresh { READY } else { STALE }, ip).await
+    let cache = if fresh {
+        ready(stats.fetched_at, now_secs())
+    } else if app.queue.refresh_len() < REFRESH_SOON {
+        STALE_SOON.into()
+    } else {
+        STALE.into()
+    };
+    render_card(app, req, stats, cache, ip).await
+}
+
+/// An edge may keep a fresh card until its stats are due for a refresh, so its own hours never come on top of ours.
+pub(super) fn ready(fetched_at: u64, now: u64) -> Cow<'static, str> {
+    let left = (fetched_at + crate::store::FRESH_SECS).saturating_sub(now).max(600);
+    format!("public, max-age={left}, stale-while-revalidate=86400").into()
 }
 
 pub(super) async fn render_card<F: Fetcher>(
     app: &Arc<App<F>>,
     req: Request,
     stats: UserStats,
-    cache: &'static str,
+    cache: impl Into<Cow<'static, str>>,
     ip: Option<&str>,
 ) -> Response {
+    let stats = widgets::shown(req.widget, stats);
     let key = cache::key(&["card", req.widget.key(), &look_key(&req.look), &format!("{stats:?}")]);
     let assets = app.assets.clone();
     let w = req.widget;
