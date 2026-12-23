@@ -148,11 +148,8 @@
   "title": "#F5DEA0",
   "title_edge": "#1C120A",
   "text": "#060F39",
-  "bar": "#3A99DC",
-  "bar_track": "#D2B786",
   "xp": "#C17530",
-  "spark": "#CBD551",
-  "notch": "#060F39"
+  "spark": "#CBD551"
  },
  "night": {
   "#041F45": "#041F45",

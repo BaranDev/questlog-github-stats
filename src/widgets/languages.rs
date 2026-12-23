@@ -1,11 +1,15 @@
 //! /languages, the Spellbook: up to five languages, each with a rune in its readable language color, name, share and
-//! a bar scaled to the top language. Sparkles drift up from the runes; runes and bars keep their colors at night.
+//! a bar as long as its share of all the code. Sparkles drift up from the runes; runes and bars keep their colors at night.
 use crate::canvas::{Image, Rgb};
 use crate::card::{Card, LINE};
+use crate::fmt::fit;
 use crate::stats::UserStats;
 use crate::widgets::{FRAMES, Look};
 
 const ROW: i64 = 11;
+/// Around a bar, and the least of it that must stay beside long names.
+const BAR_GAP: i64 = 4;
+const BAR_MIN: i64 = 26;
 /// Language, its GitHub linguist color, and its rune sprite (`rune-<name>`, a white 5×9 mask in the shared art).
 pub const LANGS: &[(&str, Rgb, &str)] = &[
     ("Python", [0x35, 0x72, 0xA5], "perthro"),
@@ -90,21 +94,36 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
         c.message(look.word("empty", "No spells learned yet"));
         return vec![c.frame()];
     }
-    let top = langs[0].1.max(f64::EPSILON);
     let mut runes = Vec::new();
     // the runes on their own layer, laid over the sparkles in every frame, so a sparkle never covers a rune
     let mut rune_layer = Image::new(c.layer.w, c.layer.h);
     let edge_ink = c.ink("title_edge");
-    for (i, (name, share)) in langs.iter().enumerate() {
+    let words: Vec<(&str, String)> = langs
+        .iter()
+        .map(|(name, share)| {
+            let key = name.to_lowercase();
+            let pct = look.value(&key, format!("{}{}", (share * 100.0).round() as u64, look.word("percent", "%")));
+            (look.labels.get(&key).unwrap_or(name).as_str(), pct)
+        })
+        .collect();
+    // name, bar and share in three columns; the bars all start and end together, so their lengths compare
+    let font = &c.assets.text_font;
+    let widest = |of: &dyn Fn(&(&str, String)) -> i64| words.iter().map(of).max().unwrap_or(0);
+    let (x, w) = (list.x + 12, list.w - 12);
+    let pct_w = widest(&|(_, pct)| font.length(pct)).min(w / 3);
+    let name_w = widest(&|(name, _)| font.length(name)).min(w - pct_w - 2 * BAR_GAP - BAR_MIN);
+    let bar_x = x + name_w + BAR_GAP;
+    let bar_w = x + w - pct_w - BAR_GAP - bar_x;
+    for (i, ((name, share), (word, pct))) in langs.iter().zip(&words).enumerate() {
         let y = list.y + i as i64 * ROW;
         let (color, rune_name) = rune_of(name);
         let mask = scene.sprites.get(&format!("rune-{rune_name}")).unwrap_or(&scene.sprites["rune-othala"]);
         rune(&mut rune_layer, edge_ink, mask, list.x + 1, y, color);
         runes.push((list.x + 3, y - 1));
-        let key = name.to_lowercase();
-        let pct = look.value(&key, format!("{}{}", (share * 100.0).round() as u64, look.word("percent", "%")));
-        c.row(look.word(&key, name), &pct, list.x + 12, y, list.w - 12);
-        c.bar(list.x + 12, y + 7, list.w - 12, share / top, color);
+        let pct = fit(font, pct, pct_w);
+        c.say(&fit(font, word, name_w), x, y);
+        c.bar(bar_x, y + 1, bar_w, *share, color);
+        c.say(&pct, x + w - font.length(&pct), y);
     }
     let y = list.y + langs.len() as i64 * ROW;
     c.note(&look.note, &[(list.x + 12, y, list.w - 12, (list.y + list.h).max(list.y + 5 * ROW))]);
@@ -126,6 +145,7 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::card::contrast;
     use crate::scene::Assets;
     use crate::widgets::{FRAMES, Widget, assert_scene_colors, empty, render as draw, sample};
 
@@ -142,6 +162,32 @@ mod tests {
         }
         let still = Look { animate: false, ..Default::default() };
         assert_eq!(draw(&a, Widget::Languages, &still, &sample()).unwrap().frames.len(), 1);
+    }
+
+    /// Half of the code fills half of the bar, and no language's color can be taken for the empty part of it.
+    #[test]
+    fn a_bar_shows_the_share_as_it_is() {
+        let a = Assets::embedded().unwrap();
+        let s = UserStats { languages: vec![("Rust".into(), 0.51), ("Python".into(), 0.49)], ..sample() };
+        for scene in a.scene_names() {
+            for night in [false, true] {
+                let look = Look { scene: scene.into(), night, animate: false, ..Default::default() };
+                let f = &draw(&a, Widget::Languages, &look, &s).unwrap().frames[0];
+                let list = Card::new(&a, a.scene(scene).unwrap(), "languages", night).unwrap().painting.anchors.boxes["list"];
+                let at = |x: i64| f.px[(list.y + 3) as usize * f.w + x as usize];
+                let rust = rune_of("Rust").0;
+                let start = (list.x + 12..list.x + list.w).find(|&x| at(x)[..3] == rust).expect("a bar");
+                let full = (start..).take_while(|&x| at(x)[..3] == rust).count() as i64;
+                let track = at(start + full);
+                let rest = (start + full..).take_while(|&x| at(x) == track).count() as i64;
+                let share = full as f64 / (full + rest) as f64;
+                assert!((share - 0.51).abs() < 0.03, "{scene} night={night}: {full} of {}", full + rest);
+                for color in rune_colors() {
+                    let apart = contrast(color, [track[0], track[1], track[2]]);
+                    assert!(apart >= 3.0, "{scene} night={night}: {color:?} on {track:?} is {apart:.1} to 1");
+                }
+            }
+        }
     }
 
     #[test]

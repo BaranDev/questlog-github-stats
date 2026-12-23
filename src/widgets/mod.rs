@@ -47,7 +47,7 @@ pub struct Look {
     pub title: Option<String>,
     pub subtitle: Option<String>,
     pub labels: HashMap<String, String>,
-    /// Text drawn in place of a value; bars, notches and the fire still follow the real numbers.
+    /// Text drawn in place of a value; bars, embers and the fire still follow the real numbers.
     pub values: HashMap<String, String>,
     /// Up to two free lines, placed in the card's free space.
     pub note: Vec<String>,
@@ -222,11 +222,13 @@ mod tests {
     /// Every label and value key a card reads.
     fn keys(w: Widget) -> (&'static [&'static str], &'static [&'static str]) {
         const STATS: &[&str] = &["level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"];
+        const STATS_VALUES: &[&str] =
+            &["level", "goal", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"];
         const LANGS: &[&str] = &["typescript", "python", "css", "javascript", "html"];
         match w {
-            Widget::Stats => (STATS, STATS),
+            Widget::Stats => (STATS, STATS_VALUES),
             Widget::Languages => (&["typescript", "python", "css", "javascript", "html", "percent"], LANGS),
-            Widget::Streak => (&["current", "best", "total", "days"], &["current", "best", "total"]),
+            Widget::Streak => (&["current", "best", "total", "days"], &["current", "best", "total", "goal"]),
         }
     }
 
@@ -319,7 +321,8 @@ mod tests {
         for scene in a.scene_names() {
             for w in ALL {
                 for night in [false, true] {
-                    let look = Look { scene: scene.into(), night, ..Default::default() };
+                    // at scale 1 the big letters are in the frames too; two blank lines make the same room as the note
+                    let look = Look { scene: scene.into(), night, scale: 1, note: vec![" ".into(); 2], ..Default::default() };
                     let noted = Look { note: note.clone(), ..look.clone() };
                     let paint = card(&a, w, &look).unwrap().frame();
                     let base = render(&a, w, &look, &few).unwrap();

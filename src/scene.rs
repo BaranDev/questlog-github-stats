@@ -20,7 +20,7 @@ pub const PAINT_W: usize = 160;
 pub const PAINT_H: usize = 64;
 /// Sprites every scene gets; a scene's own sprite of the same name wins. `_shared` has no scene.json, so it is no scene.
 const SHARED_SPRITES: &str = "_shared/sprites/";
-const REQUIRED_INKS: [&str; 8] = ["title", "title_edge", "text", "bar", "bar_track", "xp", "spark", "notch"];
+const REQUIRED_INKS: [&str; 5] = ["title", "title_edge", "text", "xp", "spark"];
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Rect {
@@ -179,7 +179,7 @@ impl Scene {
 
 /// Widget -> the anchor boxes its renderer needs.
 const WIDGET_BOXES: [(&str, &[&str]); 3] =
-    [("stats", &["left", "right"]), ("languages", &["list"]), ("streak", &["fire", "text", "notches"])];
+    [("stats", &["left", "right"]), ("languages", &["list"]), ("streak", &["fire", "text"])];
 const REQUIRED_SPRITES: [&str; 5] = ["flame-small-0", "flame-steady-0", "flame-bonfire-0", "ashes-0", "rune-othala"];
 
 /// A scene that lacks a piece a renderer needs fails at load, naming the scene and the piece.
@@ -360,7 +360,7 @@ impl Assets {
 pub(crate) mod fixture {
     use super::*;
 
-    pub const ANCHORS: &str = r#"{"title":{"x":8,"y":40,"w":90,"lines":2,"line_h":18},"subtitle":{"x":0,"y":0,"w":10},"message":{"x":0,"y":0,"w":10,"h":10},"style":"ink","boxes":{"left":{"x":0,"y":0,"w":1,"h":1},"right":{"x":0,"y":0,"w":1,"h":1},"list":{"x":0,"y":0,"w":1,"h":1},"fire":{"x":0,"y":0,"w":1,"h":1},"text":{"x":0,"y":0,"w":1,"h":1},"notches":{"x":0,"y":0,"w":1,"h":1}}}"#;
+    pub const ANCHORS: &str = r#"{"title":{"x":8,"y":40,"w":90,"lines":2,"line_h":18},"subtitle":{"x":0,"y":0,"w":10},"message":{"x":0,"y":0,"w":10,"h":10},"style":"ink","boxes":{"left":{"x":0,"y":0,"w":1,"h":1},"right":{"x":0,"y":0,"w":1,"h":1},"list":{"x":0,"y":0,"w":1,"h":1},"fire":{"x":0,"y":0,"w":1,"h":1},"text":{"x":0,"y":0,"w":1,"h":1}}}"#;
     pub const COLOR: Rgb = [0x11, 0x22, 0x33];
     pub const NIGHT_COLOR: Rgb = [0x44, 0x55, 0x66];
 
@@ -378,9 +378,7 @@ pub(crate) mod fixture {
 
     /// Every file a valid scene needs: 160×64 paintings, anchors, titles, the required sprites.
     pub fn scene(name: &str) -> Files {
-        let inks = ["title", "title_edge", "text", "bar", "bar_track", "xp", "spark", "notch"]
-            .map(|k| format!(r##""{k}":"#112233""##))
-            .join(",");
+        let inks = REQUIRED_INKS.map(|k| format!(r##""{k}":"#112233""##)).join(",");
         let json = format!(
             r##"{{"palette":["#112233"],"ink":{{{inks}}},"night":{{"#112233":"#445566"}},"titles":{{"stats":"S","languages":"L","streak":"C"}},"labels":{{}}}}"##
         );
@@ -563,7 +561,7 @@ mod tests {
     #[test]
     fn a_scene_missing_a_piece_fails_naming_scene_and_piece() {
         assert!(with(scene("t"), vec![]).is_ok());
-        let no_title = r##"{"palette":[],"ink":{"title":"#000000","title_edge":"#000000","text":"#000000","bar":"#000000","bar_track":"#000000","xp":"#000000","spark":"#000000","notch":"#000000"},"night":{},"titles":{"stats":"S","languages":"L"},"labels":{}}"##;
+        let no_title = r##"{"palette":[],"ink":{"title":"#000000","title_edge":"#000000","text":"#000000","xp":"#000000","spark":"#000000"},"night":{},"titles":{"stats":"S","languages":"L"},"labels":{}}"##;
         let mut cases: Vec<(Vec<(String, Option<&'static [u8]>)>, String)> = Vec::new();
         for w in ["stats", "languages", "streak"] {
             cases.push((vec![(format!("t/{w}.json"), None)], w.to_string()));
@@ -572,7 +570,7 @@ mod tests {
             cases.push((vec![(format!("t/sprites/{s}.webp"), None)], s.to_string()));
         }
         cases.push((vec![("t/scene.json".to_string(), Some(no_title.as_bytes()))], "streak".to_string()));
-        for (w, b) in [("stats", "right"), ("languages", "list"), ("streak", "notches")] {
+        for (w, b) in [("stats", "right"), ("languages", "list"), ("streak", "text")] {
             let gone = format!(r#""{b}":{{"x":0,"y":0,"w":1,"h":1}}"#);
             let json = ANCHORS.replace(&format!("{gone},"), "").replace(&format!(",{gone}"), "");
             assert_ne!(json, ANCHORS, "{b} removed");

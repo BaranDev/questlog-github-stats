@@ -2,10 +2,13 @@
 //! sprites. Every color comes from the scene (palette rule) except URL text colors, used as given day and night.
 use crate::canvas::{Image, Rgb};
 use crate::fmt::{fit, wrap};
-use crate::scene::{Assets, OH, OW, Painting, Scene, Style, TITLE_SMALL_SIZE};
+use crate::scene::{Assets, OH, OW, Painting, Rect, Scene, Style, TITLE_SMALL_SIZE};
 use crate::text::{Font, TextMask};
+use std::collections::HashMap;
 
 pub const LINE: i64 = 10;
+/// From one ember to the next.
+pub const EMBER: i64 = 9;
 
 pub struct Card<'a> {
     pub assets: &'a Assets,
@@ -68,8 +71,13 @@ impl<'a> Card<'a> {
 
     /// Body text in the painting's style: plain ink on paper, outlined on busy art.
     pub fn say(&mut self, s: &str, x: i64, y: i64) {
+        self.say_in(s, x, y, self.ink("text"));
+    }
+
+    /// Body text whose ink on paper is `ink`, unless the card has a text color of its own.
+    pub fn say_in(&mut self, s: &str, x: i64, y: i64, ink: Rgb) {
         match self.painting.anchors.style {
-            Style::Ink => self.text(s, x, y, self.text_color.unwrap_or(self.ink("text"))),
+            Style::Ink => self.text(s, x, y, self.text_color.unwrap_or(ink)),
             Style::Outlined => {
                 let fill = self.text_color.unwrap_or(self.ink("title"));
                 self.outlined(&self.assets.text_font, s, x, y, false, fill)
@@ -85,21 +93,27 @@ impl<'a> Card<'a> {
 
     /// Draws the title; returns the width of its first line, so a subtitle can follow it on the same line.
     pub fn title(&mut self, s: &str) -> i64 {
-        let (tb, font) = (self.painting.anchors.title, self.title_font());
+        let tb = self.painting.anchors.title;
+        let lines = wrap(self.title_font(), s, tb.w, tb.lines);
+        let widths: Vec<i64> =
+            lines.iter().enumerate().map(|(i, l)| self.big(l, tb.x, tb.y + i as i64 * tb.line_h, tb.size == TITLE_SMALL_SIZE)).collect();
+        widths.first().copied().unwrap_or(0)
+    }
+
+    /// Letters as the title has them, in its large or `small` size, for the numbers that matter most; returns their
+    /// width, edge and shadow included.
+    pub fn big(&mut self, s: &str, x: i64, y: i64, small: bool) -> i64 {
         let assets = self.assets;
-        let lines = wrap(font, s, tb.w, tb.lines);
-        let fine = if tb.size == TITLE_SMALL_SIZE { &assets.title_small_fine } else { &assets.title_fine };
+        let (font, fine) =
+            if small { (&assets.title_small, &assets.title_small_fine) } else { (&assets.title_font, &assets.title_fine) };
         let ink = (self.outline_color.unwrap_or(self.ink("title_edge")), self.title_ink());
-        for (i, line) in lines.iter().enumerate() {
-            let y = tb.y + i as i64 * tb.line_h;
-            if let Some(layer) = &mut self.title_layer {
-                // the same letters at twice the size on a grid twice as fine, outlined 1 card pixel as before
-                outline(layer, &fine.render(line), 2 * (tb.x + 1), 2 * (y + 1), 2, true, ink);
-            } else {
-                self.outlined(font, line, tb.x, y, true, ink.1);
-            }
+        if let Some(layer) = &mut self.title_layer {
+            // the same letters at twice the size on a grid twice as fine, outlined 1 card pixel as before
+            outline(layer, &fine.render(s), 2 * (x + 1), 2 * (y + 1), 2, true, ink);
+        } else {
+            self.outlined(font, s, x, y, true, ink.1);
         }
-        lines.first().map_or(0, |l| font.length(l) + 3)
+        font.length(s) + 3
     }
 
     /// Where the subtitle starts: after the title's real width on the title's line, or at its own x when the
@@ -118,13 +132,43 @@ impl<'a> Card<'a> {
         self.outlined(&self.assets.text_font, &line, x, tb.y, false, self.title_ink());
     }
 
+    /// A softer ink for labels, so the numbers beside them stand out: the scene's color nearest to halfway between
+    /// the text and the paper under `r` that still reads well on it (4.5 to 1), or the text ink when there is none.
+    pub fn soft_ink(&self, r: Rect) -> Rgb {
+        let page = self.page();
+        let mut seen: HashMap<Rgb, usize> = HashMap::new();
+        for y in r.y.max(0)..(r.y + r.h).min(OH as i64) {
+            for x in r.x.max(0)..(r.x + r.w).min(OW as i64) {
+                let p = page.px[y as usize * page.w + x as usize];
+                *seen.entry([p[0], p[1], p[2]]).or_default() += 1;
+            }
+        }
+        let text = self.ink("text");
+        let Some((&paper, _)) = seen.iter().max_by_key(|&(c, n)| (*n, *c)) else { return text };
+        let mid = std::array::from_fn(|i| ((text[i] as u32 * 11 + paper[i] as u32 * 9) / 20) as u8);
+        self.nearest(mid, |c| contrast(c, paper) >= 4.5).unwrap_or(text)
+    }
+
+    /// The scene's color nearest to `want`, among those that pass.
+    fn nearest(&self, want: Rgb, pass: impl Fn(Rgb) -> bool) -> Option<Rgb> {
+        let far = |c: &Rgb| (0..3).map(|i| (c[i] as i32 - want[i] as i32).pow(2)).sum::<i32>();
+        let colors = self.scene.palette.iter().map(|&c| self.scene.tone(c, self.night));
+        colors.filter(|&c| pass(c)).min_by_key(|c| (far(c), *c))
+    }
+
+    /// The empty part of a bar: dark, because every fill is light. On a paper-colored track a pale language color
+    /// (Rust, say) could not be told from the track, and half a bar looked like a full one.
+    fn track(&self) -> Rgb {
+        self.nearest([50, 41, 39], |_| true).unwrap_or(self.ink("title_edge"))
+    }
+
     /// Label left, value right-aligned; the label gives way (trimmed) so big numbers never collide. A value
     /// wider than the row is trimmed too.
-    pub fn row(&mut self, label: &str, value: &str, x: i64, y: i64, w: i64) -> String {
+    pub fn row(&mut self, label: &str, value: &str, x: i64, y: i64, w: i64, ink: Rgb) -> String {
         let value = fit(&self.assets.text_font, value, w);
         let vw = self.assets.text_font.length(&value);
         let label = fit(&self.assets.text_font, label, w - vw - 2);
-        self.say(&label, x, y);
+        self.say_in(&label, x, y, ink);
         self.say(&value, x + w - vw, y);
         label
     }
@@ -141,12 +185,23 @@ impl<'a> Card<'a> {
         }
     }
 
-    /// A 2 px bar: the track in `bar_track`, filled in whole art pixels.
+    /// A bar 6 px high with a dark edge, `w` px wide with it, filled to `frac` of its length. Anything above 0 shows.
     pub fn bar(&mut self, x: i64, y: i64, w: i64, frac: f64, fill: Rgb) {
-        self.layer.fill_rect(x, y, x + w - 1, y + 1, self.ink("bar_track"));
-        let n = ((w as f64 * frac.clamp(0.0, 1.0) / 2.0).round() as i64) * 2;
-        if n > 0 {
-            self.layer.fill_rect(x, y, x + n - 1, y + 1, fill);
+        self.layer.fill_rect(x, y, x + w - 1, y + 5, self.ink("title_edge"));
+        self.layer.fill_rect(x + 1, y + 1, x + w - 2, y + 4, self.track());
+        let n = ((w - 2) as f64 * frac.clamp(0.0, 1.0)).round() as i64;
+        if frac > 0.0 {
+            self.layer.fill_rect(x + 1, y + 1, x + n.max(1), y + 4, fill);
+        }
+    }
+
+    /// A row of embers, the first `lit` of them glowing.
+    pub fn embers(&mut self, x: i64, y: i64, n: i64, lit: i64) {
+        let (edge, on, off) = (self.ink("title_edge"), self.ink("xp"), self.track());
+        for i in 0..n {
+            let x = x + EMBER * i;
+            self.layer.fill_rect(x, y, x + EMBER - 2, y + 5, edge);
+            self.layer.fill_rect(x + 1, y + 1, x + EMBER - 3, y + 4, if i < lit { on } else { off });
         }
     }
 
@@ -172,17 +227,35 @@ impl<'a> Card<'a> {
         }
     }
 
-    pub fn frame(&self) -> Image {
-        let mut out = match (&self.painting.night, self.night) {
+    /// The painting alone, by day or by night.
+    fn page(&self) -> Image {
+        match (&self.painting.night, self.night) {
             (Some(night), true) => night.clone(),
             _ => self.scene.tint(&self.painting.image, self.night),
-        };
+        }
+    }
+
+    pub fn frame(&self) -> Image {
+        let mut out = self.page();
         if self.chunky {
             out = out.chunky();
         }
         out.alpha_composite(&self.layer, 0, 0);
         out
     }
+}
+
+/// How much two colors stand apart, from 1 to 21 (WCAG).
+pub fn contrast(a: Rgb, b: Rgb) -> f64 {
+    let lum = |c: Rgb| {
+        let l = c.map(|v| {
+            let v = v as f64 / 255.0;
+            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        });
+        0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+    };
+    let (a, b) = (lum(a), lum(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 /// Pillow's `ImageDraw.text` with fontmode "1": every mask pixel becomes exactly `c`.
@@ -256,7 +329,7 @@ mod tests {
     fn rows_keep_the_value_whole() {
         let a = Assets::embedded().unwrap();
         let mut c = Card::new(&a, a.scene("forest").unwrap(), "stats", false).unwrap();
-        let label = c.row("Commits", "12,345", 0, 0, 48);
+        let label = c.row("Commits", "12,345", 0, 0, 48, [0; 3]);
         assert!(a.text_font.length(&label) + 2 + a.text_font.length("12,345") <= 48, "{label}");
     }
 
@@ -264,7 +337,7 @@ mod tests {
     fn rows_with_a_huge_value_never_overlap() {
         let a = Assets::embedded().unwrap();
         let mut c = Card::new(&a, a.scene("forest").unwrap(), "stats", false).unwrap();
-        let label = c.row("Commits", "123,456,789", 0, 0, 30);
+        let label = c.row("Commits", "123,456,789", 0, 0, 30, [0; 3]);
         let f = &a.text_font;
         assert!(label.is_empty() || f.length(&label) + 2 + f.length("123,456,789") <= 30, "{label:?}");
     }
@@ -277,7 +350,7 @@ mod tests {
             let mut c = Card::new(&a, s, "streak", night).unwrap();
             c.title("Campfire");
             c.say("Current 4 days", 196, 60);
-            c.bar(196, 80, 40, 0.5, c.ink("bar"));
+            c.bar(196, 80, 40, 0.5, c.ink("xp"));
             c.sprite(&s.sprites["flame-steady-0"], 160, 112);
             let allowed = s.allowed();
             assert!(c.frame().px.iter().all(|p| allowed.contains(&[p[0], p[1], p[2]])), "night={night}");
