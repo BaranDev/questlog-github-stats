@@ -142,7 +142,7 @@ const list: Guide[] = [
       {
         id: "fire",
         title: "How the fire grows",
-        p: ["The fire follows your current streak, so a longer run burns brighter. The notches under the numbers count your best streak: one for every five days."],
+        p: ["The fire follows your current streak, so a longer run burns brighter. The embers beside the number show how far the next fire is, and the line under it says it in days."],
         show: "fires",
       },
       {

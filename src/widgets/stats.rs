@@ -1,9 +1,14 @@
-//! /stats, the Character Sheet: level with an XP bar and four counts on the left page, four more on the right.
-use crate::canvas::Image;
+//! /stats, the Character Sheet: the level as a big number with its XP bar, then eight counts in two columns.
+use crate::canvas::{Image, Rgb};
 use crate::card::{Card, LINE};
-use crate::fmt::{line, number};
-use crate::stats::UserStats;
+use crate::fmt::{fit, grouped, line, number};
+use crate::stats::{UserStats, to_next_level};
 use crate::widgets::Look;
+
+/// Between the two columns.
+const GAP: i64 = 12;
+/// The level's number, its label and its bar.
+const HEAD: i64 = 16;
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
     let (assets, scene, painting) = (c.assets, c.scene, c.painting);
@@ -12,30 +17,78 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
     c.subtitle_after(look.subtitle.as_deref().unwrap_or(&s.class), title_width);
     let shown = |k: &str| !look.hide.contains(k);
     let (left, right) = (painting.anchors.boxes["left"], painting.anchors.boxes["right"]);
-    let mut y = left.y;
+    // the page the two boxes make, split again into columns with room between them
+    let (x, top, w) = (left.x, left.y, right.x + right.w - left.x);
+    let gap = if w < 130 { 8 } else { GAP };
+    let col = (w - gap) / 2;
+    let x2 = x + w - col;
+    let bottom = top + left.h.max(right.h).max(HEAD + 4 * LINE - 2);
+    let soft = c.soft_ink(left);
+
+    let columns = [
+        [("commits", s.commits), ("prs", s.prs), ("repos", s.repos), ("stars", s.stars)],
+        [("issues", s.issues), ("reviews", s.reviews), ("followers", s.followers), ("contributions", s.contributions)],
+    ]
+    .map(|rows| rows.into_iter().filter(|(k, _)| shown(k)).collect::<Vec<_>>());
+    let most = columns.iter().map(Vec::len).max().unwrap_or(0) as i64;
+    let notes = look.note.len() as i64;
+
+    // A note goes under the rows when all of it fits there; on a full page it stands beside the level, which then
+    // keeps to the left column.
+    let under = |rows: usize, head: i64| bottom - (top + head + rows as i64 * LINE) >= notes * LINE;
+    let head = if shown("level") { HEAD } else { 0 };
+    let beside = notes > 0 && head > 0 && !columns.iter().any(|rows| under(rows.len(), head));
+    // two lines beside the level need a little more than it does
+    let head = if beside && notes > 1 && top + 2 * LINE + 4 * LINE - 3 <= bottom { 2 * LINE } else { head };
+    // a tall page gets air: more under the level first, then between the rows
+    let spare = bottom - (top + head + most * LINE) - if beside { 0 } else { notes * LINE };
+    let air = if head > 0 { spare.clamp(0, 3) } else { 0 };
+    let row = LINE + ((spare - air) / (most - 1).max(1)).clamp(0, 2);
+
     if shown("level") {
-        let value = look.value("level", s.level.to_string());
-        c.say(&line(font, &look.label(scene, "level"), &value, left.w), left.x, y);
-        c.bar(left.x, y + 8, left.w, s.xp, c.ink("xp"));
-        y += 14;
+        level(c, look, s, (x, top, if beside { col } else { w }), beside, soft);
     }
+    let y0 = top + head + air;
     let mut ends = Vec::new();
-    for (rows, b, mut y) in [
-        (vec![("commits", s.commits), ("prs", s.prs), ("repos", s.repos), ("stars", s.stars)], left, y),
-        (vec![("issues", s.issues), ("reviews", s.reviews), ("followers", s.followers), ("contributions", s.contributions)], right, right.y),
-    ] {
-        for (k, v) in rows.into_iter().filter(|(k, _)| shown(k)) {
-            let value = look.value(k, number(font, v, b.w / 2));
-            c.row(&look.label(scene, k), &value, b.x, y, b.w);
-            y += LINE;
+    for (rows, x) in columns.iter().zip([x, x2]) {
+        let mut y = y0;
+        for &(k, v) in rows {
+            let value = look.value(k, number(font, v, col / 2));
+            let mut label = look.label(scene, k);
+            // a narrow page has no room for the longest word: the shorter one the streak card uses says the same
+            if k == "contributions" && !look.labels.contains_key(k) && font.length(&label) + font.length(&value) + 2 > col {
+                label = look.label(scene, "total");
+            }
+            c.row(&label, &value, x, y, col, soft);
+            y += row;
         }
         ends.push(y);
     }
-    // The page reaches at least as far down as a full left column.
-    let bottom = (left.y + left.h).max(right.y + right.h).max(left.y + 14 + 4 * LINE);
-    let full = (left.x, ends[0].max(ends[1]), right.x + right.w - left.x, bottom);
-    c.note(&look.note, &[full, (right.x, ends[1], right.w, bottom), (left.x, ends[0], left.w, bottom)]);
+    let spots = if beside {
+        vec![(x2, top, col, top + head)]
+    } else {
+        vec![(x, ends[0].max(ends[1]), w, bottom), (x2, ends[1], col, bottom), (x, ends[0], col, bottom)]
+    };
+    c.note(&look.note, &spots);
     vec![c.frame()]
+}
+
+/// The level as a big number, with its label and how far the next one is over the XP bar.
+fn level(c: &mut Card, look: &Look, s: &UserStats, (x, y, w): (i64, i64, i64), brief: bool, soft: Rgb) {
+    let font = &c.assets.text_font;
+    let label = look.label(c.scene, "level");
+    let value = look.value("level", s.level.to_string());
+    // a value of words (values=level:Archmage) is written out instead: big, it would take the bar's place
+    let big = value.chars().count() <= 4 && c.assets.title_small.length(&value) + 3 <= if brief { w / 2 } else { w / 3 };
+    let inset = if big { c.big(&value, x - 1, y - 1, true) + 1 } else { 0 };
+    let (x, w) = (x + inset, w - inset);
+    let words = if big { fit(font, &label, w) } else { line(font, &label, &value, w) };
+    c.say_in(&words, x, y, soft);
+    let goal = look.value("goal", format!("{} to {} {}", grouped(to_next_level(s)), label.to_lowercase(), s.level + 1));
+    if !brief && !look.hide.contains("goal") && font.length(&words) + 6 + font.length(&goal) <= w {
+        c.say_in(&goal, x + w - font.length(&goal), y, soft);
+    }
+    c.bar(x, y + 8, w, s.xp, c.ink("xp"));
 }
 
 #[cfg(test)]

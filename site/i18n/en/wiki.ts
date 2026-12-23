@@ -45,7 +45,7 @@ export const wiki = {
     rowAndKey: "Row and key",
     whatItCounts: "What it counts",
     statsRows: {
-      level: { row: "Level", text: "From your lifetime contributions. The bar under it fills toward the next level." },
+      level: { row: "Level", text: "From your lifetime contributions. The bar fills toward the next level, and the words over it say how many contributions are left." },
       commits: { row: "Commits", text: "Commit contributions over every year of your calendar." },
       prs: { row: "PRs", text: "Pull requests you have opened." },
       repos: { row: "Repos", text: "Public repositories you own, forks left out." },
@@ -78,12 +78,12 @@ export const wiki = {
     spellbookTitle: "Spellbook, /languages",
     spellbookAlt: "BaranDev's Spellbook in the Fairy garden scene",
     spellbook:
-      "Your top five languages by amount of code across the public repositories you own (forks left out). Each row shows the language's rune, its share of all your code and a bar measured against your top language.",
+      "Your top five languages by amount of code across the public repositories you own (forks left out). Each row shows the language's rune, its share of all your code and a bar as long as that share: a language with half of your code fills half of the bar.",
     fireTitle: "The fire, /streak",
     fireAlt: "BaranDev's Campfire in the forest scene",
     fireCurrent:
       "<strong>Current</strong>: days in a row with at least one contribution, up to today. A day without a contribution <em>yet</em> today does not break it.",
-    fireBest: "<strong>Best</strong>: your longest run ever. A notch is cut for every five days of it.",
+    fireBest: "<strong>Best</strong>: your longest run ever. Past 30 days, the embers count toward reaching it.",
     fireTotal: "<strong>Total</strong>: all your contributions.",
     fireNames:
       "The fire grows with the current streak, and its name follows the scene: Campfire in the forests and the fairy garden, Brazier on the castles and in the war room, Hearth in the witch cottage, royal library and guild hall, Lantern in the cloud kingdom and observatory, and Fire Bowl in the rose garden.",
@@ -91,7 +91,7 @@ export const wiki = {
   fire: {
     title: "Fire tiers",
     intro:
-      "The fire is drawn from your current streak. These four use a sample adventurer in the castle, where the brazier starts out cold. The notches under the numbers count the best streak.",
+      "The fire is drawn from your current streak. These four use a sample adventurer in the castle, where the brazier starts out cold. The seven embers beside the number fill on the way to the next fire.",
     ashes: { name: "Ashes", range: "0 days: smoking ashes" },
     small: { name: "Small", range: "1 to 6 days" },
     steady: { name: "Steady", range: "7 to 29 days" },
@@ -145,7 +145,7 @@ export const wiki = {
       truncate: { values: "true, false: false draws a long subtitle whole instead of trimming it (it may run past the page)" },
       scale: { values: "1 to 5: the image is 320 x 128 times this" },
     },
-    note: "Keys ignore capital letters. On /stats, <code>labels</code> and <code>values</code> both take <code>level</code>, <code>commits</code>, <code>prs</code>, <code>repos</code>, <code>stars</code>, <code>issues</code>, <code>reviews</code>, <code>followers</code>, <code>contributions</code>. On /languages, both take any language name, such as <code>typescript</code>, <code>c%23</code> for C# or <code>c%2B%2B</code> for C++, and a value replaces that row's percent; <code>labels</code> also takes <code>percent</code> (the % sign) and <code>empty</code> (the text for an account with no languages). On /streak, both take <code>current</code>, <code>best</code>, <code>total</code>, and <code>labels</code> also takes <code>days</code>; a value replaces the whole value, days included. The stats and streak keys work for <code>hide</code> too. Up to 20 pairs per list; text that does not fit its place is trimmed. A note goes under the rows on /stats and /languages, where each line takes the place of the last language, and beside the fire on /streak.",
+    note: "Keys ignore capital letters. On /stats, <code>labels</code> and <code>values</code> both take <code>level</code>, <code>commits</code>, <code>prs</code>, <code>repos</code>, <code>stars</code>, <code>issues</code>, <code>reviews</code>, <code>followers</code>, <code>contributions</code>, and <code>values</code> also takes <code>goal</code> (the words over the XP bar). On /languages, both take any language name, such as <code>typescript</code>, <code>c%23</code> for C# or <code>c%2B%2B</code> for C++, and a value replaces that row's percent; <code>labels</code> also takes <code>percent</code> (the % sign) and <code>empty</code> (the text for an account with no languages). On /streak, both take <code>current</code>, <code>best</code>, <code>total</code>, <code>labels</code> also takes <code>days</code> and <code>values</code> also takes <code>goal</code> (the line about the next fire); a value replaces the whole value, days included. The stats and streak keys work for <code>hide</code> too. Up to 20 pairs per list; text that does not fit its place is trimmed. A note goes under the rows on /stats, or beside the level where they fill the page, under the languages on /languages, where each line takes the place of the last one, and beside the fire on /streak.",
     examples: {
       title: "Replaces the card's title.",
       subtitle: "Replaces the class beside the title.",
@@ -156,7 +156,7 @@ export const wiki = {
       pixels: "The painting in pixels twice as big, for a bolder retro look. Text, bars and fire stay as they are.",
       labelsLangs: "On the Spellbook, labels take language names too, plus percent.",
       values: "Draws your text in place of a number. The XP bar still follows your real level.",
-      valuesStreak: "The fire and the notches still follow your real streak.",
+      valuesStreak: "The fire and the embers still follow your real streak.",
       note: "Up to two free lines where the card has room. Hiding rows makes more.",
       titleColor: "The title and subtitle color, the same by day and by night.",
       textColor: "The color of every other text: rows, values and the note.",

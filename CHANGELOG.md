@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Cards that read at a glance:**
+  - The Character Sheet opens with your level as a big number, its XP bar and how many contributions the next level needs. The counts stand in two even columns.
+  - A bar on the Spellbook is as long as the language's share of your code: 51% fills about half of it. Before, the top language always filled the whole bar. The empty part is dark, so no language color can be mistaken for it.
+  - The Campfire opens with your streak as a big number, seven embers and how many days are left to the next fire, or to your best run.
+  - `values=goal:...` replaces the new words over the XP bar and under the streak, and `hide=goal` takes them away.
 - **Guides** for the [stats card](https://questlog.cc/github-stats-card), the [streak card](https://questlog.cc/github-streak-card), the [top languages card](https://questlog.cc/github-languages-card), the [banners](https://questlog.cc/readme-banners) and [making a profile README](https://questlog.cc/github-profile-readme).
 - **[llms.txt](https://questlog.cc/llms.txt)** and [llms-full.txt](https://questlog.cc/llms-full.txt): how to write a card's address, and the whole wiki as one Markdown file, for language models.
 - **A page for wrong addresses** with links onward, and `/wiki/` leads to `/wiki`.

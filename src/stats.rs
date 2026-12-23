@@ -57,6 +57,12 @@ pub fn level(total: u64) -> (u32, f64) {
     ((lvl + 1) as u32, (xp * 10000.0).round() / 10000.0)
 }
 
+/// Contributions still missing for the next level.
+pub fn to_next_level(s: &UserStats) -> u64 {
+    let l = s.level as u64;
+    (25 * l * (l + 1)).saturating_sub(s.contributions)
+}
+
 /// Contributions per day. A day returned by two neighbouring yearly queries counts once.
 pub fn by_day(years: &[RawYear]) -> HashMap<i64, u64> {
     years.iter().flat_map(|y| y.days.iter().copied()).collect()
@@ -192,6 +198,8 @@ mod tests {
         assert_eq!(level(49), (1, 0.98));
         assert_eq!(level(50), (2, 0.0));
         assert_eq!(level(150), (3, 0.0));
+        let at = |contributions| to_next_level(&UserStats { level: level(contributions).0, contributions, ..Default::default() });
+        assert_eq!((at(0), at(49), at(50), at(3743)), (50, 1, 100, 157));
     }
 
     #[test]
