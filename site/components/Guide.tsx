@@ -1,4 +1,4 @@
-import Nav from "./Nav";
+import Place from "./Place";
 import Footer from "./Footer";
 import JsonLd, { faqPage } from "./JsonLd";
 import { PreviewLinks } from "./Preview";
@@ -17,8 +17,9 @@ const NAMES: Record<Widget, string> = {
   languages: G.list[2].link,
 };
 
-/** The scene of the card at the top of a guide. */
-const TOP: Record<Widget, string> = { stats: "castle-sky", streak: "forest", languages: "royal-library" };
+/** The place each kind of guide is in; its card at the top is of the same scene. */
+const TOP: Record<Widget, string> = { stats: "castle-sky", streak: "forest-moonlit", languages: "witch-cottage" };
+const PLACES: Record<string, string> = { "readme-banners": "rose-garden", "github-profile-readme": "observatory" };
 
 /** The picture at the top of a guide: the card it is about, or a banner. */
 function Top({ guide }: { guide: GuideText }) {
@@ -149,14 +150,13 @@ export default function Guide({ guide }: { guide: GuideText }) {
       <a className="skip" href="#doc">
         {m.site.skip}
       </a>
-      <Nav />
-      <main style={{ overflowX: "clip" }}>
+      <Place scene={PLACES[guide.slug] ?? TOP[guide.widget ?? "stats"]} title={guide.title} />
+      <main className="page">
         <JsonLd data={faqPage(guide.faq)} />
-        <header className={`${w.header} ${w.withTop}`}>
-          <h1 className={w.h1}>{guide.title}</h1>
+        <header className={`opening ${w.withTop}`}>
           <div className={w.intro}>
             <p className="lede">{guide.answer}</p>
-            <a className="btn btn-primary" href="/builder">
+            <a className="btn" href="/builder">
               {G.make}
             </a>
           </div>

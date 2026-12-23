@@ -101,6 +101,9 @@ impl Look {
     }
 
     pub fn title_or(&self, scene: &Scene, widget: &str) -> String {
+        if self.hide.contains("title") {
+            return String::new();
+        }
         self.title.clone().unwrap_or_else(|| scene.titles.get(widget).cloned().unwrap_or_default())
     }
 }
@@ -451,6 +454,9 @@ mod tests {
         look.title = Some("My Journey".into());
         assert_eq!(look.label(s, "commits"), "Deeds");
         assert_eq!(look.title_or(s, "streak"), "My Journey");
+        let bare = Look { hide: ["title", "current", "best", "total", "goal"].map(String::from).into(), animate: false, ..Default::default() };
+        let drawn = render(&a, Widget::Streak, &bare, &sample()).unwrap();
+        assert!(drawn.title.is_none_or(|t| t.px.iter().all(|p| p[3] == 0)), "hide=title leaves the painting bare");
     }
 
     #[test]

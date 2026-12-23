@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
+import Place from "@/components/Place";
 import Footer from "@/components/Footer";
 import { m, rich } from "@/i18n";
 import { ogImages } from "@/components/data";
@@ -29,10 +29,9 @@ export default function PrivacyPage() {
       <a className="skip" href="#top">
         {m.site.skip}
       </a>
-      <Nav />
+      <Place scene="castle" title={P.title} />
       <main id="top" className={p.page}>
-        <header className={p.head}>
-          <h1 className="display">{P.title}</h1>
+        <header>
           <p className="lede">{P.lede}</p>
           <p className={p.updated}>{P.updated}</p>
         </header>

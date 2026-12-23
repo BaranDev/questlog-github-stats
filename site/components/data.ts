@@ -88,6 +88,10 @@ export function card(w: Widget, scene: string, extra = ""): string {
   return `/${w}?user=${DEMO_USER}&scene=${scene}${extra}`;
 }
 
+/** A scene with its fire burning and no words on it. */
+export const scenery = (scene: string, time: "day" | "night", still = false) =>
+  `/demo/streak?scene=${scene}&streak=60&hide=title,current,best,total,goal&time=${time}&scale=1${still ? "&animate=false" : ""}`;
+
 /** The site's own WebP copy of a card, drawn by scripts/snap_cards.py so the site never asks the card server for one.
  * "/stats?user=x&scene=y" is cards/stats.user=x,scene=y.webp; a character a file name can't hold becomes ~ and its hex
  * bytes (":" is ~3A). The version changes on every redraw so browsers and Cloudflare fetch the new files. */

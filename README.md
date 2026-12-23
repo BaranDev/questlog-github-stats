@@ -108,7 +108,7 @@ Decorations take only `title`, `title_color`, `outline_color`, `truncate`, `anim
 | `outline_color` | hex, as above; the dark edge around outlined text | the scene's ink |
 | `fire` | `classic`, `themed`: on `/streak`, `themed` draws the scene's own fire colors | `classic` |
 | `langs` | `3`, `5`: how many languages `/languages` lists | `5` |
-| `hide` | comma list, e.g. `prs,stars` or `html,css` on `/languages` | none |
+| `hide` | comma list, e.g. `prs,stars`, `html,css` on `/languages`, or `title` on any card | none |
 | `truncate` | `true`, `false`: `false` draws a long `subtitle` whole instead of trimming it with "..." (it may then run past the page) | `true` |
 | `animate` | `true`, `false` | `true` |
 | `scale` | `1` to `5`, the output size (320×128 times this) | `5` |

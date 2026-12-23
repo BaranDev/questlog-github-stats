@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
+import Place from "@/components/Place";
 import Footer from "@/components/Footer";
 import Rune from "@/components/Rune";
 import JsonLd, { faqPage } from "@/components/JsonLd";
@@ -78,13 +78,10 @@ export default function Wiki() {
       <a className="skip" href="#doc">
         {m.wiki.skip}
       </a>
-      <Nav />
-      <main style={{ overflowX: "clip" }}>
+      <Place scene="royal-library" title={m.wiki.title} at="/wiki" />
+      <main className="page">
         <JsonLd data={faqPage(m.wiki.faq.items)} />
-        <header className={w.header}>
-          <h1 className={w.h1}>{m.wiki.title}</h1>
-          <p className="lede">{m.wiki.lede}</p>
-        </header>
+        <p className="lede opening">{m.wiki.lede}</p>
 
         <div className={w.layout}>
           <nav className={w.toc} aria-label={m.wiki.onThisPage}>

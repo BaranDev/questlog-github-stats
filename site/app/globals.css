@@ -1,23 +1,24 @@
+@import "./places.css";
+
 :root {
-  --night: #0f0d14;
-  --night-2: #17141f;
-  --deep-blue: #18224a;
-  --parchment: #f2e6c9;
-  --muted: rgba(242, 230, 201, 0.68);
-  --faint: rgba(242, 230, 201, 0.6);
-  --gold: #f5dea0;
-  --ember: #c17530;
-  --moss: #36804a;
-  --line: rgba(245, 222, 160, 0.13);
-  --glass: rgba(255, 246, 225, 0.035);
-  --ink: #1b130c;
-  --gutter: clamp(16px, 5vw - 4px, 64px);
-  --wide: 1312px;
-  --section: clamp(6rem, 11vw, 11rem);
-  --display: var(--font-nodesto), "Outfit", serif;
-  --tiny: var(--font-tiny), ui-monospace, monospace;
+  /* mixed from the place's ground and ink (places.css) */
+  --soft: color-mix(in oklab, var(--text) 80%, var(--ground));
+  --line: color-mix(in oklab, var(--text) 26%, var(--ground));
+  --raise: color-mix(in oklab, var(--text) 9%, var(--ground));
+  /* the dark well of a card's bars: code and fields sit in it, whatever the ground */
+  --well: #251a14;
+  --well-soft: #c9b98f;
+  --good: #8fdc9c;
+  --watch: #f5c078;
+  --bad: #ffb09e;
+  /* one art pixel of the page's own furniture */
+  --px: 4px;
+  /* a card is 320 px wide; a page is four of them */
+  --page: min(100% - 2 * var(--gutter), 1280px);
+  --gutter: clamp(16px, 4vw, 48px);
+  --gap: clamp(3.5rem, 7vw, 6rem);
+  --display: var(--font-nodesto), "Arial Narrow", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
-  color-scheme: dark;
 }
 
 *,
@@ -27,60 +28,39 @@
 }
 
 html {
-  scrollbar-color: rgba(245, 222, 160, 0.28) var(--night);
-  scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
+  background: var(--ground);
+  scrollbar-color: var(--line) var(--ground);
+  scroll-padding-top: 1.5rem;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  --backdrop: url("/art/castle-sky/streak-night.webp");
   margin: 0;
   min-height: 100vh;
-  background-color: var(--night);
-  color: var(--parchment);
-  font-family: var(--font-outfit), system-ui, sans-serif;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Ambience: a castle above the clouds, dimmed far back behind the page, and a fine grain over everything. */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-body::before {
-  z-index: -1;
+  /* The wings of the stage. They reach under the words here, so they are dimmed; a wide window has room beside the page. */
+  --wing: 384px;
+  --dim: color-mix(in srgb, var(--ground) 62%, transparent);
   background:
-    radial-gradient(70rem 48rem at 8% -12%, rgba(40, 56, 122, 0.45), transparent 62%),
-    radial-gradient(60rem 44rem at 70% 118%, rgba(193, 117, 48, 0.2), transparent 62%),
-    linear-gradient(rgba(15, 13, 20, 0.8), rgba(15, 13, 20, 0.92) 55%, var(--night)),
-    var(--backdrop) center top / cover no-repeat,
-    var(--night);
+    linear-gradient(var(--dim), var(--dim)),
+    var(--left) 0 0 / var(--wing) auto repeat-y,
+    var(--right) 100% 0 / var(--wing) auto repeat-y,
+    var(--ground);
   image-rendering: pixelated;
-}
-
-/* A day sky behind the page for readers on a light system theme; the night one otherwise. */
-@media (prefers-color-scheme: light) {
-  body {
-    --backdrop: url("/art/castle-sky/streak.webp");
-  }
-}
-
-body::after {
-  z-index: 100;
-  opacity: 0.09;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--text);
+  font-family: var(--font-scaly), var(--font-fallback, "Segoe UI"), system-ui, sans-serif;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
   color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
 img {
@@ -96,258 +76,82 @@ img {
 
 h1,
 h2,
-h3 {
+h3,
+h4,
+p,
+figure {
   margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.04;
+}
+
+/* Titles are in the lettering of the cards' titles. */
+h1,
+h2,
+.display {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 0.95;
   text-wrap: balance;
 }
 
-p {
-  margin: 0;
+h2 {
+  color: var(--title);
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+}
+
+h3,
+h4 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 code,
 pre {
   font-family: var(--mono);
-  font-size: 0.88em;
+  font-size: 0.82em;
+}
+
+code {
+  padding: 0.1em 0.35em;
+  overflow-wrap: anywhere;
+  background: var(--raise);
+}
+
+pre code {
+  overflow-wrap: normal;
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 3px solid var(--title);
   outline-offset: 3px;
-  border-radius: 6px;
+}
+
+.lede {
+  max-width: 44rem;
+  text-wrap: pretty;
+  font-size: clamp(1.2rem, 1.6vw, 1.4rem);
+  line-height: 1.45;
+}
+
+.page {
+  width: var(--page);
+  margin: 0 auto;
 }
 
 .skip {
   position: absolute;
   left: 1rem;
-  top: -4rem;
+  top: -5rem;
   z-index: 60;
   padding: 0.6rem 1rem;
-  border-radius: 999px;
   background: var(--gold);
   color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
+  font-weight: 700;
 }
 
 .skip:focus {
   top: 1rem;
-}
-
-/* Floating dark-glass navigation pill */
-.nav {
-  position: fixed;
-  top: 14px;
-  left: 50%;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  gap: clamp(0.75rem, 2.5vw, 2rem);
-  width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 0.4rem 0.45rem 0.4rem 1.25rem;
-  transform: translateX(-50%);
-  border: 1px solid rgba(245, 222, 160, 0.16);
-  border-radius: 999px;
-  background: rgba(15, 13, 20, 0.62);
-  box-shadow:
-    0 18px 40px -18px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-}
-
-.nav-mark {
-  font-family: var(--font-mark), var(--display);
-  font-weight: 700;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--gold);
-  text-decoration: none;
-  padding-top: 0.1rem;
-}
-
-.nav nav {
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.nav nav a {
-  white-space: nowrap;
-  padding: 0.5rem 0.85rem;
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 0.25s, background-color 0.25s;
-}
-
-.nav nav a:hover {
-  color: var(--parchment);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.nav nav a:last-child {
-  color: var(--ink);
-  background: var(--gold);
-  font-weight: 600;
-}
-
-.nav nav a:last-child:hover {
-  background: #fff0c4;
-}
-
-@media (max-width: 480px) {
-  .nav {
-    left: 16px;
-    right: 16px;
-    width: auto;
-    max-width: none;
-    justify-content: space-between;
-    gap: 0.25rem;
-    padding-left: 1rem;
-    transform: none;
-  }
-
-  .nav-mark {
-    font-size: 1.15rem;
-  }
-
-  .nav nav a {
-    padding: 0.45rem 0.5rem;
-    font-size: 0.875rem;
-  }
-
-  /* the GitHub link keeps its mark; the word would push it out of the pill */
-  .nav nav a.nav-gh {
-    gap: 0;
-    padding: 0.5rem;
-    font-size: 0;
-  }
-
-  .nav .gh-mark {
-    width: 1.15rem;
-    height: 1.15rem;
-  }
-
-  /* the scene gallery is one scroll down the home page; the pill keeps what fits */
-  .nav .nav-more {
-    display: none;
-  }
-}
-
-@media (max-width: 360px) {
-  .nav {
-    gap: 0.1rem;
-    padding-left: 0.7rem;
-    padding-right: 0.3rem;
-  }
-
-  .nav-mark {
-    font-size: 0.95rem;
-  }
-
-  .nav nav a {
-    padding: 0.4rem 0.35rem;
-    font-size: 0.8125rem;
-  }
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 3.25rem;
-  padding: 0 1.6rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 0.25s,
-    border-color 0.25s,
-    box-shadow 0.4s;
-}
-
-.btn:hover {
-  transform: translateY(-2px);
-}
-
-.btn-primary {
-  background: var(--gold);
-  color: var(--ink);
-  box-shadow:
-    0 14px 34px -14px rgba(245, 222, 160, 0.65),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.14);
-}
-
-.btn-primary:hover {
-  background: #fff0c4;
-}
-
-.btn-ghost {
-  border-color: rgba(242, 230, 201, 0.3);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--parchment);
-}
-
-.btn-ghost:hover {
-  border-color: rgba(242, 230, 201, 0.6);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.btn svg {
-  width: 1.05em;
-  height: 1.05em;
-}
-
-/* Shared section rhythm */
-.section {
-  position: relative;
-  width: min(100% - 2 * var(--gutter), var(--wide));
-  margin: 0 auto;
-  padding: var(--section) 0;
-}
-
-.section-head {
-  display: grid;
-  gap: 1.4rem;
-  max-width: 54rem;
-  margin-bottom: clamp(3rem, 6vw, 5rem);
-}
-
-.h2 {
-  font-size: clamp(2.2rem, 4.4vw, 4.25rem);
-}
-
-.lede {
-  max-width: 40rem;
-  text-wrap: pretty;
-  color: var(--muted);
-  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
-  line-height: 1.55;
-}
-
-.display {
-  font-family: var(--display);
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
-.rune {
-  display: block;
-  flex: none;
 }
 
 .visually-hidden {
@@ -359,83 +163,351 @@ pre {
   white-space: nowrap;
 }
 
-.footer {
-  width: min(100% - 2 * var(--gutter), var(--wide));
-  margin: 0 auto;
-  padding: 3.5rem 0 3rem;
-  border-top: 1px solid var(--line);
+.rune {
+  display: block;
+  flex: none;
 }
 
-.footer-top {
+/* Words set straight on a painting, as on the cards: gold with a dark edge and a hard shadow. */
+.sign {
+  color: var(--gold);
+  -webkit-text-stroke: 0.14em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 var(--ink);
+}
+
+/* A plate with stepped corners. The edge is a shadow, so it lies outside the box. */
+.btn {
+  --plate: var(--gold);
+  --plate-ink: var(--ink);
+  --plate-shade: var(--ember);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  margin: var(--px);
+  padding: 0.1rem 1.25rem 0.3rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--plate);
+  box-shadow:
+    0 calc(-1 * var(--px)) var(--ink),
+    0 var(--px) var(--ink),
+    calc(-1 * var(--px)) 0 var(--ink),
+    var(--px) 0 var(--ink),
+    inset 0 calc(-1 * var(--px)) var(--plate-shade);
+  color: var(--plate-ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  --plate: #fff0c2;
+}
+
+.btn:active {
+  padding: 0.3rem 1.25rem 0.1rem;
+  box-shadow:
+    0 calc(-1 * var(--px)) var(--ink),
+    0 var(--px) var(--ink),
+    calc(-1 * var(--px)) 0 var(--ink),
+    var(--px) 0 var(--ink),
+    inset 0 var(--px) var(--plate-shade);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn:focus-visible {
+  outline-offset: 6px;
+}
+
+.btn-ghost {
+  --plate: #3b2a20;
+  --plate-ink: var(--parch);
+  --plate-shade: #251a14;
+}
+
+.btn-ghost:hover {
+  --plate: #523b2d;
+}
+
+.btn svg {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+}
+
+/* Fields and code are cut into the page like the empty part of a card's bar. */
+.well {
+  border: 0;
+  border-radius: 0;
+  background: var(--well);
+  box-shadow: inset 0 var(--px) rgb(0 0 0 / 0.35);
+  color: var(--parch);
+  font: inherit;
+}
+
+/* The painting every page opens in */
+.place {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.place-art img {
+  display: block;
+  width: 100%;
+  height: clamp(15rem, 25vw, 25rem);
+  /* whole pixels, so no line shows where the painting ends */
+  height: round(clamp(15rem, 25vw, 25rem), 4px);
+  object-fit: cover;
+  object-position: 50% 68%;
+}
+
+/* the painting's lower edge breaks up into the ground */
+.place::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 48px;
+  background: var(--ground);
+  -webkit-mask: url("/static/ground/dissolve.webp") 0 0 / 32px 48px repeat-x;
+  mask: url("/static/ground/dissolve.webp") 0 0 / 32px 48px repeat-x;
+}
+
+.place-in {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--page);
+  margin: 0 auto;
+  padding: 1.1rem 0 clamp(1rem, 2.2vw, 2rem);
+}
+
+.place h1 {
+  max-width: 20ch;
+  font-size: clamp(2.6rem, 6vw, 5.25rem);
+  line-height: 0.92;
+}
+
+.nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem 3rem;
+  gap: 0.35rem 1.5rem;
+}
+
+.nav-mark {
+  font-family: var(--font-mark), var(--display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem clamp(0.9rem, 2vw, 1.75rem);
+}
+
+.nav nav a,
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--parch);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav nav a:hover,
+.nav nav a[aria-current] {
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.3em;
+}
+
+.time svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  overflow: visible;
+}
+
+/* the switch shows where it leads: the moon by day, the sun by night */
+.time .sun {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  body {
+    --wing: 288px;
+  }
+}
+
+/* 3 px to a pixel of the painting, then 4 */
+@media (min-width: 1870px) {
+  body {
+    --wing: 288px;
+    --dim: transparent;
+  }
+}
+
+@media (min-width: 2070px) {
+  body {
+    --wing: 384px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-time="day"]) .time .sun {
+    display: block;
+  }
+
+  :root:not([data-time="day"]) .time .moon {
+    display: none;
+  }
+}
+
+:root[data-time="night"] .time .sun {
+  display: block;
+}
+
+:root[data-time="night"] .time .moon {
+  display: none;
+}
+
+.gh-mark {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+
+@media (max-width: 620px) {
+  .nav nav a,
+  .time {
+    min-height: 2.5rem;
+    font-size: 1.0625rem;
+  }
+
+  .place-in {
+    padding-top: 0.75rem;
+  }
+
+  /* the word leaves, the mark stays */
+  .nav .nav-gh span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .nav .gh-mark {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+}
+
+.footer {
+  width: var(--page);
+  margin: var(--gap) auto 0;
+  padding: 2.25rem 0 3rem;
+  border-top: var(--px) solid var(--line);
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 2rem;
 }
 
 .footer-mark {
+  justify-self: start;
   font-family: var(--font-mark), var(--display);
   font-weight: 700;
-  font-size: 1.75rem;
-  line-height: 1;
-  color: var(--gold);
+  font-size: 1.6rem;
+  line-height: 1.2;
+  color: var(--title);
   text-decoration: none;
 }
 
 .footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-}
-
-.footer .footer-guides {
-  margin-top: 1.5rem;
-  font-size: 0.95rem;
+  display: grid;
+  align-content: start;
+  justify-items: start;
 }
 
 .footer nav a {
-  color: var(--muted);
+  padding: 0.3rem 0;
   text-decoration: none;
 }
 
 .footer nav a:hover {
-  color: var(--parchment);
+  text-decoration: underline;
 }
 
 .footer-fine {
-  max-width: 52rem;
-  margin-top: 2.5rem;
-  color: var(--faint);
-  font-size: 0.9rem;
-}
-
-.footer-fine a {
-  color: var(--muted);
+  max-width: 46rem;
+  margin-top: 2rem;
+  color: var(--soft);
+  font-size: 1rem;
 }
 
 .attributions-open {
-  min-height: 2.75rem;
-  margin-top: 1.75rem;
-  padding: 0 1.25rem;
-  font-size: 0.9375rem;
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .footer-top {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .footer-mark {
+    grid-column: 1 / -1;
+  }
 }
 
 .attributions {
   width: min(100% - 2rem, 52rem);
   max-height: min(100% - 2rem, 44rem);
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--night-2);
-  color: var(--parchment);
-  box-shadow: 0 40px 100px -30px #000;
+  border: var(--px) solid var(--ink);
+  background: var(--ground);
+  color: var(--text);
 }
 
 .attributions::backdrop {
-  background: rgba(8, 7, 12, 0.72);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: rgb(12 8 5 / 0.75);
 }
 
 .attributions-body {
@@ -450,16 +522,6 @@ pre {
   margin-bottom: 1.5rem;
 }
 
-.attributions h2 {
-  font-size: 1.75rem;
-}
-
-.attributions header .btn {
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  font-size: 0.9375rem;
-}
-
 .attributions dl {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
@@ -468,33 +530,24 @@ pre {
 }
 
 .attributions dt {
-  color: var(--parchment);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .attributions dd {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
+  margin: 0.15rem 0 0;
+  color: var(--soft);
+  font-size: 1.0625rem;
 }
 
-.attributions a {
-  color: var(--parchment);
-}
-
-/* a card still being drawn holds its place in the glass color, so the page never shows an empty hole */
+/* a card still being drawn holds its place, so the page never shows an empty hole */
 img[src*="/static/cards/"],
 img[src*="/stats"],
 img[src*="/languages"],
 img[src*="/streak"] {
-  background: rgba(255, 246, 225, 0.06);
+  background: var(--raise);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {
@@ -504,50 +557,29 @@ img[src*="/streak"] {
   }
 }
 
-/* pages that fill the window keep the nav at the top instead of floating over them */
-.nav.nav-still {
-  position: absolute;
+/* What a page says first, under its painting */
+.opening {
+  padding: clamp(1.5rem, 3vw, 2.25rem) 0 clamp(2rem, 4vw, 3.5rem);
 }
 
-.nav-gh {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
 }
 
-.gh-mark {
-  width: 1.05em;
-  height: 1.05em;
-  flex: none;
+/* a tool needs its room: only a strip of the painting */
+.place-low .place-art img {
+  height: clamp(8rem, 9.5vw, 9rem);
+  height: round(clamp(8rem, 9.5vw, 9rem), 4px);
+  object-position: 50% 74%;
 }
 
-/* The profile builder link glows softly: a brighter copy of its words fades in and out over them (opacity only). */
-.nav nav a.nav-builder {
-  position: relative;
-  color: var(--gold);
+.place-low h1 {
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
 }
 
-.nav-builder::after {
-  content: attr(data-label);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff6dc;
-  text-shadow: 0 0 10px rgba(245, 222, 160, 0.55);
-  opacity: 0;
-  pointer-events: none;
-  animation: builder-glow 3.6s ease-in-out infinite;
-}
-
-@keyframes builder-glow {
-  50% {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-builder::after {
-    animation: none;
-  }
+.place-low .place-in {
+  padding-bottom: 0.75rem;
 }

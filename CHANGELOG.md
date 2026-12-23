@@ -2,11 +2,19 @@
 
 ## Unreleased
 
+- **A new look for the site:**
+  - Every page is a place: it opens in one of the painted scenes with its fire burning, takes its colors from the painting, and has pieces of the scene standing at both sides.
+  - Pick a scene on the front page and the whole page moves there, with the cards and the lines to copy. Type your login and the cards are yours.
+  - A switch for day and night, kept from page to page. Until you use it, the site follows your system.
+  - No effects tied to scrolling. The front page is less than half as long.
+  - Every example card is one ready-made file, the big preview's too, so looking around the site makes the server draw nothing.
+  - With "reduce motion" on, the cards on the site stand still.
+- **Profile builder:** the pane with the settings no longer slides up and leaves a gap under it after a click on one of its switches.
 - **Cards that read at a glance:**
   - The Character Sheet opens with your level as a big number, its XP bar and how many contributions the next level needs. The counts stand in two even columns.
   - A bar on the Spellbook is as long as the language's share of your code: 51% fills about half of it. Before, the top language always filled the whole bar. The empty part is dark, so no language color can be mistaken for it.
   - The Campfire opens with your streak as a big number, seven embers and how many days are left to the next fire, or to your best run.
-  - `values=goal:...` replaces the new words over the XP bar and under the streak, and `hide=goal` takes them away.
+  - `values=goal:...` replaces the new words over the XP bar and under the streak, and `hide=goal` takes them away. `hide=title` takes the title away on any card.
 - **Guides** for the [stats card](https://questlog.cc/github-stats-card), the [streak card](https://questlog.cc/github-streak-card), the [top languages card](https://questlog.cc/github-languages-card), the [banners](https://questlog.cc/readme-banners) and [making a profile README](https://questlog.cc/github-profile-readme).
 - **[llms.txt](https://questlog.cc/llms.txt)** and [llms-full.txt](https://questlog.cc/llms-full.txt): how to write a card's address, and the whole wiki as one Markdown file, for language models.
 - **A page for wrong addresses** with links onward, and `/wiki/` leads to `/wiki`.

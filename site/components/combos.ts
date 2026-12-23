@@ -89,10 +89,10 @@ const join = (base: string, query: string) => `${base}${base.includes("?") ? "&"
 
 /** A row's address in a look: what goes in a README (demo cards show the built-in adventurer). */
 export const address = (r: Row, l: Look) => join(r.base, `time=${l.time}${l.chunky ? "&pixels=chunky" : ""}`);
-/** The site's still copy of it. */
-export const stillOf = (a: string) => `${a}&scale=2&animate=false`;
+/** The site's one copy of it: the grid and the preview show this file, so a visitor never makes the server draw. */
+export const copyOf = (a: string) => `${a}&scale=2`;
 
-/** Every still the page can show, for scripts/snap_cards.py. */
+/** Every copy the page can show, for scripts/snap_cards.py. */
 export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS].flatMap((g) =>
-  g.rows.flatMap((r) => LOOKS.map((l) => stillOf(address(r, l)))),
+  g.rows.flatMap((r) => LOOKS.map((l) => copyOf(address(r, l)))),
 );

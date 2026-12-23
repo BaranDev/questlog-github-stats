@@ -233,7 +233,7 @@ export const allCards = {
   next: "Next card",
   previewSub: (place: string, look: string, n: number, count: number) =>
     `${place}, ${look.toLowerCase()} · ${n} of ${count}`,
-  liveAlt: (name: string, look: string) => `${name}, ${look}, live`,
+  bigAlt: (name: string, look: string) => `${name}, ${look}`,
   helpOwn:
     "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. These cards show the owner's stats: put your login in their place, or use the <a>profile builder</a>.",
   wikiPlace: "Wiki",
@@ -255,15 +255,15 @@ export const attributions = {
   },
   nodesto: {
     what: "Nodesto Caps Condensed",
-    credit: "By Solbera, under <ccbysa>CC BY-SA 4.0</ccbysa>. The card titles.",
+    credit: "By Solbera, under <ccbysa>CC BY-SA 4.0</ccbysa>. The titles on the cards and the site.",
   },
   tiny5: {
     what: "Tiny5",
     credit: "By Stefan Schmidt, under the <ofl>SIL Open Font License 1.1</ofl>. The card text.",
   },
-  outfit: {
-    what: "Outfit",
-    credit: "By the Outfit Project Authors, under the <ofl>SIL Open Font License 1.1</ofl>. The site text.",
+  scaly: {
+    what: "Scaly Sans",
+    credit: "By Solbera and Ners, under <ccbysa>CC BY-SA 4.0</ccbysa>. The site text.",
   },
   silkscreen: {
     what: "Silkscreen",
@@ -277,6 +277,6 @@ export const attributions = {
   software: {
     what: "Software",
     credit:
-      "The card server uses axum, tokio, reqwest, serde, png and skrifa (MIT or Apache 2.0). The site uses Next.js and React (MIT) and GSAP (<gsap>GSAP Standard License</gsap>).",
+      "The card server uses axum, tokio, reqwest, serde, png and skrifa (MIT or Apache 2.0). The site uses Next.js and React (MIT), and Lucide icons (ISC).",
   },
 };

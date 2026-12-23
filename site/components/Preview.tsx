@@ -9,8 +9,9 @@ import s from "./Preview.module.css";
 
 const A = m.allCards;
 
-/** One card the preview can show: its address, what it is, where it comes from, and its painting's height. */
-export type PreviewItem = { address: string; name: string; place: string; look: string; h: number; day: string; night: string };
+/** One card the preview can show: its address, the site's own copy of it, what it is, where it comes from, and its
+ * painting's height. */
+export type PreviewItem = { address: string; copy: string; name: string; place: string; look: string; h: number; day: string; night: string };
 
 /** The same address at another time of day. */
 const at = (address: string, time: "day" | "night") => {
@@ -21,12 +22,12 @@ const at = (address: string, time: "day" | "night") => {
 };
 
 /** A preview item for a card address, with its look (day or night, fine or chunky) read from the address. */
-export function itemOf(address: string, name: string, place: string, h = 128): PreviewItem {
+export function itemOf(address: string, copy: string, name: string, place: string, h = 128): PreviewItem {
   const q = new URLSearchParams(address.split("?")[1] ?? "");
   const night = q.get("time") === "night";
   const chunky = q.get("pixels") === "chunky";
   const look = LOOKS.find((l) => (l.time === "night") === night && l.chunky === chunky)?.label ?? LOOKS[0].label;
-  return { address, name, place, look, h, day: at(address, "day"), night: at(address, "night") };
+  return { address, copy, name, place, look, h, day: at(address, "day"), night: at(address, "night") };
 }
 
 /** The small sign in a picture's corner that says it opens bigger. Its parent needs position: relative. */
@@ -55,7 +56,7 @@ function useCopy(): [string, (key: string, text: string) => void] {
   return [done, copy];
 }
 
-/** The card big and live (animated), with what you can do with it, and Previous and Next through the page's cards.
+/** The card big, from the same file as its small picture (the server draws nothing for it), with what you can do with it, and Previous and Next through the page's cards.
  * `demo`: the cards show the built-in adventurer, so the help says how to put your own login in. */
 export default function Preview({ items, index, onMove, onClose, demo = false }: {
   items: PreviewItem[];
@@ -92,7 +93,6 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
   ].join("\n");
   const label = (key: string, text: string) => (done === key ? A.copied : done === `fail:${key}` ? A.copyFailed : text);
   const icon = (key: string) => (done === key ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />);
-  const live = `${item.address}${item.address.includes("?") ? "&" : "?"}scale=4`;
 
   return (
     <dialog
@@ -118,7 +118,7 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
           <button type="button" className={s.previewArrow} onClick={() => onMove(index - 1)} disabled={index === 0} aria-label={A.previous}>
             <ChevronLeft aria-hidden="true" />
           </button>
-          <img key={item.address} className="pix" src={live} width={1280} height={item.h * 4} alt={A.liveAlt(item.name, item.look)} />
+          <img key={item.address} className="pix" src={item.copy} width={1280} height={item.h * 4} alt={A.bigAlt(item.name, item.look)} />
           <button
             type="button"
             className={s.previewArrow}
@@ -167,7 +167,7 @@ export function PreviewLinks({ place }: { place: string }) {
       if (!a) return;
       e.preventDefault();
       const links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-preview]")];
-      const items = links.map((l) => itemOf(l.getAttribute("href") ?? "", l.dataset.name ?? "", place, Number(l.dataset.h) || 128));
+      const items = links.map((l) => itemOf(l.getAttribute("href") ?? "", l.querySelector("img")?.getAttribute("src") ?? "", l.dataset.name ?? "", place, Number(l.dataset.h) || 128));
       setState({ items, index: links.indexOf(a) });
     };
     document.addEventListener("click", click);

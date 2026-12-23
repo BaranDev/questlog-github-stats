@@ -402,7 +402,7 @@ export const guides = {
   label: "Guides",
   faqTitle: "Questions",
   make: "Build it in the profile builder",
-  ogImageAlt: "questlog: pixel art cards for your GitHub profile, on a castle in the sky",
+  ogImageAlt: "questlog: pixel art cards for your GitHub profile, beside a campfire in the forest",
   sceneAlt: (what: string, scene: string) => `${what} in the ${scene} scene`,
   list,
 };

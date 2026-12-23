@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
+import Place from "@/components/Place";
 import Footer from "@/components/Footer";
 import { m } from "@/i18n";
-import w from "./wiki/wiki.module.css";
 
 export const metadata: Metadata = { title: m.meta.notFound.title };
 
@@ -12,12 +11,11 @@ const N = m.site.notFound;
 export default function NotFound() {
   return (
     <>
-      <Nav />
-      <main id="top">
-        <header className={w.header}>
-          <h1 className={w.h1}>{N.title}</h1>
+      <Place scene="forest-misty" title={N.title} />
+      <main id="top" className="page">
+        <div className="opening">
           <p className="lede">{N.lede}</p>
-          <p className={w.links}>
+          <p className="buttons">
             <a className="btn btn-primary" href="/builder">
               {m.site.nav.makeCards}
             </a>
@@ -28,7 +26,7 @@ export default function NotFound() {
               {m.site.nav.wiki}
             </a>
           </p>
-        </header>
+        </div>
       </main>
       <Footer />
     </>

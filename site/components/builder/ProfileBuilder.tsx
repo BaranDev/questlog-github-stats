@@ -30,6 +30,7 @@ import Editor from "./Editor";
 import LoginStep, { type Profile, type Purpose, type Start } from "./LoginStep";
 import ProfilePreview from "./ProfilePreview";
 import { Sheet } from "./ui";
+import { probe, type Status } from "../probe";
 import { m, rich } from "@/i18n";
 import type { Theme } from "./render";
 import s from "./builder.module.css";
@@ -37,9 +38,6 @@ import s from "./builder.module.css";
 const KEY = "questlog-profile";
 /** The old card maker's saved picks: only its login is reused. */
 const OLD_KEY = "questlog-builder";
-
-/** What the server says about the login, from its X-Questlog header. */
-type Status = "card" | "placeholder" | "unknown" | "busy" | "failed" | "error" | "offline" | "checking";
 
 type Saved = {
   profile: Profile | null;
@@ -79,16 +77,6 @@ function restore(): Partial<Saved> & { oldLogin?: string } {
     return { oldLogin: typeof old?.user === "string" ? old.user.slice(0, 39) : "" };
   } catch {
     return {};
-  }
-}
-
-/** Asks the server for a small card of the login and reads what kind of card came back. */
-async function probe(login: string): Promise<Status> {
-  try {
-    const r = await fetch(`/${encodeURIComponent(login)}/stats?scale=1&animate=false`, { cache: "no-store" });
-    return (r.headers.get("x-questlog") as Status | null) ?? "card";
-  } catch {
-    return "offline";
   }
 }
 
@@ -397,7 +385,7 @@ export default function ProfileBuilder() {
     if (!el) return;
     const fit = () => {
       const top = el.getBoundingClientRect().top + window.scrollY;
-      el.style.setProperty("--fit", `${Math.max(540, window.innerHeight - top - 20)}px`);
+      el.style.setProperty("--fit", `${Math.max(480, window.innerHeight - top - 20)}px`);
     };
     fit();
     window.addEventListener("resize", fit);
@@ -612,7 +600,6 @@ export default function ProfileBuilder() {
   if (!ready)
     return (
       <div className={s.loading}>
-        <h1 className="visually-hidden">{m.builder.profile.profileBuilder}</h1>
         <p className="visually-hidden">{m.builder.profile.ledeProfile}</p>
         <span className="visually-hidden" role="status">
           {m.builder.profile.loading}
@@ -623,7 +610,6 @@ export default function ProfileBuilder() {
   if (!profile || asking) {
     return (
       <div className={s.page}>
-        <h1 className={s.kicker}>{other ? m.builder.profile.cardBuilder : m.builder.profile.profileBuilder}</h1>
         <LoginStep
           initial={profile?.login ?? firstLogin}
           current={profile?.login ?? ""}
@@ -726,14 +712,7 @@ export default function ProfileBuilder() {
   return (
     <div className={s.page}>
       <header className={s.head}>
-        <div>
-          <h1 className={s.h1}>{other ? m.builder.profile.cardBuilder : m.builder.profile.profileBuilder}</h1>
-          <p className={s.lede}>
-            {other
-              ? m.builder.profile.ledeOther
-              : m.builder.profile.ledeProfile}
-          </p>
-        </div>
+        <p className={s.lede}>{other ? m.builder.profile.ledeOther : m.builder.profile.ledeProfile}</p>
         <button type="button" className={`btn ${s.quiet}`} onClick={openCoach}>
           <CircleHelp aria-hidden="true" />
           {m.builder.profile.howItWorks}

@@ -1,30 +1,33 @@
 import { REPO } from "./data";
 import GitHubMark from "./GitHubMark";
+import TimeSwitch from "./TimeSwitch";
 import { m } from "@/i18n";
 
-/** `still`: the nav stays at the top of the page instead of floating over it, for pages that fill the window. */
-export default function Nav({ still = false }: { still?: boolean }) {
+const PAGES = [
+  ["/builder", m.site.nav.makeCards],
+  ["/cards", m.site.nav.allCards],
+  ["/wiki", m.site.nav.wiki],
+] as const;
+
+/** The site's name and pages, set on the painting at the top. `at`: the address of the page it is on. */
+export default function Nav({ at }: { at?: string }) {
   return (
-    <header className={still ? "nav nav-still" : "nav"}>
-      <a className="nav-mark" href="/" aria-label={m.site.nav.home}>
+    <div className="nav">
+      <a className="nav-mark sign" href="/" aria-label={m.site.nav.home}>
         questlog
       </a>
       <nav aria-label={m.site.nav.label}>
-        <a href="/builder" className="nav-builder" data-label={m.site.nav.makeCards}>
-          {m.site.nav.makeCards}
-        </a>
-        <a className="nav-more" href="/#scenes">
-          {m.site.nav.scenes}
-        </a>
-        <a className="nav-more" href="/cards">
-          {m.site.nav.allCards}
-        </a>
-        <a href="/wiki">{m.site.nav.wiki}</a>
-        <a href={REPO} className="nav-gh">
+        {PAGES.map(([href, name]) => (
+          <a key={href} className="sign" href={href} aria-current={href === at ? "page" : undefined}>
+            {name}
+          </a>
+        ))}
+        <a href={REPO} className="nav-gh sign">
           <GitHubMark className="gh-mark" />
-          {m.site.nav.github}
+          <span>{m.site.nav.github}</span>
         </a>
+        <TimeSwitch />
       </nav>
-    </header>
+    </div>
   );
 }

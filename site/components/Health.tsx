@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { m, rich } from "@/i18n";
+import Place from "./Place";
 import s from "./Health.module.css";
 
 /** What the public /health answers: no counts or capacities, only states and times. */
@@ -205,24 +206,16 @@ export default function Health({ full = false }: { full?: boolean }) {
           : H.headline.busy;
 
   return (
-    <div className={s.page}>
-      <header className={s.header}>
-        <p className={s.eyebrow}>{H.eyebrow}</p>
-        <div className={s.titleRow}>
-          <h1 className={s.h1}>
-            <span
-              className={s.dot}
-              data-tone={!data ? (down ? "bad" : "wait") : failedAt ? "bad" : calm ? "good" : "watch"}
-              aria-hidden="true"
-            />
-            {headline}
-          </h1>
-          <button type="button" className={`btn btn-ghost ${s.refresh}`} onClick={refresh} disabled={rest > 0 || asking}>
-            <RefreshCw aria-hidden="true" className={asking ? s.spin : undefined} />
-            {asking ? H.updating : rest > 0 ? H.refreshIn(rest) : H.refresh}
-          </button>
-        </div>
+    <>
+    <Place scene="war-room" title={headline} />
+    <main id="top" className="page">
+      <header className={`opening ${s.titleRow}`}>
         <p className={s.updated} aria-live="polite">
+          <span
+            className={s.dot}
+            data-tone={!data ? (down ? "bad" : "wait") : failedAt ? "bad" : calm ? "good" : "watch"}
+            aria-hidden="true"
+          />
           {at ? H.updated(clockUtc(at), EVERY) : H.asking}
           {failedAt && (
             <span className={s.failed}>
@@ -231,6 +224,10 @@ export default function Health({ full = false }: { full?: boolean }) {
             </span>
           )}
         </p>
+        <button type="button" className={`btn btn-ghost ${s.refresh}`} onClick={refresh} disabled={rest > 0 || asking}>
+          <RefreshCw aria-hidden="true" className={asking ? s.spin : undefined} />
+          {asking ? H.updating : rest > 0 ? H.refreshIn(rest) : H.refresh}
+        </button>
       </header>
 
       {!data ? (
@@ -248,7 +245,8 @@ export default function Health({ full = false }: { full?: boolean }) {
       <p className={s.raw}>
         {rich(H.raw(!full), { a: () => <a href={url}>{url}</a> })}
       </p>
-    </div>
+    </main>
+    </>
   );
 }
 

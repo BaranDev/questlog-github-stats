@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Health from "@/components/Health";
 import { m, rich } from "@/i18n";
@@ -23,15 +22,12 @@ export default function StatusPage() {
       <a className="skip" href="#top">
         {m.site.skip}
       </a>
-      <Nav />
-      <main id="top">
-        <Health />
-        <noscript>
+      <Health />
+      <noscript>
           <p style={{ width: "min(100% - 32px, 40rem)", margin: "0 auto 3rem" }}>
             {rich(m.site.noscript.status, { health: (c) => <a href="/health">{c}</a> })}
           </p>
         </noscript>
-      </main>
       <Footer />
     </>
   );

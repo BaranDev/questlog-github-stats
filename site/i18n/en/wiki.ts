@@ -141,7 +141,7 @@ export const wiki = {
       outlineColor: { values: "hex, as above: the dark edge around outlined text", default: "the scene's ink" },
       fire: { values: "classic, themed: on /streak, themed draws the scene's own fire colors" },
       langs: { values: "3, 5: how many languages /languages lists" },
-      hide: { values: "a comma list of keys, or of languages on /languages", default: "nothing hidden" },
+      hide: { values: "a comma list of keys, or of languages on /languages; title hides the title", default: "nothing hidden" },
       truncate: { values: "true, false: false draws a long subtitle whole instead of trimming it (it may run past the page)" },
       scale: { values: "1 to 5: the image is 320 x 128 times this" },
     },

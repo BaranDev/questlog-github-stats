@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "@/i18n";
 import { Check, Copy } from "lucide-react";
+import Pic from "./Pic";
+import Place from "./Place";
 import Preview, { PreviewHint, itemOf } from "./Preview";
-import { DECORATIONS, HOST, THEMES, card, sceneName, snap } from "./data";
-import { DECORATION_GROUPS, LOOKS, address, groups, stillOf, type Group, type Look } from "./combos";
+import { DECORATIONS, HOST, THEMES, sceneName, snap } from "./data";
+import { DECORATION_GROUPS, LOOKS, address, copyOf, groups, type Group, type Look } from "./combos";
 import s from "./AllCards.module.css";
 
 const DECOS = "decorations";
@@ -32,54 +34,53 @@ export default function AllCards() {
   };
 
   return (
-    <div className={s.page}>
-      <header className={s.head}>
-        <h1 className={s.h1}>{A.title}</h1>
-        <p className="lede">{A.lede}</p>
-      </header>
+    <>
+      <Place scene={!picked || picked === DECOS ? "cloud-kingdom" : picked} title={A.title} at="/cards" />
+      <main id="top" className="page">
+        <p className="lede opening">{A.lede}</p>
 
-      <nav className={s.picker} aria-label={A.pickScene}>
-        {THEMES.map((t) => (
-          <fieldset key={t.name} className={s.theme}>
-            <legend className={s.themeName}>{t.name}</legend>
+        <nav className={s.picker} aria-label={A.pickScene}>
+          {THEMES.map((t) => (
+            <fieldset key={t.name} className={s.theme}>
+              <legend className={s.themeName}>{t.name}</legend>
+              <div className={s.chips}>
+                {t.scenes.map((sc) => (
+                  <button key={sc} type="button" className={s.chip} aria-pressed={picked === sc} onClick={() => pick(sc)}>
+                    <Pic day={`/art/${sc}/streak.webp`} night={`/art/${sc}/streak-night.webp`} w={320} h={128} alt="" />
+                    <span className="sign">{sceneName(sc)}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <fieldset className={s.theme}>
+            <legend className={s.themeName}>{A.banners}</legend>
             <div className={s.chips}>
-              {t.scenes.map((sc) => (
-                <button key={sc} type="button" className={s.chip} aria-pressed={picked === sc} onClick={() => pick(sc)}>
-                  <img className="pix" src={snap(card("stats", sc, "&scale=1"))} width={160} height={64} alt="" loading="lazy" />
-                  <span>{sceneName(sc)}</span>
-                </button>
-              ))}
+              <button type="button" className={s.chip} aria-pressed={picked === DECOS} onClick={() => pick(DECOS)}>
+                <Pic
+                day={snap(`/decorations/${DECORATIONS[0].name}?scale=2&animate=false`)}
+                night={snap(`/decorations/${DECORATIONS[0].name}?scale=2&animate=false&time=night`)}
+                w={320}
+                h={128}
+                alt=""
+              />
+                <span className="sign">{A.decorations}</span>
+              </button>
             </div>
           </fieldset>
-        ))}
-        <fieldset className={s.theme}>
-          <legend className={s.themeName}>{A.banners}</legend>
-          <div className={s.chips}>
-            <button type="button" className={s.chip} aria-pressed={picked === DECOS} onClick={() => pick(DECOS)}>
-              <img
-                className="pix"
-                src={snap(`/decorations/${DECORATIONS[0].name}?scale=2&animate=false`)}
-                width={160}
-                height={64}
-                alt=""
-                loading="lazy"
-              />
-              <span>{A.decorations}</span>
-            </button>
-          </div>
-        </fieldset>
-      </nav>
+        </nav>
 
-      <div id="combos" className={s.combos} aria-live="polite">
-        {!picked ? (
-          <p className={s.empty}>{A.empty}</p>
-        ) : picked === DECOS ? (
-          <Combos title={A.decorations} list={DECORATION_GROUPS} />
-        ) : (
-          <Combos title={sceneName(picked)} list={groups(picked)} />
-        )}
-      </div>
-    </div>
+        <div id="combos" className={s.combos} aria-live="polite">
+          {!picked ? (
+            <p className={s.empty}>{A.empty}</p>
+          ) : picked === DECOS ? (
+            <Combos title={A.decorations} list={DECORATION_GROUPS} />
+          ) : (
+            <Combos title={sceneName(picked)} list={groups(picked)} />
+          )}
+        </div>
+      </main>
+    </>
   );
 }
 
@@ -96,12 +97,12 @@ function Header() {
 /** A scene (or the decorations): a jump list, then one block per kind of card, one row per variant, one column per look. */
 function Combos({ title, list }: { title: string; list: Group[] }) {
   const count = list.reduce((n, g) => n + g.rows.length, 0) * LOOKS.length;
-  const items = list.flatMap((g) => g.rows.flatMap((r) => LOOKS.map((l) => itemOf(address(r, l), r.name, title, r.h))));
+  const items = list.flatMap((g) => g.rows.flatMap((r) => LOOKS.map((l) => itemOf(address(r, l), snap(copyOf(address(r, l))), r.name, title, r.h))));
   const [open, setOpen] = useState<number | null>(null);
   const id = (g: Group) => `group-${g.title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
     <section aria-labelledby="scene-title">
-      <h2 id="scene-title" className={s.h2}>
+      <h2 id="scene-title">
         {title}
       </h2>
       <p className={s.count}>
@@ -149,7 +150,7 @@ function Combos({ title, list }: { title: string; list: Group[] }) {
   );
 }
 
-/** One card: its still, a link to the live card, and a button that copies its address. */
+/** One card: the site's copy of it, which opens the preview, and a button that copies its address. */
 function Tile({ address, look, alt, h, onOpen }: { address: string; look: Look; alt: string; h: number; onOpen: () => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = async () => {
@@ -164,7 +165,7 @@ function Tile({ address, look, alt, h, onOpen }: { address: string; look: Look; 
   return (
     <figure className={s.tile}>
       <button type="button" className={s.shot} onClick={onOpen} aria-label={A.previewLabel(alt)}>
-        <img className="pix" src={snap(stillOf(address))} width={640} height={h * 2} alt="" loading="lazy" />
+        <img className="pix" src={snap(copyOf(address))} width={640} height={h * 2} alt="" loading="lazy" />
         <PreviewHint />
       </button>
       <figcaption className={s.cap}>

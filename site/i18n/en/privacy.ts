@@ -42,7 +42,7 @@ export const privacy = {
       id: "browser",
       title: "In your browser",
       body: [
-        "The profile builder keeps your draft in your browser's local storage, on your device only. Start over deletes it.",
+        "The profile builder keeps your draft in your browser's local storage, on your device only. Start over deletes it. If you use the day and night switch, your choice is kept there too.",
         "To look up a login and its profile README, the builder asks GitHub directly from your browser (api.github.com, raw.githubusercontent.com, and github.com for avatars). Those requests are covered by <gh>GitHub's privacy statement</gh>.",
       ],
     },

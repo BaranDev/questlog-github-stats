@@ -13,10 +13,10 @@ const ATTRIBUTIONS: [string, string, Tags][] = [
   [A.code.what, A.code.credit, { mit: (c) => <a href={`${REPO}/blob/main/LICENSE`}>{c}</a> }],
   [A.nodesto.what, A.nodesto.credit, { ccbysa: (c) => <a href="https://creativecommons.org/licenses/by-sa/4.0/">{c}</a> }],
   [A.tiny5.what, A.tiny5.credit, { ofl: (c) => <a href={OFL}>{c}</a> }],
-  [A.outfit.what, A.outfit.credit, { ofl: (c) => <a href={OFL}>{c}</a> }],
+  [A.scaly.what, A.scaly.credit, { ccbysa: (c) => <a href="https://creativecommons.org/licenses/by-sa/4.0/">{c}</a> }],
   [A.silkscreen.what, A.silkscreen.credit, { ofl: (c) => <a href={OFL}>{c}</a> }],
   [A.colors.what, A.colors.credit, { linguist: (c) => <a href="https://github.com/github-linguist/linguist">{c}</a> }],
-  [A.software.what, A.software.credit, { gsap: (c) => <a href="https://gsap.com/standard-license">{c}</a> }],
+  [A.software.what, A.software.credit, {}],
 ];
 
 /** A native dialog: Escape or a click outside closes it. */
@@ -24,7 +24,7 @@ export default function Attributions() {
   const ref = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" className="btn btn-ghost attributions-open" onClick={() => ref.current?.showModal()}>
+      <button type="button" className="attributions-open" onClick={() => ref.current?.showModal()}>
         {A.open}
       </button>
       <dialog

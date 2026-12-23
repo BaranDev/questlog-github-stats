@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
+import Place from "@/components/Place";
 import Footer from "@/components/Footer";
 import ProfileBuilder from "@/components/builder/ProfileBuilder";
 import { m, rich } from "@/i18n";
@@ -23,7 +23,7 @@ export default function BuilderPage() {
       <a className="skip" href="#top">
         {m.site.skip}
       </a>
-      <Nav still />
+      <Place scene="guild-hall" title={m.builder.profile.profileBuilder} at="/builder" className="place-low" />
       <main id="top">
         <ProfileBuilder />
         <noscript>
