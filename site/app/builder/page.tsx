@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Place from "@/components/Place";
 import Footer from "@/components/Footer";
+import Newsletter from "@/components/Newsletter";
 import ProfileBuilder from "@/components/builder/ProfileBuilder";
 import { m, rich } from "@/i18n";
 import { ogImages } from "@/components/data";
@@ -32,6 +33,7 @@ export default function BuilderPage() {
           </p>
         </noscript>
       </main>
+      <Newsletter place="builder" />
       <Footer />
     </>
   );

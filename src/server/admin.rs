@@ -116,15 +116,20 @@ impl Access {
 /// A local run (a loopback client, no Cloudflare header) may open the admin pages; anything else needs a valid
 /// Access login.
 async fn allowed<F: Fetcher>(app: &App<F>, req: axum::extract::Request) -> bool {
+    admin_email(app, req).await.is_some()
+}
+
+/// Who opened an admin page: their address, empty for a local run, and None for anyone who may not.
+pub(super) async fn admin_email<F: Fetcher>(app: &App<F>, req: axum::extract::Request) -> Option<String> {
     let loopback = req.extensions().get::<ConnectInfo<SocketAddr>>().is_some_and(|c| c.0.ip().is_loopback());
     let (uri, h) = (req.uri().to_string().chars().take(300).collect::<String>(), req.headers().clone());
     drop(req); // a request is not Sync, so it can't be held across the key fetch below
     if loopback && h.get("cf-ray").is_none() {
-        return true;
+        return Some(String::new());
     }
     let Some(access) = &app.access else {
         crate::warn!("admin", "refused {uri}: the admin login is not set up (ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS)");
-        return false;
+        return None;
     };
     let cookie = h
         .get_all(header::COOKIE)
@@ -134,13 +139,13 @@ async fn allowed<F: Fetcher>(app: &App<F>, req: axum::extract::Request) -> bool 
         .find_map(|c| c.trim().strip_prefix("CF_Authorization="));
     let Some(token) = h.get("cf-access-jwt-assertion").and_then(|v| v.to_str().ok()).or(cookie) else {
         crate::warn!("admin", "refused {uri}: no Cloudflare Access login came with the request");
-        return false;
+        return None;
     };
     match access.check(token).await {
-        Ok(_) => true,
+        Ok(email) => Some(email),
         Err(why) => {
             crate::warn!("admin", "refused {uri}: {why}");
-            false
+            None
         }
     }
 }
@@ -213,7 +218,7 @@ fn people_page(store: &Store, find: &str, page: usize) -> serde_json::Value {
 
 /// A change from the admin page: a logged-in admin, and a header a form on another site can't send, so a page
 /// elsewhere can't make the admin's browser do it.
-async fn change_allowed<F: Fetcher>(app: &App<F>, req: axum::extract::Request) -> bool {
+pub(super) async fn change_allowed<F: Fetcher>(app: &App<F>, req: axum::extract::Request) -> bool {
     req.headers().get("x-questlog-admin").is_some_and(|v| v == "1") && allowed(app, req).await
 }
 
@@ -262,7 +267,7 @@ pub(super) async fn admin_allow<F: Fetcher>(
     private(Json(serde_json::json!({"ok": true})).into_response())
 }
 
-fn private(mut r: Response) -> Response {
+pub(super) fn private(mut r: Response) -> Response {
     r.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static(ADMIN));
     r
 }

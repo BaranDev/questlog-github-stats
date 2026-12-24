@@ -9,7 +9,7 @@ export const privacy = {
     ogImageAlt: "questlog, pixel art cards for your GitHub profile",
   },
   title: "Privacy",
-  updated: "Last updated on 28 October 2026.",
+  updated: "Last updated on 24 December 2026.",
   lede: "questlog draws pixel art cards from public GitHub data. This page says what it keeps, why, for how long, and how to have it removed.",
   sections: [
     {
@@ -27,15 +27,25 @@ export const privacy = {
         "<strong>Who has used it.</strong> A list only the owner sees: each login a card was made for, the card addresses asked for, when they were first and last asked for, and whether the card sits in a README or was opened in a browser. Bots are left out. It shows how many people use questlog. Each entry is deleted 12 months after its last request.",
         "<strong>Decorations.</strong> For banners made without a login, only the banner's address is kept, with no name attached.",
         "<strong>Server logs.</strong> Each request's address, time and answer, the kind of client (such as a browser on Windows, or GitHub's image proxy), the country Cloudflare reports, and Cloudflare's request id. They help keep the service running and find faults. The log has a fixed size, so old lines are overwritten, usually within a few weeks.",
-        "<strong>Your IP address</strong> is held in memory for up to an hour, to limit how many new logins and fresh cards one address can ask for. It is never written to disk or to the log.",
+        "<strong>Your IP address</strong> is held in memory for up to an hour, to limit how many new logins, fresh cards and newsletter sign-ups one address can ask for. It is never written to disk or to the log.",
         "<strong>Finished cards.</strong> Drawn card pictures are cached so they need not be drawn again. The cache drops the oldest pictures as it fills, and is emptied with each new version of questlog.",
+      ],
+    },
+    {
+      id: "newsletter",
+      title: "The newsletter",
+      body: [
+        "Only if you sign up for it. questlog then keeps your email address, the page you signed up on, when you asked and confirmed, which version of the sign-up text you saw, and which newsletter you got last. No name, no GitHub login and no IP address is kept with it.",
+        "The first email asks you to confirm. An address nobody confirms is deleted after 7 days. Once you confirm, you get news about questlog, 1 to 3 emails a month, until you leave. You can unsubscribe with one click in any email, and your address is deleted at once. Backup copies of the list are gone within 7 days.",
+        "The emails do not track opens or clicks. The picture in them is loaded from questlog.cc, so the server log shows that somebody's mail program asked for it, but not who.",
+        "This rests on your consent (Article 6(1)(a) of the GDPR), and unsubscribing takes it back. You can also write to <mail>contact@cevdetbaran.com</mail>.",
       ],
     },
     {
       id: "not",
       title: "What it does not do",
       body: [
-        "No cookies, no analytics or tracking scripts, and no ads. Nothing is sold or shared, and the list of who has used questlog is never used to contact anyone. Fonts and pictures come from questlog itself.",
+        "No cookies, no analytics or tracking scripts, and no ads. Nothing is sold or shared, and the list of who has used questlog is never used to contact anyone: the newsletter goes only to people who signed up for it. Fonts and pictures come from questlog itself.",
       ],
     },
     {
@@ -50,9 +60,10 @@ export const privacy = {
       id: "others",
       title: "Who else handles it",
       body: [
-        "<strong>Cloudflare</strong> sits in front of the site as its network and cache, and sees your IP address as any web host would (<cf>Cloudflare's privacy policy</cf>).",
+        "<strong>Cloudflare</strong> sits in front of the site as its network and cache, and sees your IP address as any web host would (<cf>Cloudflare's privacy policy</cf>). It also stores questlog's encrypted backups, each for no more than 7 days.",
         "<strong>netcup</strong> hosts the server, in Germany.",
         "<strong>GitHub</strong> is the source of the numbers, and shows the cards in READMEs through its image proxy.",
+        "<strong>Your email provider</strong> receives the newsletter. questlog sends it from its own server, with no newsletter service in between. Answers you write to it pass through Cloudflare and Google on their way to the owner's inbox.",
         "Cloudflare and GitHub are based in the United States and may handle data there, under their own safeguards.",
       ],
     },

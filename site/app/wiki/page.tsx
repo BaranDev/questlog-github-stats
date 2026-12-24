@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Place from "@/components/Place";
 import Footer from "@/components/Footer";
+import Newsletter from "@/components/Newsletter";
 import JsonLd, { faqPage } from "@/components/JsonLd";
 import { Code, Faq, Shot } from "@/components/Doc";
 import { TAGS } from "@/components/tags";
@@ -336,6 +337,7 @@ docker run -d -p 8080:8080 --env-file .env -v questlog-data:/data questlog`}</Co
         </div>
       </main>
       <PreviewLinks place={m.allCards.wikiPlace} />
+      <Newsletter place="wiki" />
       <Footer />
     </>
   );

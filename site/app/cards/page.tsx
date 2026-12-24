@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
+import Newsletter from "@/components/Newsletter";
 import AllCards from "@/components/AllCards";
 import { m } from "@/i18n";
 import { ogImages } from "@/components/data";
@@ -23,6 +24,7 @@ export default function CardsPage() {
         {m.site.skip}
       </a>
       <AllCards />
+      <Newsletter place="cards" />
       <Footer />
     </>
   );

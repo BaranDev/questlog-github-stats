@@ -46,12 +46,16 @@ pub struct DecorationTitle {
 struct DecorationFile {
     height: usize,
     title: DecorationTitle,
+    #[serde(default)]
+    letters_only: bool,
 }
 
 /// A README banner: 320 wide, its own height, and the place of its title.
 pub struct Decoration {
     pub height: usize,
     pub title: DecorationTitle,
+    /// Heads the newsletter's letters and is not offered as a banner.
+    pub letters_only: bool,
     day: &'static [u8],
     night: &'static [u8],
 }
@@ -178,7 +182,7 @@ fn decorations(files: &[(&str, &'static [u8])]) -> Result<HashMap<String, Decora
             let file = format!("decorations/{name}/{time}.webp");
             files.iter().find(|(p, _)| *p == file).map(|(_, b)| *b).ok_or(format!("{file} missing"))
         };
-        out.insert(name.to_string(), Decoration { height: df.height, title: df.title, day: picture("day")?, night: picture("night")? });
+        out.insert(name.to_string(), Decoration { height: df.height, title: df.title, letters_only: df.letters_only, day: picture("day")?, night: picture("night")? });
     }
     Ok(out)
 }

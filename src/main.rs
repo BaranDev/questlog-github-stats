@@ -2,6 +2,7 @@
 //! serves until SIGTERM or Ctrl-C.
 use questlog::dates::now_secs;
 use questlog::github::{GitHub, Http};
+use questlog::newsletter::{Newsletter, Settings};
 use questlog::queue::{Queue, QueueConfig};
 use questlog::scene::Assets;
 use questlog::server::{App, router};
@@ -25,7 +26,17 @@ async fn main() -> Result<(), questlog::BoxError> {
     let new_per_hour = cfg.new_per_hour;
     let queue = Queue::new(github, store.clone(), cfg);
     queue.start();
-    let sweeper = store.clone();
+    // a mistake in the mail settings closes the newsletter, not the cards
+    let settings = Settings::from_env().unwrap_or_else(|e| {
+        questlog::error!("news", "the newsletter is closed: {e}");
+        None
+    });
+    let mail = if settings.is_some() { "newsletter open" } else { "newsletter closed (no MAIL_* settings)" };
+    let site = std::env::var("SITE_URL").unwrap_or_else(|_| "https://questlog.cc".into());
+    let newsletter = Arc::new(Newsletter::open(std::path::Path::new(&data), &site, settings)?);
+    tokio::spawn(newsletter.clone().run());
+
+    let (sweeper, unconfirmed) = (store.clone(), newsletter.clone());
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
         loop {
@@ -39,6 +50,10 @@ async fn main() -> Result<(), questlog::BoxError> {
             if n > 0 {
                 questlog::info!("people", "hourly sweep forgot {n} people not seen for 12 months");
             }
+            let n = unconfirmed.sweep(now_secs());
+            if n > 0 {
+                questlog::info!("news", "hourly sweep deleted {n} addresses nobody confirmed within 7 days");
+            }
             if let Err(e) = sweeper.people.save() {
                 questlog::error!("people", "could not save the people list: {e}");
             }
@@ -50,7 +65,7 @@ async fn main() -> Result<(), questlog::BoxError> {
     let access = questlog::server::Access::from_env();
     let admin = if access.is_some() { "admin pages open to ADMIN_EMAILS through Cloudflare Access" } else { "admin pages local only" };
     let people = store.clone();
-    let app = Arc::new(App::with_cache(Arc::new(Assets::embedded()?), store, queue, cache).with_access(access));
+    let app = Arc::new(App::with_cache(Arc::new(Assets::embedded()?), store, queue, newsletter, cache).with_access(access));
     let trim = app.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
@@ -77,7 +92,7 @@ async fn main() -> Result<(), questlog::BoxError> {
     let listener = tokio::net::TcpListener::bind((host.as_str(), port)).await?;
     questlog::info!(
         "start",
-        "questlog {} (render version {}) listening on {host}:{port} | data in {data} | up to {new_per_hour} new users an hour | {admin}",
+        "questlog {} (render version {}) listening on {host}:{port} | data in {data} | up to {new_per_hour} new users an hour | {admin} | {mail}",
         env!("CARGO_PKG_VERSION"),
         env!("RENDER_VERSION")
     );

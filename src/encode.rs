@@ -159,6 +159,46 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<(Image, i32)>, BoxError> {
     Ok(out)
 }
 
+/// An endless GIF at ×scale, for mails: many mail programs show no WebP. Lossless as long as the frames share at most
+/// 255 colors, which is an error otherwise; the paintings have 128.
+pub fn gif(frames: &[Image], scale: usize, frame_ms: u16) -> Result<Vec<u8>, BoxError> {
+    let first = frames.first().ok_or("gif: no frames")?;
+    let mut colors: Vec<[u8; 4]> = frames.iter().flat_map(|f| f.px.iter().copied()).collect();
+    colors.sort_unstable();
+    colors.dedup();
+    if colors.len() > 255 {
+        return Err(format!("gif: {} colors", colors.len()).into());
+    }
+    let same = colors.len() as u8; // the index that lets the frame before show through
+    let mut palette: Vec<u8> = colors.iter().flat_map(|c| [c[0], c[1], c[2]]).collect();
+    palette.extend([0; 3]);
+    let mut out = Vec::new();
+    let mut enc = gif::Encoder::new(&mut out, (first.w * scale) as u16, (first.h * scale) as u16, &palette)?;
+    enc.set_repeat(gif::Repeat::Infinite)?;
+    for (n, f) in frames.iter().enumerate() {
+        let mut rows = Vec::with_capacity(f.px.len() * scale * scale);
+        for y in 0..f.h {
+            let row: Vec<u8> = (0..f.w)
+                .flat_map(|x| {
+                    let i = y * f.w + x;
+                    let old = n > 0 && frames[n - 1].px[i] == f.px[i];
+                    let c = if old { same } else { colors.binary_search(&f.px[i]).expect("a color of the palette") as u8 };
+                    std::iter::repeat_n(c, scale)
+                })
+                .collect();
+            for _ in 0..scale {
+                rows.extend_from_slice(&row);
+            }
+        }
+        let mut frame = gif::Frame::from_indexed_pixels((f.w * scale) as u16, (f.h * scale) as u16, rows, Some(same));
+        frame.delay = frame_ms / 10;
+        frame.dispose = gif::DisposalMethod::Keep;
+        enc.write_frame(&frame)?;
+    }
+    drop(enc);
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

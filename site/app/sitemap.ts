@@ -12,8 +12,9 @@ const PAGES: [path: string, updated: string][] = [
   ["/cards", "2026-10-28"],
   ["/wiki", "2026-12-23"],
   ...m.guides.list.map((g): [string, string] => [`/${g.slug}`, "2026-12-23"]),
+  ["/newsletter", "2026-12-24"],
   ["/status", "2026-10-28"],
-  ["/privacy", "2026-10-28"],
+  ["/privacy", "2026-12-24"],
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

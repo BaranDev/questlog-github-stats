@@ -54,6 +54,7 @@ ${m.guides.list.map((g) => `- [${g.link}](${HOST}/${g.slug}): ${g.meta.descripti
 ## Optional
 
 - [Status](${HOST}/status): whether the service is up; as JSON at ${HOST}/health
+- [Newsletter](${HOST}/newsletter): new versions by email, 1 to 3 times a month
 - [Privacy](${HOST}/privacy): what questlog keeps and how to have it removed
 - [License of the art](${REPO}/blob/main/ART-LICENSE.md): CC BY-NC 4.0, free on your own profile with no credit line; commercial use needs permission. The code is MIT.
 `;

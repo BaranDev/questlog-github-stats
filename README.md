@@ -96,6 +96,7 @@ They take `title`, `title_color`, `outline_color`, `truncate`, `animate`, `scale
 
 - **Private work** counts if you turn on "Include private contributions" in your GitHub profile settings.
 - **Privacy:** no cookies, no analytics, no ads. [What is kept, and how to have it removed](https://questlog.cc/privacy).
+- **Newsletter:** hear about new versions by email, 1 to 3 times a month: [questlog.cc/newsletter](https://questlog.cc/newsletter).
 - **Run your own:** one Docker container, see [SELF-HOSTING.md](SELF-HOSTING.md).
 - **Help out:** bugs, ideas and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md). What changed: [CHANGELOG.md](CHANGELOG.md).
 

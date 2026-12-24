@@ -2,6 +2,7 @@
 //! shows as a broken image on GitHub. The X-Questlog header says which kind it is.
 mod admin;
 mod cards;
+mod newsletter;
 mod pages;
 
 pub use admin::Access;
@@ -12,6 +13,7 @@ use pages::*;
 use crate::cache::{self, IpBudget, RenderCache};
 use crate::canvas::Image;
 use crate::dates::now_secs;
+use crate::newsletter::Newsletter;
 use crate::params::{self, Request};
 use crate::queue::{Enqueued, Fetcher, Queue};
 use crate::scene::Assets;
@@ -72,6 +74,7 @@ pub struct App<F: Fetcher> {
     pub started_at: u64,
     /// The admin login check; None lets only local runs open the admin pages.
     pub access: Option<Access>,
+    pub newsletter: Arc<Newsletter>,
     shed: HashMap<Widget, Vec<u8>>,
 }
 
@@ -80,11 +83,17 @@ const RENDER_SLOTS: usize = 2;
 
 impl<F: Fetcher> App<F> {
     /// Two render slots; the busy cards for overload are drawn once here, so shedding costs no render.
-    pub fn new(assets: Arc<Assets>, store: Arc<Store>, queue: Queue<F>) -> App<F> {
-        Self::with_cache(assets, store, queue, RenderCache::new(CACHE_BYTES))
+    pub fn new(assets: Arc<Assets>, store: Arc<Store>, queue: Queue<F>, newsletter: Arc<Newsletter>) -> App<F> {
+        Self::with_cache(assets, store, queue, newsletter, RenderCache::new(CACHE_BYTES))
     }
 
-    pub fn with_cache(assets: Arc<Assets>, store: Arc<Store>, queue: Queue<F>, cache: RenderCache) -> App<F> {
+    pub fn with_cache(
+        assets: Arc<Assets>,
+        store: Arc<Store>,
+        queue: Queue<F>,
+        newsletter: Arc<Newsletter>,
+        cache: RenderCache,
+    ) -> App<F> {
         let shed = [Widget::Stats, Widget::Languages, Widget::Streak]
             .into_iter()
             .filter_map(|w| {
@@ -100,6 +109,7 @@ impl<F: Fetcher> App<F> {
             ip_renders: IpBudget::new(RENDERS_PER_IP_MINUTE),
             started_at: now_secs(),
             access: None,
+            newsletter,
             shed,
         }
     }
@@ -111,8 +121,8 @@ impl<F: Fetcher> App<F> {
 }
 
 /// The site's pages: /wiki is static/wiki.html, and /wiki/ redirects to it.
-const PAGES: [&str; 10] = [
-    "wiki", "builder", "status", "cards", "privacy",
+const PAGES: [&str; 13] = [
+    "wiki", "builder", "status", "cards", "privacy", "newsletter", "newsletter/confirm", "newsletter/unsubscribe",
     "github-stats-card", "github-streak-card", "github-languages-card", "readme-banners", "github-profile-readme",
 ];
 
@@ -133,6 +143,13 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/admin/people", get(admin_people::<F>))
         .route("/admin/people/{login}/remove", axum::routing::post(admin_remove::<F>))
         .route("/admin/people/{login}/allow", axum::routing::post(admin_allow::<F>))
+        .route("/admin/newsletter", get(newsletter::admin_newsletter::<F>))
+        .route("/admin/newsletter/{what}", axum::routing::post(newsletter::admin_newsletter_do::<F>))
+        .route("/api/newsletter/subscribe", axum::routing::post(newsletter::subscribe::<F>))
+        .route("/api/newsletter/confirm", axum::routing::post(newsletter::confirm::<F>))
+        .route("/api/newsletter/unsubscribe", axum::routing::post(newsletter::unsubscribe::<F>))
+        .route("/api/newsletter/unsubscribe/one-click", axum::routing::post(newsletter::one_click::<F>))
+        .route("/letters/{file}", get(newsletter::letter_picture::<F>))
         // the admin page's shell is only served through its guarded address
         .route(
             "/static/{*path}",
@@ -169,7 +186,9 @@ async fn page_for_404(req: axum::extract::Request, next: axum::middleware::Next)
 /// One log line per request. Busy and failed answers are WARN, server errors ERROR.
 async fn log_request(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
     let start = std::time::Instant::now();
-    let (method, uri) = (req.method().clone(), req.uri().to_string());
+    // a newsletter address can carry a reader's key, which is nobody's business in a log
+    let uri = if req.uri().path().starts_with("/api/newsletter") { req.uri().path().to_string() } else { req.uri().to_string() };
+    let method = req.method().clone();
     let h = req.headers();
     let hv = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let (country, ray, client) = (hv("cf-ipcountry"), hv("cf-ray"), client_kind(&hv("user-agent")));
@@ -326,7 +345,8 @@ mod tests {
         let store = Arc::new(Store::open(temp_dir("srv")).unwrap());
         let queue = Queue::new(Fixed, store.clone(), cfg);
         queue.start();
-        let app = Arc::new(App::new(Arc::new(Assets::embedded().unwrap()), store, queue));
+        let newsletter = Arc::new(Newsletter::open(&temp_dir("news"), "https://questlog.cc", None).unwrap());
+        let app = Arc::new(App::new(Arc::new(Assets::embedded().unwrap()), store, queue, newsletter));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let r = router(app.clone()).into_make_service_with_connect_info::<std::net::SocketAddr>();
@@ -415,6 +435,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_newsletter_answers_forms_and_a_link_opened_by_a_scanner_changes_nothing() {
+        let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
+        let http = reqwest::Client::new();
+        let post = async |path: &str, body: &str| {
+            let r = http.post(format!("{base}{path}")).header("x-questlog-admin", "1").body(body.to_string()).send().await.unwrap();
+            (r.status().as_u16(), r.text().await.unwrap())
+        };
+        // no mail settings in this test: closed, except for robots, who are told all is well
+        assert_eq!(post("/api/newsletter/subscribe", r#"{"email":"ana@example.com"}"#).await.0, 503);
+        assert_eq!(post("/api/newsletter/subscribe", r#"{"email":"ana@example.com","website":"x"}"#).await, (202, r#"{"ok":true}"#.into()));
+        assert_eq!(post("/api/newsletter/subscribe", "nonsense").await.0, 400);
+        assert_eq!(post("/api/newsletter/subscribe", &format!(r#"{{"email":"{}"}}"#, "a".repeat(9000))).await.0, 400);
+        assert_eq!(post("/api/newsletter/confirm", r#"{"key":"nope"}"#).await.0, 410);
+        assert_eq!(post("/api/newsletter/unsubscribe", r#"{"key":"nope"}"#).await.0, 200);
+        assert_eq!(post("/api/newsletter/unsubscribe/one-click?t=SECRETKEY", "List-Unsubscribe=One-Click").await.0, 200);
+        assert_eq!(http.get(format!("{base}/api/newsletter/unsubscribe/one-click?t=x")).send().await.unwrap().status(), 405);
+        assert!(!crate::log::recent().iter().any(|l| l.contains("SECRETKEY")), "a reader's key stays out of the log");
+
+        // the admin part, from this machine
+        let (code, shown) = post("/admin/newsletter/preview", r#"{"letter":{"subject":"Hi","text":"Hello <b>"}}"#).await;
+        assert!(code == 200 && shown.contains("Hello &lt;b&gt;") && shown.contains(">Click to unsubscribe</a>"), "{shown}");
+        assert_eq!(post("/admin/newsletter/send", r#"{"letter":{"subject":"Hi","text":"Hello"}}"#).await.0, 409);
+        assert_eq!(post("/admin/newsletter/dance", "{}").await.0, 404);
+        let elsewhere = http.post(format!("{base}/admin/newsletter/preview")).body("{}").send().await.unwrap();
+        assert_eq!(elsewhere.status(), 404, "without the admin page's header");
+        let through_cloudflare = http.get(format!("{base}/admin/newsletter")).header("cf-ray", "1").send().await.unwrap();
+        assert_eq!(through_cloudflare.status(), 404, "without a login");
+        let state: serde_json::Value = http.get(format!("{base}/admin/newsletter")).send().await.unwrap().json().await.unwrap();
+        assert_eq!((&state["list"]["open"], &state["pictures"][0]), (&serde_json::json!(false), &serde_json::json!("post")));
+
+        let picture = http.get(format!("{base}/letters/post.gif?title=Hello")).send().await.unwrap();
+        assert_eq!((picture.status().as_u16(), &picture.bytes().await.unwrap()[..6]), (200, &b"GIF89a"[..]));
+        assert_eq!(http.get(format!("{base}/letters/nope.gif")).send().await.unwrap().status(), 404);
+        // the letters' own painting is no banner, and a GitHub login called newsletter still has cards
+        assert_eq!(get(&format!("{base}/decorations/post"), &[]).await.0, "error");
+        app.store.put(derive(&RawUser { login: "newsletter".into(), ..Default::default() }, now_secs())).unwrap();
+        assert_eq!(get(&format!("{base}/newsletter/stats"), &[]).await.0, "card");
+    }
+
+    #[tokio::test]
     async fn errors_are_images() {
         let (base, _) = serve(QueueConfig::default()).await;
         for (url, want) in [("/stats", "error"), ("/stats?user=a--b", "error"), ("/languages?user=a&scene=castel", "error")] {
@@ -490,7 +550,9 @@ mod tests {
         }
         let sitemap = String::from_utf8(raw(&format!("{base}/sitemap.xml")).await.3).unwrap();
         for p in PAGES {
-            assert!(sitemap.contains(&format!("<loc>https://questlog.cc/{p}</loc>")), "{p} is in the sitemap");
+            // the pages under /newsletter are for the buttons in the emails, not for a search engine
+            let listed = sitemap.contains(&format!("<loc>https://questlog.cc/{p}</loc>"));
+            assert_eq!(listed, !p.contains('/'), "{p} in the sitemap");
         }
         for (path, ct, has) in [("/robots.txt", "text/plain; charset=utf-8", "Sitemap: https://questlog.cc/sitemap.xml"),
             ("/sitemap.xml", "application/xml; charset=utf-8", "<loc>https://questlog.cc/wiki</loc>"),

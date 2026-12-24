@@ -173,8 +173,13 @@ impl Drawn {
         if self.on_calm_ground() {
             return encode::card(&self.first(), Some(&*self.backdrop.tail(self.scale)?), self.scale);
         }
-        let frames: Vec<Image> = self.backdrop.frames()?.iter().map(|f| over(f, &self.layer)).collect();
+        let frames = self.frames()?;
         encode::card(&frames[0], Some(&encode::tail(&frames, self.scale, FRAME_MS)?), self.scale)
+    }
+
+    /// Every frame with its words.
+    pub fn frames(&self) -> Result<Vec<Image>, BoxError> {
+        Ok(self.backdrop.frames()?.iter().map(|f| over(f, &self.layer)).collect())
     }
 
     pub fn on_calm_ground(&self) -> bool {

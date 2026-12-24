@@ -1,0 +1,64 @@
+/* Writing on the left, the finished email on the right at its own width. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 660px);
+  gap: 1.5rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 1rem;
+}
+
+.fields label,
+.gone {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.fields .wide {
+  grid-column: 1 / -1;
+}
+
+.fields input,
+.fields select,
+.fields textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+.fields textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.look {
+  width: 100%;
+  height: 100%;
+  min-height: 46rem;
+  border: 0;
+  background: #0b2f38;
+}
+
+.low {
+  align-self: end;
+}
+
+@media (max-width: 1100px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

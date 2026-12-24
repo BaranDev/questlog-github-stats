@@ -327,8 +327,8 @@ pub(super) async fn decoration<F: Fetcher>(
         Ok(o) => o,
         Err(msg) => return error(msg).await,
     };
-    if !app.assets.decorations.contains_key(&name) {
-        let mut names: Vec<&str> = app.assets.decorations.keys().map(String::as_str).collect();
+    if app.assets.decorations.get(&name).is_none_or(|d| d.letters_only) {
+        let mut names: Vec<&str> = app.assets.decorations.iter().filter(|(_, d)| !d.letters_only).map(|(n, _)| n.as_str()).collect();
         names.sort();
         return error(format!("Unknown decoration '{}' (use {})", params::clip(&name), names.join(", "))).await;
     }
