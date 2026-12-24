@@ -4,6 +4,8 @@ Pixel art cards for your GitHub profile: your stats, your top languages and your
 
 **[Build your profile](https://questlog.cc/builder)** · [All cards](https://questlog.cc/cards) · [Wiki](https://questlog.cc/wiki) · [Status](https://questlog.cc/status)
 
+https://github.com/user-attachments/assets/fdb6a5a2-136f-4d81-b978-d4f526b89959
+
 - **16 living scenes.** Most stats cards are one flat box in other colors. Here every card is a place, by day and by night, and your three cards match. Add `?movement=on` and the creatures walk, hop and fly around.
 - **A fire that lives on your streak.** Ashes at 0 days, a small flame from day 1, a steady one from day 7, a bonfire from day 30.
 - **One line.** No token, no workflow, no server of your own to keep running.
@@ -99,4 +101,4 @@ They take `title`, `title_color`, `outline_color`, `truncate`, `animate`, `scale
 
 ## License
 
-**Code:** [MIT](LICENSE). **Art:** © Cevdet Baran Oral, [CC BY-NC 4.0](ART-LICENSE.md): free on your own profile with no credit line; commercial use needs permission from contact@cevdetbaran.com. **Fonts:** [their own licenses](fonts/README.md).
+**Code:** [MIT](LICENSE). **Art:** © Cevdet Baran Oral, [CC BY-NC 4.0](ART-LICENSE.md): free on your own profile with no credit line; commercial use needs permission from contact@cevdetbaran.com. **Fonts:** [their own licenses](fonts/README.md). **Music in the film:** "The Fall of Arcana" by Matthew Pablo, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
