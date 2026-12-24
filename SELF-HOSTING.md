@@ -1,0 +1,34 @@
+# Running your own questlog
+
+```bash
+docker build -t questlog .
+docker run -d -p 8080:8080 --env-file .env -v questlog-data:/data questlog
+```
+
+A self-hosted instance must credit the paintings as **"questlog by Cevdet Baran Oral"**, linked to https://questlog.cc, on the pages that show the cards and in its README (see [ART-LICENSE.md](ART-LICENSE.md)). It can run under its own address. A commercial instance needs written permission: contact@cevdetbaran.com.
+
+## Settings
+
+They live in `.env`; [.env.example](.env.example) lists them.
+
+| Setting | What it does |
+|---|---|
+| `GITHUB_TOKEN` | a fine-grained token that can read public repositories. With your own token, your instance can count your private contributions too |
+| `NEW_LOGINS_PER_HOUR` | how many logins are fetched for the first time each hour, 600 by default. Raise it for a busy day; GitHub's own limit still pauses fetching when it runs low |
+| `PORT`, `HOST` | where the server listens, `8080` on all addresses by default |
+| `DATA_DIR` | where it keeps its cache, `/data` by default |
+| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS` | who may open the admin pages, see below |
+
+## Watching it
+
+The server writes one plain line per request and per background event to stderr (`docker logs questlog`): what was asked, whether the card came from the memory cache, the disk cache or was drawn (and how long that took), each GitHub fetch with the quota left, queue decisions, and a status line every 15 minutes. Client IPs are never written; the Cloudflare ray id links a line to Cloudflare's own logs.
+
+`/status` and `/health` show the public state: up, whether GitHub fetching runs, whether new users get in, with times in UTC. When GitHub's hourly limit is reached, cards say how many minutes the wait is.
+
+`/admin/status` and `/admin/health` show every count and capacity, the last hour's traffic and the latest log lines. Put them behind a Cloudflare Access app and set `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAILS`: the server then checks the login token Access signs on every request, so the pages stay closed even if someone reaches the server another way. Without those settings they open only for a local run.
+
+## People
+
+The admin page also lists who has used the instance: each GitHub login whose card a person's browser or GitHub's image proxy received, with its saved stats and the card addresses it used. Decorations made without a login are only counted. Bots, the owner and the example logins are left out, and no IPs are saved. The list lives in `people.json` in `DATA_DIR` and forgets a login 12 months after its last visit.
+
+**Remove** deletes a login's saved stats, stops fetching it, and makes its cards say they're not shown. **Allow** undoes that.
