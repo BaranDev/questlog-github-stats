@@ -170,7 +170,7 @@ export const health = {
     profile: (login: string) => `${login} on GitHub`,
     readme: "In a README",
     tried1: "Only tried",
-    level: (level: number, cls: string) => `Level ${level} ${cls}`,
+    level: (level: number) => `Level ${level}`,
     facts: (commits: string, stars: string, followers: string) => `${commits} commits, ${stars} stars, ${followers} followers`,
     streak: (now: number, best: number) => `Streak ${now} ${now === 1 ? "day" : "days"}, best ${best}`,
     fetched: (when: string) => `GitHub data from ${when}`,
@@ -210,7 +210,7 @@ export const health = {
 
 export const allCards = {
   title: "All cards",
-  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every board and fire size. Click a card to open it live, or copy its address for your README.",
+  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every fire size. Click a card to open it live, or copy its address for your README.",
   pickScene: "Pick a scene",
   extras: "Banners and messages",
   decorations: "Decorations",
@@ -238,7 +238,7 @@ export const allCards = {
   helpOwn:
     "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. These cards show the owner's stats: put your login in their place, or use the <a>profile builder</a>.",
   wikiPlace: "Wiki",
-  help: "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. Demo cards show the built-in adventurer: put your login in place of <code>/demo</code>, as in <code>/you/stats</code>, or use the <a>profile builder</a>.",
+  help: "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. Demo cards show a sample account: put your login in place of <code>/demo</code>, as in <code>/you/stats</code>, or use the <a>profile builder</a>.",
 };
 
 export const attributions = {
@@ -246,7 +246,7 @@ export const attributions = {
   title: "Attributions",
   close: "Close",
   art: {
-    what: "Paintings and sprites",
+    what: "Scenes and creatures",
     credit:
       "© Cevdet Baran Oral, under <ccbync>CC BY-NC 4.0</ccbync>. Cards from questlog.cc on your own profile need no credit line. Commercial use needs written permission: contact@cevdetbaran.com.",
   },
@@ -256,11 +256,11 @@ export const attributions = {
   },
   nodesto: {
     what: "Nodesto Caps Condensed",
-    credit: "By Solbera, under <ccbysa>CC BY-SA 4.0</ccbysa>. The titles on the cards and the site.",
+    credit: "By Solbera, under <ccbysa>CC BY-SA 4.0</ccbysa>. The titles on the site.",
   },
   tiny5: {
     what: "Tiny5",
-    credit: "By Stefan Schmidt, under the <ofl>SIL Open Font License 1.1</ofl>. The card text.",
+    credit: "By Stefan Schmidt, under the <ofl>SIL Open Font License 1.1</ofl>. Letters on the cards that our own alphabet does not have.",
   },
   scaly: {
     what: "Scaly Sans",

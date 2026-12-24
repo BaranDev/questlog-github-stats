@@ -30,6 +30,9 @@ pub struct RawYear {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct UserStats {
     pub login: String,
+    /// The login with the capitals its owner gave it. Missing in what older versions saved.
+    #[serde(default)]
+    pub name: String,
     pub level: u32,
     pub xp: f64,
     pub commits: u64,
@@ -41,7 +44,6 @@ pub struct UserStats {
     pub followers: u64,
     pub contributions: u64,
     pub languages: Vec<(String, f64)>,
-    pub class: String,
     pub current_streak: u32,
     pub best_streak: u32,
     pub fetched_at: u64,
@@ -102,33 +104,14 @@ pub fn languages(repos: &[RawRepo], top: usize) -> Vec<(String, f64)> {
     v.into_iter().take(top).map(|(n, s)| (n.to_string(), (s as f64 / total * 10000.0).round() / 10000.0)).collect()
 }
 
-/// Every class a top language can give, for the layout check that the stats card has room for the longest.
-pub const CLASSES: [&str; 10] =
-    ["Artificer", "Alchemist", "Blacksmith", "Ranger", "Paladin", "Knight", "Warlock", "Bard", "Rogue", "Adventurer"];
-
-pub fn class_for(top: Option<&str>) -> &'static str {
-    match top.unwrap_or("") {
-        "TypeScript" | "JavaScript" => "Artificer",
-        "Python" => "Alchemist",
-        "Rust" => "Blacksmith",
-        "Go" => "Ranger",
-        "C#" => "Paladin",
-        "Java" | "Kotlin" => "Knight",
-        "C" | "C++" => "Warlock",
-        "HTML" | "CSS" => "Bard",
-        "Shell" | "PowerShell" => "Rogue",
-        _ => "Adventurer",
-    }
-}
-
 pub fn derive(raw: &RawUser, now: u64) -> UserStats {
     let days = by_day(&raw.years);
     let contributions = days.values().sum();
     let (level, xp) = level(contributions);
     let (current_streak, best_streak) = streaks(&days, todays(now));
-    let languages = languages(&raw.repos, 10);
     UserStats {
         login: raw.login.to_lowercase(),
+        name: raw.login.clone(),
         level,
         xp,
         commits: raw.years.iter().map(|y| y.commits).sum(),
@@ -139,8 +122,7 @@ pub fn derive(raw: &RawUser, now: u64) -> UserStats {
         reviews: raw.years.iter().map(|y| y.reviews).sum(),
         followers: raw.followers,
         contributions,
-        class: class_for(languages.first().map(|l| l.0.as_str())).to_string(),
-        languages,
+        languages: languages(&raw.repos, 10),
         current_streak,
         best_streak,
         fetched_at: now,
@@ -202,22 +184,19 @@ mod tests {
     }
 
     #[test]
-    fn language_shares_and_class() {
+    fn language_shares() {
         let repos = [
             RawRepo { stars: 0, languages: vec![("Python".into(), 300), ("HTML".into(), 100)] },
             RawRepo { stars: 0, languages: vec![("Python".into(), 100)] },
         ];
         assert_eq!(languages(&repos, 10), vec![("Python".to_string(), 0.8), ("HTML".to_string(), 0.2)]);
-        assert_eq!(class_for(Some("Go")), "Ranger");
-        assert_eq!(class_for(Some("Zig")), "Adventurer");
-        assert_eq!(class_for(None), "Adventurer");
     }
 
     #[test]
     fn empty_account_still_derives() {
         let s = derive(&RawUser { login: "New-User".into(), ..Default::default() }, 1);
-        assert_eq!((s.login.as_str(), s.level, s.xp, s.current_streak, s.best_streak), ("new-user", 1, 0.0, 0, 0));
-        assert_eq!((s.class.as_str(), s.languages.len(), s.contributions), ("Adventurer", 0, 0));
+        assert_eq!((s.login.as_str(), s.name.as_str(), s.level, s.xp, s.current_streak, s.best_streak), ("new-user", "New-User", 1, 0.0, 0, 0));
+        assert_eq!((s.languages.len(), s.contributions), (0, 0));
     }
 
     #[test]
@@ -234,6 +213,6 @@ mod tests {
         };
         let s = derive(&raw, 99);
         assert_eq!((s.commits, s.reviews, s.contributions, s.stars, s.repos), (15, 2, 10, 8, 2));
-        assert_eq!((s.class.as_str(), s.fetched_at), ("Blacksmith", 99));
+        assert_eq!(s.fetched_at, 99);
     }
 }

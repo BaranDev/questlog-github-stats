@@ -18,6 +18,7 @@ export const OPTIONS = [
   ["user", m.wiki.options.rows.user.values, m.wiki.options.rows.user.default],
   ["scene", m.wiki.options.rows.scene.values, "forest"],
   ["time", "day, night", "day"],
+  ["movement", m.wiki.options.rows.movement.values, "off"],
   ["pixels", m.wiki.options.rows.pixels.values, "fine"],
   ["title", m.wiki.options.rows.title.values, m.wiki.options.rows.title.default],
   ["subtitle", m.wiki.options.rows.subtitle.values, m.wiki.options.rows.subtitle.default],

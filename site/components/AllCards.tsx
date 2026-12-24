@@ -7,7 +7,7 @@ import Pic from "./Pic";
 import Place from "./Place";
 import Preview, { PreviewHint, itemOf } from "./Preview";
 import { DECORATIONS, HOST, THEMES, sceneName, snap } from "./data";
-import { DECORATION_GROUPS, LOOKS, MESSAGE_GROUPS, address, copyOf, groups, type Group, type Look } from "./combos";
+import { DECORATION_GROUPS, LOOKS, MESSAGE_GROUPS, address, copyOf, groups, looksOf, type Group, type Look } from "./combos";
 import s from "./AllCards.module.css";
 
 const A = m.allCards;
@@ -54,7 +54,7 @@ export default function AllCards() {
               <div className={s.chips}>
                 {t.scenes.map((sc) => (
                   <button key={sc} type="button" className={s.chip} aria-pressed={picked === sc} onClick={() => pick(sc)}>
-                    <Pic day={`/art/${sc}/streak.webp`} night={`/art/${sc}/streak-night.webp`} w={320} h={128} alt="" />
+                    <Pic day={`/art/${sc}/streak-steady.webp`} night={`/art/${sc}/streak-steady-night.webp`} w={320} h={128} alt="" />
                     <span className="sign">{sceneName(sc)}</span>
                   </button>
                 ))}
@@ -88,10 +88,10 @@ export default function AllCards() {
   );
 }
 
-function Header() {
+function Header({ looks }: { looks: readonly Look[] }) {
   return (
     <div className={s.cols} aria-hidden="true">
-      {LOOKS.map((l) => (
+      {looks.map((l) => (
         <span key={l.label}>{l.label}</span>
       ))}
     </div>
@@ -100,8 +100,8 @@ function Header() {
 
 /** A scene (or the decorations or messages): a jump list, then one block per kind of card, one row per variant, one column per look. */
 function Combos({ title, list }: { title: string; list: Group[] }) {
-  const count = list.reduce((n, g) => n + g.rows.length, 0) * LOOKS.length;
-  const items = list.flatMap((g) => g.rows.flatMap((r) => LOOKS.map((l) => itemOf(address(r, l), snap(copyOf(address(r, l))), r.name, title, r.h))));
+  const count = list.reduce((n, g) => n + g.rows.length * looksOf(g).length, 0);
+  const items = list.flatMap((g) => g.rows.flatMap((r) => looksOf(g).map((l) => itemOf(address(r, l), snap(copyOf(address(r, l))), r.name, title, r.h))));
   const [open, setOpen] = useState<number | null>(null);
   const id = (g: Group) => `group-${g.title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
@@ -127,12 +127,12 @@ function Combos({ title, list }: { title: string; list: Group[] }) {
         <div key={g.title} id={id(g)} className={s.group}>
           <h3 className={list.length > 1 ? s.groupName : "visually-hidden"}>{g.title}</h3>
           {g.note && <p className={s.note}>{g.note}</p>}
-          <Header />
+          <Header looks={looksOf(g)} />
           {g.rows.map((r) => (
             <div key={r.name} className={s.row}>
               <h4 className={s.rowName}>{r.name}</h4>
               <div className={s.grid}>
-                {LOOKS.map((l) => (
+                {looksOf(g).map((l) => (
                   <Tile
                     key={l.label}
                     address={address(r, l)}

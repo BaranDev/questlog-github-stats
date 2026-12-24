@@ -42,7 +42,7 @@ export const meta = {
       "Free pixel art cards for your GitHub profile README: your stats, top languages and streak in 16 painted scenes, day and night. One line, no token, no Action.",
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
-    ogDescription: "Pixel art cards for your GitHub profile README: stats, languages and streak in 16 painted scenes.",
+    ogDescription: "Pixel art cards for your GitHub profile README: stats, languages and streak in 16 living scenes.",
     ogImageAlt: "questlog: pixel art cards for your GitHub profile, beside a campfire in the forest",
   },
   builder: {
@@ -56,7 +56,7 @@ export const meta = {
   cards: {
     title: "All cards: GitHub stats in 16 pixel art scenes | questlog",
     description:
-      "Every questlog card in one place: pick a scene and see all of its cards by day and by night, in fine and chunky pixels, with every fire and board.",
+      "Every questlog card in one place: pick a scene and see all of its cards by day and by night, in fine and chunky pixels, with every fire.",
     ogTitle: "All questlog cards",
     ogDescription: "Every card in every scene, time and pixel style.",
     ogImageAlt: "All questlog cards, in the cloud kingdom",
@@ -106,11 +106,11 @@ export const home = {
     copyFailed: "Copy failed",
     where: "Paste them into the README of the repository named after you. No such README yet? <readme>Here is how to make one</readme>. To change words, colors or the fire, use the <builder>profile builder</builder>.",
     about: {
-      stats: "Your <stats>GitHub stats</stats>: a level from lifetime contributions, with commits, PRs, stars, reviews and a class.",
-      languages: "Your <languages>top five languages</languages> by code, each marked with its own <runes>rune</runes>.",
+      stats: "Your <stats>GitHub stats</stats>: a level from lifetime contributions, with commits, PRs, stars, reviews and more.",
+      languages: "Your <languages>top five languages</languages> by code, each with its share.",
       streak: "Your current and best <streak>GitHub streak</streak>, and how far the next fire is.",
     },
-    alt: (user: string, card: string, scene: string) => `${user}'s ${card} in the ${scene} scene`,
+    alt: (user: string, card: string, scene: string) => `${user}'s ${card} card in the ${scene} scene`,
   },
   fire: {
     title: "The fire grows with your streak",
@@ -121,7 +121,7 @@ export const home = {
       { name: "Steady flame", days: "7 to 29 days" },
       { name: "Bonfire", days: "30 days and more" },
     ],
-    alt: (card: string, days: number) => `The ${card} at a streak of ${days} days`,
+    alt: (days: number) => `The fire at a streak of ${days} days`,
   },
   banners: {
     title: "Banners for the sections around them",
@@ -135,6 +135,7 @@ export const home = {
       ["Price", "Free, and open source."],
       ["Numbers", "Your public GitHub data, read again every 12 hours."],
       ["Day and night", "Readers on a dark theme get the night painting, through a plain <code><picture></code> tag. The switch at the top of this page shows both."],
+      ["Movement", "Add <code>?movement=on</code> and the creatures in the scene walk, hop and fly around. Leave it out and they stay put."],
       ["Your words", "Every title, label and number can say something else. All of it is in <options>the options</options>."],
     ] as [string, string][],
   },
@@ -165,9 +166,9 @@ export const catalog = {
     "guild-hall": "Guild hall",
     observatory: "Observatory",
   },
-  cards: { stats: "Character Sheet", languages: "Spellbook" },
-  /** The streak card's name, by the fire its scene burns. */
-  fires: { campfire: "Campfire", brazier: "Brazier", hearth: "Hearth", lantern: "Lantern", fireBowl: "Fire Bowl" },
+  cards: { stats: "Stats card", languages: "Languages card", streak: "Streak card" },
+  /** The same for a README, where the words stand alone. */
+  alts: { stats: "GitHub stats", languages: "Top languages", streak: "GitHub streak" },
   decorations: {
     "reading-nook": "Reading nook",
     workbench: "Workbench",
@@ -177,8 +178,6 @@ export const catalog = {
     "forest-divider": "Forest divider",
     "forest-footer": "Forest footer",
   },
-  /** The rune for every language without its own. */
-  otherLanguage: "Anything else",
   combos: {
     looks: {
       dayFine: "Day, fine pixels",
@@ -204,6 +203,9 @@ export const catalog = {
     top3: "Top 3 languages",
     fireRow: (themed: boolean, label: string) => `${themed ? "Themed" : "Classic"} fire, ${label}`,
     fireNote: "The fire grows with your streak. Classic is the same flame in every scene; themed takes the scene's own colors.",
+    movementTitle: "Creatures move around",
+    movementNote: "With movement=on the creatures walk, hop and fly in a loop of five seconds. Without it they stay where they are.",
+    movementRow: (card: string) => `${card}, creatures moving`,
     messagesTitle: "Messages",
     messagesNote: "What a card shows instead of the stats while they are on the way or when something is wrong.",
     messageRow: (card: string, label: string) => `${card}: ${label}`,

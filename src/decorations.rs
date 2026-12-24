@@ -1,10 +1,10 @@
 //! /decorations/<name>: the painted banners that head a README section or divide two, with an optional title in
-//! the card title style. They show no stats, so they take only the options about their title and the image.
+//! large letters. They show no stats, so they take only the options about their title and the image.
 use crate::canvas::{Image, Rgb};
-use crate::card::outline;
-use crate::fmt::fit;
+use crate::card::{EDGE, Ink};
+use crate::letters::stamp;
 use crate::params::{clip, color, text};
-use crate::scene::{Align, Assets};
+use crate::scene::{Align, Assets, OW};
 use crate::widgets::Drawn;
 use std::collections::HashMap;
 
@@ -67,35 +67,31 @@ pub fn parse(q: &HashMap<String, String>) -> Result<Options, String> {
     Ok(o)
 }
 
-/// The decoration's frames with its title (on the finer title layer from scale 2, as on the cards), and how long
-/// each frame shows. None for an unknown name.
-pub fn render(assets: &Assets, name: &str, o: &Options) -> Option<(Drawn, u16)> {
+/// The banner with its title: big when it fits its room, else small and bold, and trimmed unless truncate is off.
+/// None for an unknown name.
+pub fn render(assets: &Assets, name: &str, o: &Options) -> Option<Drawn> {
     let d = assets.decorations.get(name)?;
-    let painting = if o.night && !d.night.is_empty() { &d.night } else { &d.frames };
-    let mut frames = if o.animate { painting.clone() } else { painting[..1].to_vec() };
-    if o.chunky {
-        frames = frames.iter().map(Image::chunky).collect();
-    }
-    let (w, h) = (frames[0].w, frames[0].h);
-    let mut title = (o.scale >= 2).then(|| Image::new(2 * w, 2 * h));
-    let line = if o.truncate { fit(&assets.title_font, &o.title, d.title.w) } else { o.title.clone() };
-    if !line.is_empty() {
-        let width = assets.title_font.length(&line);
+    let mut layer = Image::new(OW, d.height);
+    if !o.title.is_empty() {
+        let l = &assets.letters;
+        let (big, room) = (l.big(&o.title), d.title.w);
+        let (mask, y, drop) = if big.w as i64 <= room {
+            (big, d.title.y, 2)
+        } else {
+            let line = if o.truncate { l.fit(&o.title, true, room) } else { o.title.clone() };
+            (l.line(&line, true), d.title.y + 4, 1)
+        };
+        let w = mask.w as i64;
         let x = match d.title.align {
             Align::Left => d.title.x,
-            Align::Center => d.title.x + (d.title.w - width) / 2,
-            Align::Right => d.title.x + d.title.w - width,
+            Align::Center => d.title.x + (room - w) / 2,
+            Align::Right => d.title.x + room - w,
         };
-        let ink = (o.outline_color.unwrap_or(d.title_edge), o.title_color.unwrap_or(d.title_ink));
-        match &mut title {
-            Some(layer) => outline(layer, &assets.title_fine.render(&line), 2 * (x + 1), 2 * (d.title.y + 1), 2, true, ink),
-            None => {
-                let m = assets.title_font.render(&line);
-                frames.iter_mut().for_each(|f| outline(f, &m, x + 1, d.title.y + 1, 1, true, ink));
-            }
-        }
+        let own = o.title_color.map(|c| [c]);
+        let tones = own.as_ref().map_or(Ink::Title.tones(), |c| &c[..]);
+        stamp(&mut layer, &mask, x.max(4), y, tones, o.outline_color.unwrap_or(EDGE), drop);
     }
-    Some((Drawn { frames, title }, d.frame_ms))
+    Some(Drawn { layer, backdrop: assets.banner(name, o.night, o.chunky)?, animate: o.animate, scale: o.scale })
 }
 
 #[cfg(test)]
@@ -122,34 +118,37 @@ mod tests {
     }
 
     #[test]
-    fn every_decoration_draws_with_and_without_a_title() {
+    fn every_banner_draws_by_day_and_by_night_and_nothing_moves_behind_its_title() {
         let a = Assets::embedded().unwrap();
-        assert!(a.decorations.len() >= 5);
-        for name in a.decorations.keys() {
-            let (plain, ms) = render(&a, name, &Options::default()).unwrap();
-            assert!(ms > 0 && plain.frames.len() > 1, "{name} is animated");
-            assert!(plain.title.as_ref().unwrap().px.iter().all(|p| p[3] == 0), "{name}: no title by default");
-            let (titled, _) = render(&a, name, &Options { title: "About Me".into(), ..Default::default() }).unwrap();
-            assert_eq!(titled.frames, plain.frames, "{name}: the title is on its own layer");
-            assert!(titled.title.unwrap().px.iter().any(|p| p[3] != 0), "{name}: the title is drawn");
-            let (coarse, _) = render(&a, name, &Options { title: "About Me".into(), scale: 1, animate: false, ..Default::default() }).unwrap();
-            assert!(coarse.title.is_none() && coarse.frames.len() == 1 && coarse.frames[0] != plain.frames[0], "{name}: scale 1");
+        assert_eq!(a.decorations.len(), 7);
+        for (name, d) in &a.decorations {
+            let of = |title: &str, night| render(&a, name, &Options { title: title.into(), night, ..Default::default() }).unwrap();
+            assert!(of("", false).layer.px.iter().all(|p| p[3] == 0), "{name}: no title by default");
+            assert_ne!(of("", false).first(), of("", true).first(), "{name}: night differs");
+            for night in [false, true] {
+                let b = a.banner(name, night, false).unwrap();
+                assert_eq!((b.first.h, b.frames().unwrap().len()), (d.height, 8), "{name}");
+                assert!(b.moves.iter().any(|&m| m), "{name}: something moves");
+                // the widest title there can be: small letters over the whole room
+                let full = of(&"W".repeat(60), night);
+                assert!(full.layer.px.iter().any(|p| p[3] != 0) && full.on_calm_ground(), "{name} night={night}");
+                assert!(of("About Me", night).on_calm_ground(), "{name} night={night}");
+            }
         }
         assert!(render(&a, "nope", &Options::default()).is_none());
-        for (name, d) in &a.decorations {
-            assert_eq!(d.night.len(), d.frames.len(), "{name} has a night painting");
-            let (night, _) = render(&a, name, &Options { night: true, ..Default::default() }).unwrap();
-            assert_ne!(night.frames[0], render(&a, name, &Options::default()).unwrap().0.frames[0], "{name}: night differs");
-        }
     }
 
     #[test]
-    fn a_long_title_is_trimmed_unless_truncate_is_off() {
+    fn a_long_title_is_small_then_trimmed_unless_truncate_is_off() {
         let a = Assets::embedded().unwrap();
-        let long = "A very long section title that cannot fit".to_string();
-        let lit = |o: Options| render(&a, "raven-moon", &o).unwrap().0.title.unwrap().px.iter().filter(|p| p[3] != 0).count();
-        let trimmed = lit(Options { title: long.clone(), ..Default::default() });
-        let whole = lit(Options { title: long, truncate: false, ..Default::default() });
-        assert!(whole > trimmed, "drawn whole: {whole} > {trimmed}");
+        let width = |title: &str, truncate| {
+            let layer = render(&a, "raven-moon", &Options { title: title.into(), truncate, ..Default::default() }).unwrap().layer;
+            let xs: Vec<usize> = (0..layer.px.len()).filter(|&i| layer.px[i][3] != 0).map(|i| i % layer.w).collect();
+            xs.iter().max().unwrap() - xs.iter().min().unwrap()
+        };
+        let room = a.decorations["raven-moon"].title.w as usize + 2;
+        assert!(width("Projects", true) > width("Projects and other things", true) / 2, "a short one is big");
+        let long = "A very long section title that cannot fit";
+        assert!(width(long, true) <= room && width(long, false) > room);
     }
 }

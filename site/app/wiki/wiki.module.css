@@ -208,35 +208,6 @@
   font-weight: 700;
 }
 
-.runes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 1.1rem 1.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.runes li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 0.8rem;
-  line-height: 1.2;
-}
-
-.runes svg {
-  grid-row: span 2;
-  box-sizing: content-box;
-  padding: 6px 10px;
-  background: var(--well);
-}
-
-.runes small {
-  color: var(--soft);
-  font-size: 1rem;
-}
-
 .theme {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

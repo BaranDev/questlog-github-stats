@@ -1,4 +1,4 @@
-import { DECORATIONS, HOST, REPO, RUNES, THEMES, cardName, sceneName } from "@/components/data";
+import { DECORATIONS, HOST, REPO, THEMES, sceneName } from "@/components/data";
 import { markdown } from "@/components/markdown";
 import { FIRES, OPTIONS, STATS_ROWS } from "@/components/reference";
 import { m } from "@/i18n";
@@ -19,31 +19,28 @@ export function GET() {
 
     `## ${W.gettingStarted.title}`,
     markdown(W.gettingStarted.paste),
-    `\`\`\`md\n![My Character Sheet](${HOST}/you/stats/forest)\n\`\`\``,
+    `\`\`\`md\n![My GitHub stats](${HOST}/you/stats/forest)\n\`\`\``,
     markdown(W.gettingStarted.address),
     `### ${W.gettingStarted.nightTitle}`,
     markdown(W.gettingStarted.night),
-    `\`\`\`html\n<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">\n  <img alt="My Character Sheet" src="${HOST}/you/stats/forest">\n</picture>\n\`\`\``,
+    `\`\`\`html\n<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">\n  <img alt="My GitHub stats" src="${HOST}/you/stats/forest">\n</picture>\n\`\`\``,
     markdown(W.gettingStarted.note),
 
     `## ${W.cards.title}`,
-    `### ${W.cards.sheetTitle}`,
+    `### ${W.cards.statsTitle}`,
     table(["Row", "Key", W.cards.whatItCounts], STATS_ROWS.map(([name, key, text]) => [name, `\`${key}\``, text])),
     `**${W.cards.levelsTitle}.** ${markdown(W.cards.levels)}`,
-    `**${W.cards.classesTitle}.** ${W.cards.classes}`,
-    table([W.cards.topLanguage, W.cards.classHeader], W.cards.classRows.map((c) => [c.lang, c.cls])),
-    `### ${W.cards.spellbookTitle}`,
-    W.cards.spellbook,
-    `${W.runes.intro} The languages with a rune: ${RUNES.slice(0, -1).map((r) => `${r.lang} (${r.rune})`).join(", ")}.`,
+    `### ${W.cards.languagesTitle}`,
+    W.cards.languages,
     `### ${W.cards.fireTitle}`,
-    bullets([W.cards.fireCurrent, W.cards.fireBest, W.cards.fireTotal, W.cards.fireNames]),
+    bullets([W.cards.fireCurrent, W.cards.fireBest, W.cards.fireTotal]),
     table(["Fire", "Current streak"], FIRES.map(([, name, range]) => [name, range])),
 
     `## Scenes`,
     "Every scene has all three cards, by day and by night.",
     table(
-      ["Theme", "`scene=`", "Name", "Streak card"],
-      THEMES.flatMap((t) => t.scenes.map((sc) => [t.name, `\`${sc}\``, sceneName(sc), cardName("streak", sc)])),
+      ["Theme", "`scene=`", "Name"],
+      THEMES.flatMap((t) => t.scenes.map((sc) => [t.name, `\`${sc}\``, sceneName(sc)])),
     ),
 
     `## ${W.decorations.title}`,
@@ -62,7 +59,7 @@ export function GET() {
     bullets((["placeholder", "quota", "unknown", "busy", "failed", "error"] as const).map((k) => `<code>${k}</code>: ${W.messages[k]}`)),
 
     `## ${W.limits.title}`,
-    bullets([W.limits.every12, W.limits.scribe, W.limits.hourly, W.limits.private]),
+    bullets([W.limits.every12, W.limits.first, W.limits.hourly, W.limits.private]),
 
     `## ${W.selfHosting.title}`,
     W.selfHosting.intro,

@@ -57,7 +57,7 @@ function useCopy(): [string, (key: string, text: string) => void] {
 }
 
 /** The card big, from the same file as its small picture (the server draws nothing for it), with what you can do with it, and Previous and Next through the page's cards.
- * `demo`: the cards show the built-in adventurer, so the help says how to put your own login in. */
+ * `demo`: the cards show a sample account, so the help says how to put your own login in. */
 export default function Preview({ items, index, onMove, onClose, demo = false }: {
   items: PreviewItem[];
   index: number;

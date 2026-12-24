@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0
+
+- **Every scene is new.** All 16 are redrawn from the ground up, by day and by night, with real light: the fire, the moon and the lamps shine on what is around them. Each one is a place where someone lives: a shepherd over the castle, an old man fishing under the aurora, a guild that never sleeps.
+- **`movement=on`:** the creatures walk, hop and fly around in a loop of five seconds, and the storm has real lightning. Off by default: then they stay where they are and only small things move. The profile builder has a switch for it, "Creatures move around".
+- **New cards.** The boards are gone and the words stand on the scene itself, so you see all of it.
+  - Our own pixel alphabet, about a third larger than the old text and with a dark line around every letter, so it reads on any scene. An icon for every number.
+  - The stats card has your name on it, with your level, how much XP the next one needs, and eight numbers.
+  - The languages card has one bar for all of your code, in GitHub's colors, drawn to scale.
+  - The streak card has the days as the biggest number on any card, and more company around the fire the longer it burns.
+- **New banners.** All seven are redrawn like the scenes, by day and by night, with a small story in each: an owl who teaches a class, a raven with a letter, half the forest crossing a fallen tree. Their titles are written in the same letters as the cards.
+- **Plain words.** Stats, Languages and Streak instead of Character Sheet, Spellbook and Campfire. Classes and runes are gone. The messages say what is going on: "Getting your numbers, ready in about 10 s".
+- **Much faster.** Everybody with the same scene shares its picture and its movement, and only the first frame with your words is made for you, by an encoder written for enlarged pixels. A new card is ready about six times sooner (32 ms instead of 204 ms on the same machine), the server needs less than half the memory, and a card is still about 20 KB. With `movement=on` it is about 80 KB.
+- **The site** shows the new scenes, alive, at the top of every page. All cards has a section for movement.
+- **What changes for a card you already have:** nothing in its address. Every option still works. `title` on `/stats` is now your login unless you set one, `/streak` has a title only if you set one, and there is no class to replace with `subtitle` any more: it is a line of your own under the title.
+
 ## 1.3.0
 
 - **A new look for the site:**

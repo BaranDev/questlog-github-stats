@@ -1,7 +1,7 @@
 // Reading and writing questlog card addresses inside a README.
 
 import { m } from "@/i18n";
-import { DECORATIONS, THEMES, SCENES, cardName, decorationLabel, sceneName, snap, type Widget } from "../data";
+import { DECORATIONS, THEMES, SCENES, cardAlt, cardName, decorationLabel, sceneName, snap, type Widget } from "../data";
 
 export const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 export const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -49,8 +49,8 @@ export function themeOf(scene: string) {
 
 export const sceneLabel = sceneName;
 
-/** What a card is called: "Spellbook", "Campfire" in its scene, or the decoration's name. */
-export const kindName = (c: Card) => (c.widget === "decorations" ? decorationLabel(c.scene) : cardName(c.widget, c.scene));
+/** What a card is called: "Stats card", or the decoration's name. */
+export const kindName = (c: Card) => (c.widget === "decorations" ? decorationLabel(c.scene) : cardName(c.widget));
 
 export const decorationThumb = (name: string, night = false) => snap(decorationThumbUrl(name, night));
 const decorationThumbUrl = (name: string, night = false) => `/decorations/${name}?scale=2&animate=false${night ? "&time=night" : ""}`;
@@ -178,14 +178,21 @@ export function writePairs(m: Map<string, string>) {
 /** The alt text a card gets when it is added; also what counts as "not written by hand" when the card changes. */
 export function autoAlt(c: Card) {
   if (c.widget === "decorations") return getParam(c, "title") || decorationLabel(c.scene);
-  return m.builderParts.cards.alt(c.user, cardName(c.widget, c.scene));
+  return m.builderParts.cards.alt(c.user, cardAlt(c.widget));
 }
+
+/** The names the cards had before version 2, still in the alt texts of older READMEs. */
+const OLD_NAMES: Record<Widget, string[]> = {
+  stats: ["Character Sheet"],
+  languages: ["Spellbook"],
+  streak: ["Campfire", "Brazier", "Hearth", "Lantern", "Fire Bowl"],
+};
 
 function isAutoAlt(alt: string, c: Card) {
   const a = alt.trim().toLowerCase();
   if (c.widget === "decorations") return a === "" || a === autoAlt(c).toLowerCase() || DECORATIONS.some((d) => a === d.label.toLowerCase());
   const w = c.widget;
-  const names = [w, cardName(w, c.scene), ...SCENES.map((s) => cardName(w, s))];
+  const names = [w, cardAlt(w), ...OLD_NAMES[w]];
   return a === "" || names.some((n) => a === m.builderParts.cards.alt(c.user, n).toLowerCase());
 }
 

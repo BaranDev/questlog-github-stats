@@ -52,7 +52,6 @@ type Person = {
   cards: { address: string; first: number; last: number; readme: boolean }[];
   stats: {
     level: number;
-    class: string;
     commits: number;
     stars: number;
     followers: number;
@@ -641,7 +640,7 @@ function PersonRow({ u, reload }: { u: Person; reload: () => Promise<void> }) {
       <div className={s.notes}>
         {st ? (
           <p>
-            <strong>{P.level(st.level, st.class)}</strong>. {P.facts(num(st.commits), num(st.stars), num(st.followers))}.{" "}
+            <strong>{P.level(st.level)}</strong>. {P.facts(num(st.commits), num(st.stars), num(st.followers))}.{" "}
             {P.streak(st.current_streak, st.best_streak)}.
             {st.languages.length > 0 && <> {st.languages.slice(0, 3).map(([l]) => l).join(", ")}.</>} {P.fetched(day(st.fetched_at))}.
           </p>

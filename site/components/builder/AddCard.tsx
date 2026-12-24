@@ -55,7 +55,7 @@ export default function AddCard({
             <button key={w} type="button" className={s.pick} onClick={() => onAdd(w, scene)}>
               <img className="pix" src={thumb(w, scene, night, w === "streak" ? "themed" : "")} width={640} height={256} alt="" />
               <span className={s.pickText}>
-                <b>{cardName(w, scene)}</b>
+                <b>{cardName(w)}</b>
                 <small>{describe(w)}</small>
               </span>
               <span className={s.pickAdd}>

@@ -12,7 +12,6 @@ use pages::*;
 use crate::cache::{self, IpBudget, RenderCache};
 use crate::canvas::Image;
 use crate::dates::now_secs;
-use crate::encode::encode;
 use crate::params::{self, Request};
 use crate::queue::{Enqueued, Fetcher, Queue};
 use crate::scene::Assets;
@@ -58,10 +57,10 @@ pub const DEMO: &str = "public, max-age=86400";
 const DEMO_USER: &str = "demo-adventurer";
 const DEMO_STATS: &str = include_str!("../../tests/fixtures/sample.json");
 pub const ASSET: &str = "public, max-age=604800";
-const UNKNOWN: &str = "No adventurer by that name";
-const BUSY: &str = "The scriptorium is busy, try again soon";
-const FAILED: &str = "The road is closed";
-const REMOVED: &str = "Not shown, at this adventurer's request";
+const UNKNOWN: &str = "No GitHub user with that name";
+const BUSY: &str = "Too busy right now, try again in a minute";
+const FAILED: &str = "GitHub is not answering, try again later";
+const REMOVED: &str = "This person asked not to be shown";
 
 pub struct App<F: Fetcher> {
     pub assets: Arc<Assets>,
@@ -89,9 +88,7 @@ impl<F: Fetcher> App<F> {
         let shed = [Widget::Stats, Widget::Languages, Widget::Streak]
             .into_iter()
             .filter_map(|w| {
-                let look = Look::default();
-                let d = widgets::message(&assets, w, &look, BUSY)?;
-                Some((w, encode(&d.frames, d.title.as_ref(), look.scale).ok()?))
+                Some((w, widgets::message(&assets, w, &Look::default(), BUSY)?.webp().ok()?))
             })
             .collect();
         App {
@@ -223,9 +220,9 @@ fn describe(kind: &str) -> &str {
     match kind {
         "card" => "card",
         "placeholder" => "placeholder (user waits for the first GitHub fetch)",
-        "unknown" => "\"no adventurer by that name\" (not a GitHub user)",
+        "unknown" => "\"no GitHub user with that name\"",
         "busy" => "busy card",
-        "failed" => "\"road is closed\" (GitHub fetches for this user keep failing)",
+        "failed" => "\"GitHub is not answering\" (fetches for this user keep failing)",
         "error" => "error card (bad options in the address)",
         "removed" => "\"not shown\" (removed at the person's request)",
         k => k,
@@ -403,9 +400,9 @@ mod tests {
 
     #[test]
     fn placeholder_text_by_pause() {
-        assert_eq!(placeholder_text(10, false), "The scribe is inking your sheet... ready in ~10 s");
-        assert_eq!(placeholder_text(1381, true), "GitHub asks us to wait. You're in the priority queue, ready in ~24 min");
-        assert_eq!(placeholder_text(5, true), "GitHub asks us to wait. You're in the priority queue, ready in ~1 min");
+        assert_eq!(placeholder_text(10, false), "Getting your numbers, ready in about 10 s");
+        assert_eq!(placeholder_text(1381, true), "GitHub asked us to slow down. Your card will be ready in about 24 min");
+        assert_eq!(placeholder_text(5, true), "GitHub asked us to slow down. Your card will be ready in about 1 min");
     }
 
     #[tokio::test]
@@ -533,13 +530,13 @@ mod tests {
     #[tokio::test]
     async fn art_serves_scene_paintings_only() {
         let (base, _) = serve(QueueConfig::default()).await;
-        for f in ["stats.webp", "languages-night.webp", "streak.webp", "streak-night.webp"] {
+        for f in ["stats.webp", "languages-night.webp", "streak-steady.webp", "streak-none-night.webp"] {
             let (st, ct, cc, body) = raw(&format!("{base}/art/castle-aurora/{f}")).await;
             assert_eq!((st, ct.as_str(), cc.as_str()), (200, "image/webp", ASSET), "{f}");
             assert_eq!(dims(&body), (320, 128), "{f}");
         }
-        for bad in ["/art/_shared/stats.webp", "/art/_shared/sprites/x.webp", "/art/castle/stats.png", "/art/castle/scene.json", "/art/castle/stats.json",
-            "/art/castle/nope.webp", "/art/nowhere/stats.webp", "/art/castle/sprites/a.webp", "/art/castle"] {
+        for bad in ["/art/decorations/stats.webp", "/art/castle/stats.png", "/art/castle/scene.json", "/art/castle/stats-move.webp",
+            "/art/castle/nope.webp", "/art/nowhere/stats.webp", "/art/castle"] {
             assert_eq!(raw(&format!("{base}{bad}")).await.0, 404, "{bad}");
         }
     }

@@ -66,6 +66,11 @@ impl Font {
         Ok(f)
     }
 
+    /// From the top of a line to the line its letters stand on.
+    pub fn ascender(&self) -> i64 {
+        self.ascender
+    }
+
     fn glyph_id(&self, ch: char) -> u32 {
         let font = FontRef::new(self.data).expect("font parsed at load");
         font.charmap().map(ch).unwrap_or_default().to_u32()
@@ -256,7 +261,6 @@ impl OutlinePen for ContourPen {
 mod tests {
     use super::*;
     static TINY: &[u8] = include_bytes!("../fonts/Tiny5-Regular.ttf");
-    static TITLE: &[u8] = include_bytes!("../fonts/NodestoCapsCondensed-Bold.otf");
 
     fn send_sync<T: Send + Sync>() {}
 
@@ -270,7 +274,6 @@ mod tests {
         let t = Font::from_bytes(TINY, 8).unwrap();
         assert_eq!(t.length("Commits"), 30);
         assert_eq!(t.length("Level 23"), 28);
-        assert_eq!(Font::from_bytes(TITLE, 30).unwrap().length("Character"), 96);
     }
 
     #[test]

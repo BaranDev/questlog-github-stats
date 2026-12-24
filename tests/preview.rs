@@ -1,22 +1,30 @@
-//! Renders every scene's cards and contact sheets (day, night, custom words and colors) into target/preview/, for a
-//! visual check after art changes: cargo test --test preview -- --ignored
+//! Contact sheets of every scene's cards (day, night, custom words and colors) into target/preview/, and how long
+//! cards take, for a check by eye after a change: cargo test --release --test preview -- --ignored --nocapture
 use questlog::canvas::Image;
 use questlog::scene::Assets;
 use questlog::stats::UserStats;
 use questlog::widgets::{self, Look, Widget};
 use std::path::Path;
+use std::time::Instant;
+
+fn sample() -> UserStats {
+    serde_json::from_str(include_str!("fixtures/sample.json")).unwrap()
+}
+
+const ALL: [Widget; 3] = [Widget::Stats, Widget::Languages, Widget::Streak];
 
 #[test]
 #[ignore]
 fn preview_every_scene() {
     let a = Assets::embedded().unwrap();
-    let stats: UserStats = serde_json::from_str(include_str!("fixtures/sample.json")).unwrap();
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/preview");
     std::fs::create_dir_all(&out).unwrap();
     let mut custom = Look {
+        title: Some("Ada Lovelace".into()),
+        subtitle: Some("Full stack developer".into()),
         note: vec!["Open to work, say hi on the forum!".into(), "Second line of the note that runs on and on".into()],
         title_color: Some([0xFF, 0x99, 0x33]),
-        text_color: Some([0x22, 0x88, 0xEE]),
+        text_color: Some([0x99, 0xDD, 0xFF]),
         ..Default::default()
     };
     for (k, v) in [("level", "Archmage"), ("current", "Forever"), ("typescript", "Master")] {
@@ -25,15 +33,81 @@ fn preview_every_scene() {
     for scene in a.scene_names() {
         for (suffix, base) in [("", Look::default()), ("-custom", custom.clone())] {
             let mut sheet = Image::new(640, 384);
-            for (row, w) in [Widget::Stats, Widget::Languages, Widget::Streak].into_iter().enumerate() {
+            for (row, w) in ALL.into_iter().enumerate() {
                 for (col, night) in [false, true].into_iter().enumerate() {
                     let look = Look { scene: scene.into(), night, ..base.clone() };
-                    let look = Look { scale: 1, ..look };
-                    let frames = widgets::render(&a, w, &look, &stats).unwrap().frames;
-                    sheet.alpha_composite(&frames[0], col as i64 * 320, row as i64 * 128);
+                    let d = widgets::render(&a, w, &look, &sample()).unwrap();
+                    for (y, line) in d.first().px.chunks(320).enumerate() {
+                        let at = (row * 128 + y) * 640 + col * 320;
+                        sheet.px[at..at + 320].copy_from_slice(line);
+                    }
                 }
             }
-            std::fs::write(out.join(format!("{scene}{suffix}.png")), sheet.to_png()).unwrap();
+            std::fs::write(out.join(format!("{scene}{suffix}.png")), sheet.scaled(2).to_png()).unwrap();
         }
     }
+}
+
+#[test]
+#[ignore]
+fn how_long_cards_take() {
+    let a = Assets::embedded().unwrap();
+    let wide = Look { title: Some("W".repeat(39)), subtitle: Some("m".repeat(60)), truncate: false, ..Default::default() };
+    for (what, base) in [
+        ("standing", Look::default()),
+        ("moving", Look { movement: true, ..Default::default() }),
+        ("still", Look { animate: false, ..Default::default() }),
+        ("standing, words over motion", wide.clone()),
+        ("moving, words over motion", Look { movement: true, ..wide }),
+    ] {
+        for round in ["first ask", "after that"] {
+            let (mut worst, mut total, mut bytes, mut n) = (0.0f64, 0.0, 0, 0);
+            for scene in ["castle-storm", "castle-aurora"] {
+                for w in ALL {
+                    let look = Look { scene: scene.into(), ..base.clone() };
+                    let t = Instant::now();
+                    bytes += widgets::render(&a, w, &look, &sample()).unwrap().webp().unwrap().len();
+                    let ms = t.elapsed().as_secs_f64() * 1e3;
+                    (worst, total, n) = (worst.max(ms), total + ms, n + 1);
+                }
+            }
+            println!("{what:28} {round:10} {:7.1} ms, worst {worst:7.1} ms, {:4} KB", total / n as f64, bytes / n / 1024);
+        }
+    }
+}
+
+/// Every picture of every scene, still and moving, comes back from the finished file pixel for pixel. Takes about a
+/// minute, so it runs by hand after a change to the encoder.
+#[test]
+#[ignore]
+fn every_picture_survives_the_encoder() {
+    let a = Assets::embedded().unwrap();
+    let names = a.scene_names();
+    let checked = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for part in names.chunks(names.len().div_ceil(4)) {
+            s.spawn(|| {
+                for (i, scene) in part.iter().enumerate() {
+                    for picture in questlog::scene::PICTURES {
+                        for (night, movement) in [(false, false), (true, false), (false, true), (true, true)] {
+                            let shot = questlog::scene::Shot { scene: scene.to_string(), picture, night, movement, themed: night, chunky: i % 2 == 1 };
+                            let b = a.backdrop(&shot).unwrap();
+                            for scale in if movement { vec![2] } else { vec![1, 3, 5] } {
+                                let file = questlog::encode::card(&b.first, Some(&*b.tail(scale).unwrap()), scale).unwrap();
+                                let want = b.frames().unwrap();
+                                let mut at = 0;
+                                for (got, ms) in questlog::encode::decode(&file).unwrap() {
+                                    assert!(got == want[at].scaled(scale as usize), "{shot:?} at {scale}, frame {at}");
+                                    at += ms as usize / 110;
+                                }
+                                assert_eq!(at, want.len(), "{shot:?}");
+                                checked.fetch_add(at, std::sync::atomic::Ordering::Relaxed);
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+    println!("{checked:?} frames came back exactly");
 }

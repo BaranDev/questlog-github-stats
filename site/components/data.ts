@@ -45,21 +45,10 @@ export const THEMES = [
 export const SCENES = THEMES.flatMap((t) => t.scenes);
 
 
-const FIRE: Record<string, keyof typeof m.catalog.fires> = {
-  forest: "campfire", "forest-autumn": "campfire", "forest-misty": "campfire", "forest-moonlit": "campfire",
-  "fairy-garden": "campfire",
-  castle: "brazier", "castle-aurora": "brazier", "castle-sky": "brazier", "castle-storm": "brazier", "war-room": "brazier",
-  "witch-cottage": "hearth", "royal-library": "hearth", "guild-hall": "hearth",
-  "cloud-kingdom": "lantern", observatory: "lantern",
-  "rose-garden": "fireBowl",
-};
-
-/** The card's title in a scene: the streak card's fire changes with the scene. */
-export function cardName(w: Widget, scene: string): string {
-  if (w === "stats") return m.catalog.cards.stats;
-  if (w === "languages") return m.catalog.cards.languages;
-  return m.catalog.fires[FIRE[scene] ?? "campfire"];
-}
+/** What a card is called on this site. */
+export const cardName = (w: Widget): string => m.catalog.cards[w];
+/** What a card is called in the text a README shows when images are off. */
+export const cardAlt = (w: Widget): string => m.catalog.alts[w];
 
 /** A scene's name: "forest-autumn" is "Forest autumn". A scene the dictionary does not know is named after its id. */
 export function sceneName(scene: string): string {
@@ -88,9 +77,9 @@ export function card(w: Widget, scene: string, extra = ""): string {
   return `/${w}?user=${DEMO_USER}&scene=${scene}${extra}`;
 }
 
-/** A scene with its fire burning and no words on it. */
+/** A scene with its fire burning, its creatures about and no words on it. */
 export const scenery = (scene: string, time: "day" | "night", still = false) =>
-  `/demo/streak?scene=${scene}&streak=60&hide=title,current,best,total,goal&time=${time}&scale=1${still ? "&animate=false" : ""}`;
+  `/demo/streak?scene=${scene}&streak=60&hide=title,current,best,total,goal&time=${time}&scale=1${still ? "&animate=false" : "&movement=on"}`;
 
 /** The site's own WebP copy of a card, drawn by scripts/snap_cards.py so the site never asks the card server for one.
  * "/stats?user=x&scene=y" is cards/stats.user=x,scene=y.webp; a character a file name can't hold becomes ~ and its hex
@@ -102,38 +91,3 @@ export function snap(url: string): string {
   const name = path.replace("/", "_") + (query ? `.${query.split("&").map(safe).join(",")}` : "");
   return `/static/cards/${name}.webp?v=${snapped.version}`;
 }
-
-/** Each language's rune, in its readable color, drawn as 1x1 cells on the 5x9 rune grid. */
-export const RUNES = [
-  { lang: "Python", rune: "perthro", color: "#6D99BE", d: "M0 0h1v1h-1zM4 0h1v1h-1zM0 1h2v1h-2zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM0 7h2v1h-2zM3 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "JavaScript", rune: "jera", color: "#F1E05A", d: "M2 1h1v1h-1zM1 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1z" },
-  { lang: "TypeScript", rune: "tiwaz", color: "#508CCF", d: "M2 0h1v1h-1zM1 1h3v1h-3zM1 2h3v1h-3zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z" },
-  { lang: "Java", rune: "eihwaz", color: "#BC873C", d: "M2 0h1v1h-1zM2 1h2v1h-2zM2 2h1v1h-1zM4 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h2v1h-2zM2 8h1v1h-1z" },
-  { lang: "C#", rune: "sowilo", color: "#58A747", d: "M3 0h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM2 4h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM1 8h1v1h-1z" },
-  { lang: "C++", rune: "kaunan", color: "#F34B7D", d: "M3 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM1 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM3 7h1v1h-1z" },
-  { lang: "C", rune: "calc", color: "#848484", d: "M2 0h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM1 5h3v1h-3zM1 6h3v1h-3zM0 7h1v1h-1zM4 7h1v1h-1z" },
-  { lang: "PHP", rune: "wunjo", color: "#808AB2", d: "M1 0h1v1h-1zM1 1h3v1h-3zM1 2h1v1h-1zM4 2h1v1h-1zM1 3h3v1h-3zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z" },
-  { lang: "Go", rune: "gebo", color: "#26B9DE", d: "M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Rust", rune: "raido", color: "#DEA584", d: "M1 0h1v1h-1zM1 1h3v1h-3zM1 2h1v1h-1zM4 2h1v1h-1zM1 3h3v1h-3zM1 4h1v1h-1zM1 5h2v1h-2zM1 6h1v1h-1zM3 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Ruby", rune: "yr", color: "#A76F70", d: "M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM1 7h3v1h-3zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Kotlin", rune: "gar", color: "#A97BFF", d: "M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM1 1h3v1h-3zM1 2h3v1h-3zM2 3h1v1h-1zM2 4h1v1h-1zM1 5h3v1h-3zM1 6h3v1h-3zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Swift", rune: "ear", color: "#F26B56", d: "M2 0h1v1h-1zM1 1h3v1h-3zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM2 3h1v1h-1zM1 4h3v1h-3zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z" },
-  { lang: "Dart", rune: "dagaz", color: "#26BFB8", d: "M0 0h1v1h-1zM4 0h1v1h-1zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h2v1h-2zM3 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM0 5h2v1h-2zM3 5h2v1h-2zM0 6h2v1h-2zM3 6h2v1h-2zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Shell", rune: "stan", color: "#89E051", d: "M2 0h1v1h-1zM2 1h1v1h-1zM0 2h5v1h-5zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM0 5h5v1h-5zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z" },
-  { lang: "PowerShell", rune: "thurisaz", color: "#7A8DA7", d: "M1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h3v1h-3zM1 4h1v1h-1zM4 4h1v1h-1zM1 5h3v1h-3zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z" },
-  { lang: "HTML", rune: "hagalaz", color: "#E76747", d: "M0 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM0 4h3v1h-3zM4 4h1v1h-1zM0 5h1v1h-1zM3 5h2v1h-2zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "CSS", rune: "algiz", color: "#A182C0", d: "M0 1h1v1h-1zM4 1h1v1h-1zM1 2h3v1h-3zM1 3h3v1h-3zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z" },
-  { lang: "SCSS", rune: "ing-square", color: "#CF6D9D", d: "M0 2h5v1h-5zM0 3h2v1h-2zM3 3h2v1h-2zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM0 5h2v1h-2zM3 5h2v1h-2zM0 6h5v1h-5z" },
-  { lang: "Jupyter Notebook", rune: "ingwaz", color: "#E07430", d: "M2 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1z" },
-  { lang: "Vue", rune: "uruz", color: "#41B883", d: "M0 0h1v1h-1zM0 1h2v1h-2zM0 2h1v1h-1zM2 2h2v1h-2zM0 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Svelte", rune: "naudiz", color: "#FF5B26", d: "M2 0h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM1 4h2v1h-2zM2 5h3v1h-3zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z" },
-  { lang: "Lua", rune: "laguz", color: "#7A7ABD", d: "M1 0h1v1h-1zM1 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z" },
-  { lang: "R", rune: "ansuz", color: "#3C9DEB", d: "M1 0h1v1h-1zM1 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM1 4h2v1h-2zM1 5h1v1h-1zM3 5h1v1h-1zM1 6h1v1h-1zM4 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z" },
-  { lang: "Scala", rune: "berkanan", color: "#D36775", d: "M0 0h1v1h-1zM0 1h3v1h-3zM0 2h1v1h-1zM3 2h1v1h-1zM0 3h3v1h-3zM0 4h1v1h-1zM0 5h3v1h-3zM0 6h1v1h-1zM3 6h1v1h-1zM0 7h3v1h-3zM0 8h1v1h-1z" },
-  { lang: "Objective-C", rune: "ior", color: "#438EFF", d: "M2 0h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM1 3h3v1h-3zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z" },
-  { lang: "Perl", rune: "fehu", color: "#28A7CC", d: "M1 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h2v1h-2zM4 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM1 4h2v1h-2zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z" },
-  { lang: "Haskell", rune: "mannaz", color: "#8B80A7", d: "M0 0h1v1h-1zM4 0h1v1h-1zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM0 3h2v1h-2zM3 3h2v1h-2zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Elixir", rune: "ehwaz", color: "#967CA2", d: "M0 0h1v1h-1zM4 0h1v1h-1zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h2v1h-2zM3 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: "Dockerfile", rune: "cealc", color: "#859296", d: "M2 0h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM1 3h3v1h-3zM1 4h3v1h-3zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM1 6h3v1h-3zM1 7h3v1h-3zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1z" },
-  { lang: m.catalog.otherLanguage, rune: "othala", color: "#C89B3C", d: "M2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1z" },
-];
