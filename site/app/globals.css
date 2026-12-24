@@ -264,6 +264,11 @@ pre code {
   object-position: 50% 68%;
 }
 
+/* the post office stands on the right, under the nav */
+.place[data-art] .place-art img {
+  object-position: 100% 100%;
+}
+
 /* the painting's lower edge breaks up into the ground */
 .place::after {
   content: "";

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0
+
+- **A newsletter.** Leave your email on the front page, under the builder, the cards, the wiki and the guides, or at [questlog.cc/newsletter](https://questlog.cc/newsletter), and hear about new versions, new scenes and a tip now and then, 1 to 3 times a month.
+  - Your address counts only after you press the button in the first email, and is deleted after 7 days if you don't.
+  - Leave with one click, any time. Your address is deleted at once.
+  - No opens or clicks are tracked. The [privacy page](https://questlog.cc/privacy#newsletter) says what is kept.
+- **The post office**, a new painting: an owl behind the counter, a raven with the next letter, and a snail who left with the express mail. It moves in the emails too.
+- For whoever runs an instance: letters are written, tested and sent on the admin page, and the `MAIL_*` settings are in [SELF-HOSTING.md](SELF-HOSTING.md).
+
 ## 2.0.0
 
 - **Every scene is new.** All 16 are redrawn from the ground up, by day and by night, with real light: the fire, the moon and the lamps shine on what is around them. Each one is a place where someone lives: a shepherd over the castle, an old man fishing under the aurora, a guild that never sleeps.
@@ -10,7 +19,7 @@
   - The languages card has one bar for all of your code, in GitHub's colors, drawn to scale.
   - The streak card has the days as the biggest number on any card, and more company around the fire the longer it burns.
 - **New banners.** All seven are redrawn like the scenes, by day and by night, with a small story in each: an owl who teaches a class, a raven with a letter, half the forest crossing a fallen tree. Their titles are written in the same letters as the cards.
-- **Plain words.** Stats, Languages and Streak instead of Character Sheet, Spellbook and Campfire. Classes and runes are gone. The messages say what is going on: "Getting your numbers, ready in about 10 s".
+- **Clearer names.** The cards are called Stats, Languages and Streak instead of Character Sheet, Spellbook and Campfire, and the messages say what is going on: "Getting your numbers, ready in about 10 s".
 - **Much faster.** Everybody with the same scene shares its picture and its movement, and only the first frame with your words is made for you, by an encoder written for enlarged pixels. A new card is ready about six times sooner (32 ms instead of 204 ms on the same machine), the server needs less than half the memory, and a card is still about 20 KB. With `movement=on` it is about 80 KB.
 - **The site** shows the new scenes, alive, at the top of every page. All cards has a section for movement.
 - **What changes for a card you already have:** nothing in its address. Every option still works. `title` on `/stats` is now your login unless you set one, `/streak` has a title only if you set one, and there is no class to replace with `subtitle` any more: it is a line of your own under the title.
@@ -21,7 +30,7 @@
   - Every page is a place: it opens in one of the painted scenes with its fire burning, takes its colors from the painting, and has pieces of the scene standing at both sides.
   - Pick a scene on the front page and the whole page moves there, with the cards and the lines to copy. Type your login and the cards are yours.
   - A switch for day and night, kept from page to page. Until you use it, the site follows your system.
-  - No effects tied to scrolling. The front page is less than half as long.
+  - The front page is less than half as long.
   - Every example card is one ready-made file, the big preview's too, so looking around the site makes the server draw nothing.
   - With "reduce motion" on, the cards on the site stand still.
   - The message cards read the same in every scene, so All cards shows them once, under Messages.

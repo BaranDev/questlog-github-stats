@@ -168,33 +168,37 @@ impl RenderCache {
     }
 }
 
-/// At most `per_minute` fresh renders per IP in any sliding minute.
+/// At most so many asks per IP (or any other key) in any sliding window; a minute unless said otherwise.
 pub struct IpBudget {
-    per_minute: usize,
+    most: usize,
+    window: Duration,
     inner: Mutex<(HashMap<String, VecDeque<Instant>>, Instant)>,
 }
 
 impl IpBudget {
     pub fn new(per_minute: usize) -> IpBudget {
-        IpBudget { per_minute, inner: Mutex::new((HashMap::new(), Instant::now())) }
+        IpBudget::per(per_minute, Duration::from_secs(60))
     }
 
-    /// Takes one render from the IP's budget; false when it has none left.
+    pub fn per(most: usize, window: Duration) -> IpBudget {
+        IpBudget { most, window, inner: Mutex::new((HashMap::new(), Instant::now())) }
+    }
+
+    /// Takes one ask from the IP's budget; false when it has none left.
     pub fn take(&self, ip: &str) -> bool {
         let now = Instant::now();
-        let minute = Duration::from_secs(60);
         let mut g = self.inner.lock().unwrap();
         let (logs, next_sweep) = &mut *g;
         if now >= *next_sweep {
-            // forget IPs quiet for a minute, so the map stays the size of the last minute's clients
-            logs.retain(|_, log| log.back().is_some_and(|&t| now.duration_since(t) < minute));
-            *next_sweep = now + minute;
+            // forget IPs quiet for a whole window, so the map stays the size of the last window's clients
+            logs.retain(|_, log| log.back().is_some_and(|&t| now.duration_since(t) < self.window));
+            *next_sweep = now + self.window;
         }
         let log = logs.entry(ip.to_string()).or_default();
-        while log.front().is_some_and(|&t| now.duration_since(t) >= minute) {
+        while log.front().is_some_and(|&t| now.duration_since(t) >= self.window) {
             log.pop_front();
         }
-        if log.len() >= self.per_minute {
+        if log.len() >= self.most {
             return false;
         }
         log.push_back(now);

@@ -4,7 +4,7 @@ services:
     container_name: questlog
     restart: unless-stopped
     expose: ["8080"]
-    networks: [edge]
+    networks: [edge, mail]
     mem_limit: 1g        # the render cache holds up to 256 MB of finished cards
     cpus: "1.0"          # a render storm can't starve the other apps on the box
     pids_limit: 64
@@ -23,4 +23,7 @@ volumes:
 
 networks:
   edge:
+    external: true
+  mail:                 # only questlog and its mail server
+    name: mail-questlog
     external: true

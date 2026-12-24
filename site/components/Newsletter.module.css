@@ -1,0 +1,202 @@
+/* The band is a card like the others, as wide as the page, with the words set on its calm left side. */
+.band {
+  position: relative;
+  width: var(--page);
+  margin: var(--gap) auto 0;
+  scroll-margin-top: 1.5rem;
+}
+
+.art img {
+  display: block;
+  width: 100%;
+  height: 28rem;
+  object-fit: cover;
+  object-position: 100% 100%;
+}
+
+/* dusk under the words, so the small ones read over the pond */
+.band::before {
+  content: "";
+  position: absolute;
+  inset: 0 40% 0 0;
+  background: linear-gradient(90deg, rgb(12 20 16 / 0.62) 45%, transparent);
+}
+
+.art {
+  display: block;
+}
+
+.in {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: center;
+  gap: 0.9rem;
+  width: min(56%, 40rem);
+  padding: 1.5rem 0 1.5rem clamp(1.25rem, 3vw, 2.5rem);
+}
+
+/* on the painting every word has a dark edge, as on a card */
+.in > p,
+.in label,
+.in .fine,
+.in .sent p {
+  color: var(--parch);
+  -webkit-text-stroke: 0.22em var(--ink);
+  paint-order: stroke fill;
+}
+
+.in > p {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.form {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.form label {
+  font-weight: 700;
+}
+
+.ask {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0 1rem;
+}
+
+.ask button {
+  flex: none;
+}
+
+.wrong {
+  font-weight: 700;
+}
+
+.wrong:empty {
+  display: none;
+}
+
+.in .wrong {
+  justify-self: start;
+  padding: 0.35rem 0.7rem;
+  background: var(--well);
+  color: var(--bad);
+}
+
+.fine {
+  font-size: 1.0625rem;
+}
+
+/* an underline does not show through the dark edge */
+.in .fine a {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* off the page, out of the Tab order: only a robot finds it */
+.trap {
+  position: absolute;
+  left: -9999px;
+}
+
+.sent {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.sent:focus {
+  outline: none;
+}
+
+.sent h3 {
+  font-size: 1.5rem;
+}
+
+.in .sent h3 {
+  color: var(--gold);
+  -webkit-text-stroke: 0.2em var(--ink);
+  paint-order: stroke fill;
+}
+
+.sent strong {
+  overflow-wrap: anywhere;
+}
+
+/* the newsletter's own page: the form and what you get, side by side */
+.page {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+.page h2 {
+  margin-bottom: 1rem;
+}
+
+.page > div {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.key {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+  padding-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.key h2:focus {
+  outline: none;
+}
+
+@media (max-width: 860px) {
+  .art img {
+    height: 15rem;
+  }
+
+  .band::before {
+    display: none;
+  }
+
+  .in {
+    position: static;
+    width: auto;
+    padding: 1.5rem 0 0;
+  }
+
+  .in :global(.sign) {
+    color: var(--title);
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+
+  .in > p,
+  .in label,
+  .in .fine,
+  .in .sent p,
+  .in .sent h3 {
+    color: inherit;
+    -webkit-text-stroke: 0;
+  }
+
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .ask {
+    flex-direction: column;
+  }
+}

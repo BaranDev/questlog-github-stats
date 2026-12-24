@@ -1,5 +1,6 @@
 import Place from "./Place";
 import Footer from "./Footer";
+import Newsletter from "./Newsletter";
 import JsonLd, { faqPage } from "./JsonLd";
 import { PreviewLinks } from "./Preview";
 import { Code, Faq, Shot } from "./Doc";
@@ -205,6 +206,7 @@ export default function Guide({ guide }: { guide: GuideText }) {
         </div>
       </main>
       <PreviewLinks place={guide.link} />
+      <Newsletter place="guide" />
       <Footer />
     </>
   );

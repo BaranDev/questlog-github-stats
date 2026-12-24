@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { m, rich } from "@/i18n";
+import NewsletterAdmin from "./NewsletterAdmin";
 import Place from "./Place";
 import s from "./Health.module.css";
 
@@ -410,6 +411,7 @@ function Panels({ d, now, reload }: { d: HealthData; now: number; reload: () => 
     </div>
 
     {d.people && <People p={d.people} stamp={d.now} reload={reload} />}
+    <NewsletterAdmin stamp={d.now} />
     <Traffic minutes={d.traffic} />
     <Log lines={d.recent} />
     </>

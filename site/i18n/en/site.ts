@@ -18,6 +18,7 @@ export const site = {
     scenes: "Scenes",
     allCards: "All cards",
     wiki: "Wiki",
+    newsletter: "Newsletter",
     health: "Health",
     privacy: "Privacy",
     github: "GitHub",

@@ -4,7 +4,7 @@ use crate::canvas::{Image, Rgb};
 use crate::card::{EDGE, Ink};
 use crate::letters::stamp;
 use crate::params::{clip, color, text};
-use crate::scene::{Align, Assets, OW};
+use crate::scene::{Align, Assets, FRAME_MS, OW, Shot};
 use crate::widgets::Drawn;
 use std::collections::HashMap;
 
@@ -94,6 +94,37 @@ pub fn render(assets: &Assets, name: &str, o: &Options) -> Option<Drawn> {
     Some(Drawn { layer, backdrop: assets.banner(name, o.night, o.chunky)?, animate: o.animate, scale: o.scale })
 }
 
+/// The ground of the newsletter's mails (letters/layout.html), which a letter's picture melts into at its foot.
+const MAIL: Rgb = [0x0B, 0x2F, 0x38];
+/// Rows of the picture that melt.
+const MELT: usize = 10;
+
+/// The moving picture at the top of a letter, as a GIF: the one format every mail program shows. `picture` is a
+/// banner or a scene, by night. None for an unknown one.
+pub fn letter(assets: &Assets, picture: &str, title: &str) -> Option<Vec<u8>> {
+    let drawn = if assets.decorations.contains_key(picture) {
+        render(assets, picture, &Options { title: title.into(), night: true, ..Default::default() })?
+    } else {
+        let mut c = crate::card::Card::new(&assets.letters, assets.scene(picture)?);
+        c.title(title, 10, 8, OW as i64 - 20);
+        let shot = Shot { scene: picture.into(), picture: "stats", night: true, movement: false, themed: false, chunky: false };
+        Drawn { layer: c.layer, backdrop: assets.backdrop(&shot)?, animate: true, scale: 2 }
+    };
+    let mut frames = drawn.frames().ok()?;
+    // an 8 by 8 ordered pattern: each row nearer the foot lets more of the ground through
+    let order = |x: usize, y: usize| (0..3).fold(0, |v, bit| v << 2 | (((x ^ y) >> bit & 1) << 1 | (y >> bit & 1)));
+    for f in &mut frames {
+        let top = f.h - MELT;
+        for (i, p) in f.px.iter_mut().enumerate().skip(top * OW) {
+            let (x, y) = (i % OW, i / OW);
+            if order(x, y) < (y - top + 1) * 64 / MELT {
+                *p = [MAIL[0], MAIL[1], MAIL[2], 255];
+            }
+        }
+    }
+    crate::encode::gif(&frames, 2, FRAME_MS).inspect_err(|e| crate::error!("letter", "{picture}: {e}")).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,7 +151,7 @@ mod tests {
     #[test]
     fn every_banner_draws_by_day_and_by_night_and_nothing_moves_behind_its_title() {
         let a = Assets::embedded().unwrap();
-        assert_eq!(a.decorations.len(), 7);
+        assert_eq!(a.decorations.values().filter(|d| !d.letters_only).count(), 7);
         for (name, d) in &a.decorations {
             let of = |title: &str, night| render(&a, name, &Options { title: title.into(), night, ..Default::default() }).unwrap();
             assert!(of("", false).layer.px.iter().all(|p| p[3] == 0), "{name}: no title by default");
@@ -136,6 +167,29 @@ mod tests {
             }
         }
         assert!(render(&a, "nope", &Options::default()).is_none());
+    }
+
+    #[test]
+    fn a_letter_has_a_moving_picture_that_melts_into_the_mail() {
+        let a = Assets::embedded().unwrap();
+        for picture in a.decorations.keys().map(String::as_str).chain(a.scene_names()) {
+            let bytes = letter(&a, picture, "Version 2.1").unwrap_or_else(|| panic!("{picture}"));
+            assert!(bytes.len() < 700_000, "{picture}: {} bytes", bytes.len());
+            let mut o = gif::DecodeOptions::new();
+            o.set_color_output(gif::ColorOutput::RGBA);
+            let mut d = o.read_info(&bytes[..]).unwrap();
+            assert_eq!(d.width(), 640);
+            let (mut n, mut foot) = (0, vec![]);
+            while let Some(f) = d.read_next_frame().unwrap() {
+                if n == 0 {
+                    foot = f.buffer[f.buffer.len() - 640 * 4..].to_vec();
+                }
+                n += 1;
+            }
+            assert_eq!(n, 8, "{picture}");
+            assert!(foot.chunks(4).all(|p| p[..3] == MAIL), "{picture}: its last row is the mail's ground");
+        }
+        assert!(letter(&a, "nowhere", "x").is_none());
     }
 
     #[test]

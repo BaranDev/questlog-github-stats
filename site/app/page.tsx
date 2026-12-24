@@ -1,4 +1,5 @@
 import Footer from "@/components/Footer";
+import Newsletter from "@/components/Newsletter";
 import Home from "@/components/home/Home";
 import JsonLd from "@/components/JsonLd";
 import { HOST, REPO } from "@/components/data";
@@ -37,6 +38,7 @@ export default function HomePage() {
         {m.site.skip}
       </a>
       <Home />
+      <Newsletter place="home" />
       <Footer />
     </>
   );

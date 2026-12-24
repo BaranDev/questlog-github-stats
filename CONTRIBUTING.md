@@ -22,9 +22,10 @@ GITHUB_TOKEN=... DATA_DIR=./tmp-data PORT=8080 HOST=127.0.0.1 cargo run --releas
 
 Then open http://127.0.0.1:8080. Every `/demo/...` card works without a token.
 
-- `src/` is the card server (Rust, axum): `server/` answers requests (`admin.rs` checks the admin login), `widgets/` places the words of the three cards, `card.rs` and `letters.rs` draw them (the alphabet is `alphabet.txt`, the icons `icons.txt`), `scene.rs` holds the pictures behind them, `encode.rs` and `vp8l.rs` write the WebP files, `decorations.rs` draws the banners, `text.rs` and `raster.rs` draw letters our alphabet does not have, `github.rs` and `queue.rs` fetch stats, `log.rs` writes the log lines.
+- `src/` is the card server (Rust, axum): `server/` answers requests (`admin.rs` checks the admin login), `widgets/` places the words of the three cards, `card.rs` and `letters.rs` draw them (the alphabet is `alphabet.txt`, the icons `icons.txt`), `scene.rs` holds the pictures behind them, `encode.rs` and `vp8l.rs` write the WebP files, `decorations.rs` draws the banners, `text.rs` and `raster.rs` draw letters our alphabet does not have, `github.rs` and `queue.rs` fetch stats, `log.rs` writes the log lines. `newsletter.rs` keeps the newsletter's list and sends it, `letter.rs` turns a letter into an email.
 - `site/` is the website (Next.js static export): the home page, the wiki, the profile builder and the status pages.
 - `art/` has one folder per scene. A picture is all of its frames one under the other, 320x128 each, without words: 8 frames, or 48 in the `-move` files. `scene.json` says where the words may stand. Nothing may change from frame to frame under them, because every card with the same picture shares its frames. `art/decorations/` has the banners the same way, `day.webp` and `night.webp`, with the height of a frame and the place of the title in `decoration.json`.
+- `letters/` has the words of the newsletter's emails, and the layout they share. `art/decorations/post/` is the painting at their top.
 - `tests/goldens/` holds the expected pixels of every card's first frame.
 
 ## Changing how cards look
@@ -50,7 +51,7 @@ Release branches stay after the release. A fix after a release is a new version 
 ## Style
 
 - Rust: `cargo fmt`, and comments that say why, not what.
-- Site copy: plain, short sentences that someone new to GitHub profiles understands. No em dashes.
+- Site copy: plain, short sentences that someone new to GitHub profiles understands.
 - Keep pull requests focused on one change.
 
 ## Art

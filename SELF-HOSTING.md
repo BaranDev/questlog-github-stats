@@ -18,6 +18,7 @@ They live in `.env`; [.env.example](.env.example) lists them.
 | `PORT`, `HOST` | where the server listens, `8080` on all addresses by default |
 | `DATA_DIR` | where it keeps its cache, `/data` by default |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS` | who may open the admin pages, see below |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_HOURLY_CAP`, `SITE_URL` | the newsletter, see below |
 
 ## Watching it
 
@@ -26,6 +27,14 @@ The server writes one plain line per request and per background event to stderr 
 `/status` and `/health` show the public state: up, whether GitHub fetching runs, whether new users get in, with times in UTC. When GitHub's hourly limit is reached, cards say how many minutes the wait is.
 
 `/admin/status` and `/admin/health` show every count and capacity, the last hour's traffic and the latest log lines. Put them behind a Cloudflare Access app and set `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAILS`: the server then checks the login token Access signs on every request, so the pages stay closed even if someone reaches the server another way. Without those settings they open only for a local run.
+
+## Newsletter
+
+With the `MAIL_*` settings the form on the pages is open. An address counts once its owner presses the button in the first email; until then it is kept for 7 days. Every email has an unsubscribe link and the headers mail programs use for their own (RFC 8058), and unsubscribing deletes the address. The list lives in `newsletter.json` in `DATA_DIR`.
+
+Write and send on `/admin/status`: pick a letter to start from, change the words, send yourself a test, then send it to everyone. A letter uses half of `MAIL_HOURLY_CAP`, so 100 readers take an hour at the default 200, and goes on after a restart where it was. It stops by itself when the mail server refuses several addresses in a row. The words of the emails that send themselves are in `letters/`.
+
+The mail server can be a provider's, or your own in the same Docker network: give `MAIL_HOST` its container name and `MAIL_PORT` its port, and leave the username and password out. Either way the domain in `MAIL_FROM` needs SPF, DKIM and DMARC records that name the server that sends, or the emails land in spam.
 
 ## People
 
