@@ -73,7 +73,7 @@ pub(super) async fn serve_card<F: Fetcher>(
     }
 }
 
-/// The built-in adventurer, with an optional `streak=N` (0-9999) to show the fire tiers. Never touches the store
+/// The sample account, with an optional `streak=N` (0-9999) to show the fire tiers. Never touches the store
 /// or the queue.
 pub(super) async fn demo_card<F: Fetcher>(
     State(app): State<Arc<App<F>>>,
@@ -143,9 +143,9 @@ pub(super) async fn demo_message<F: Fetcher>(
 pub(super) fn placeholder_text(eta_secs: u64, paused: bool) -> String {
     if paused {
         let mins = eta_secs.div_ceil(60).max(1);
-        format!("GitHub asks us to wait. You're in the priority queue, ready in ~{mins} min")
+        format!("GitHub asked us to slow down. Your card will be ready in about {mins} min")
     } else {
-        format!("The scribe is inking your sheet... ready in ~{eta_secs} s")
+        format!("Getting your numbers, ready in about {eta_secs} s")
     }
 }
 
@@ -165,7 +165,7 @@ pub(super) fn failed() -> Response {
     let bytes = FALLBACK.get_or_init(|| {
         let mut img = Image::new(320, 128);
         img.px.fill([0x1C, 0x12, 0x0A, 0xFF]);
-        encode(&[img], None, 5).unwrap_or_default()
+        crate::encode::card(&img, None, 5).unwrap_or_default()
     });
     served(image(bytes.clone(), NO_CACHE, "error"), "drawing failed, plain fallback panel".into())
 }
@@ -280,8 +280,7 @@ pub(super) async fn render_card<F: Fetcher>(
     let assets = app.assets.clone();
     let w = req.widget;
     render_image(app, key, w, ip, cache, "card", move || {
-        let d = widgets::render(&assets, req.widget, &req.look, &stats)?;
-        encode(&d.frames, d.title.as_ref(), req.look.scale).ok()
+        widgets::render(&assets, req.widget, &req.look, &stats)?.webp().ok()
     })
     .await
 }
@@ -309,8 +308,7 @@ pub(super) async fn message_cached<F: Fetcher>(
     let key = cache::key(&["message", w.key(), &look_key(&look), &msg]);
     let assets = app.assets.clone();
     render_image(app, key, w, ip, cache, kind, move || {
-        let d = widgets::message(&assets, w, &look, &msg)?;
-        encode(&d.frames, d.title.as_ref(), look.scale).ok()
+        widgets::message(&assets, w, &look, &msg)?.webp().ok()
     })
     .await
 }
@@ -342,8 +340,7 @@ pub(super) async fn decoration<F: Fetcher>(
     let key = cache::key(&["decoration", &name, &format!("{opts:?}")]);
     let assets = app.assets.clone();
     render_image(&app, key, Widget::Stats, ip, DEMO, "card", move || {
-        let (drawn, ms) = crate::decorations::render(&assets, &name, &opts)?;
-        crate::encode::encode_at(&drawn.frames, drawn.title.as_ref(), opts.scale, ms).ok()
+        crate::decorations::render(&assets, &name, &opts)?.webp().ok()
     })
     .await
 }

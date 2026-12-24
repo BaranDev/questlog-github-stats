@@ -1,5 +1,6 @@
 //! The site's pages and files, and the scene paintings the pages show.
 use super::*;
+use crate::scene::Shot;
 
 mod embedded_static {
     include!(concat!(env!("OUT_DIR"), "/static_files.rs"));
@@ -33,19 +34,14 @@ pub(super) fn static_file(path: &str, cache: &'static str) -> Response {
     }
 }
 
-/// The scene paintings, for the pages: `<scene>/<widget>[-night].webp` of a real scene, nothing else from art/.
+/// A scene without words, for the pages: `<scene>/<picture>[-night].webp`, standing still, one of the scene's PICTURES.
 pub(super) async fn art<F: Fetcher>(State(app): State<Arc<App<F>>>, Path((scene, file)): Path<(String, String)>) -> Response {
-    let ok = file.strip_suffix(".webp").is_some_and(|f| {
-        let f = f.strip_suffix("-night").unwrap_or(f);
-        Widget::from_path(f).is_some()
-    });
-    if !ok || !app.assets.scene_names().contains(&scene.as_str()) {
-        return (StatusCode::NOT_FOUND, "not found").into_response();
-    }
-    match crate::scene::embedded::FILES.iter().find(|(n, _)| *n == format!("{scene}/{file}")) {
-        Some((_, bytes)) => {
-            ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, ASSET)], *bytes).into_response()
-        }
+    let name = file.strip_suffix(".webp").unwrap_or("");
+    let day = name.strip_suffix("-night").unwrap_or(name);
+    let picture = crate::scene::PICTURES.into_iter().find(|&p| p == day);
+    let shot = picture.map(|picture| Shot { scene, picture, night: name != day, movement: false, themed: false, chunky: false });
+    match shot.and_then(|s| app.assets.backdrop(&s)).and_then(|b| crate::encode::still(&b.first).ok()) {
+        Some(bytes) => ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, ASSET)], bytes).into_response(),
         None => (StatusCode::NOT_FOUND, "not found").into_response(),
     }
 }

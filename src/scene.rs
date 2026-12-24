@@ -1,75 +1,30 @@
-//! Embedded art and fonts: per scene a palette, named inks, a night table, default words, each widget's painting
-//! with the anchors its renderer fills, and art-scale sprites.
+//! Embedded art and fonts. A scene is a folder of finished pictures, one for each card, by day and by night, standing
+//! or moving: their frames one under the other, words left out. Everything a card adds is drawn over them. The README
+//! banners in decorations/ are the same kind of picture.
 use crate::BoxError;
 use crate::canvas::{Image, Rgb};
+use crate::encode::{self, Tail};
+use crate::letters::Letters;
 use crate::text::Font;
 use serde::Deserialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, RwLock};
 
 pub mod embedded {
     include!(concat!(env!("OUT_DIR"), "/art_files.rs"));
 }
-static TITLE_FONT: &[u8] = include_bytes!("../fonts/NodestoCapsCondensed-Bold.otf");
 static TEXT_FONT: &[u8] = include_bytes!("../fonts/Tiny5-Regular.ttf");
 
 pub const OW: usize = 320;
 pub const OH: usize = 128;
-pub const TITLE_SIZE: u32 = 30;
-pub const TITLE_SMALL_SIZE: u32 = 20;
-pub const PAINT_W: usize = 160;
-pub const PAINT_H: usize = 64;
-/// Sprites every scene gets; a scene's own sprite of the same name wins. `_shared` has no scene.json, so it is no scene.
-const SHARED_SPRITES: &str = "_shared/sprites/";
-const REQUIRED_INKS: [&str; 5] = ["title", "title_edge", "text", "xp", "spark"];
-
-#[derive(Clone, Copy, Debug, Deserialize)]
-pub struct Rect {
-    pub x: i64,
-    pub y: i64,
-    pub w: i64,
-    pub h: i64,
-}
-
-fn one() -> usize {
-    1
-}
-fn title_line() -> i64 {
-    24
-}
-fn title_size() -> u32 {
-    TITLE_SIZE
-}
-
-#[derive(Clone, Copy, Debug, Deserialize)]
-pub struct TextBox {
-    pub x: i64,
-    pub y: i64,
-    pub w: i64,
-    #[serde(default = "one")]
-    pub lines: usize,
-    #[serde(default = "title_line")]
-    pub line_h: i64,
-    /// Title font size: 30, or 20 for the smaller title. Ignored on subtitles.
-    #[serde(default = "title_size")]
-    pub size: u32,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum Style {
-    Ink,      // plain ink, for text on paper
-    Outlined, // title colors with a dark edge, for text on busy art
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub struct Anchors {
-    pub title: TextBox,
-    pub subtitle: TextBox,
-    pub message: Rect,
-    pub style: Style,
-    #[serde(default)]
-    pub boxes: HashMap<String, Rect>,
-}
+/// How long a frame shows. The flames repeat after 8 frames, creatures on the move after 48.
+pub const FRAME_MS: u16 = 110;
+/// The pictures of a scene: a card, or a fire of the streak card.
+pub const PICTURES: [&str; 6] = ["stats", "languages", "streak-none", "streak-small", "streak-steady", "streak-bonfire"];
+/// The four colors every flame is painted in, for fire=themed to replace.
+const FLAME: [Rgb; 4] = [[176, 58, 28], [226, 114, 34], [246, 192, 64], [255, 240, 180]];
+/// Backdrops kept ready. One takes about 0.2 MB, and its tails 0.02 to 0.1 MB.
+const KEPT: usize = 400;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -89,132 +44,119 @@ pub struct DecorationTitle {
 
 #[derive(Deserialize)]
 struct DecorationFile {
+    height: usize,
     title: DecorationTitle,
-    frame_ms: u16,
-    ink: HashMap<String, String>,
 }
 
-/// A README banner: its animation frames (320 wide, as tall as painted), title placement and title inks.
+/// A README banner: 320 wide, its own height, and the place of its title.
 pub struct Decoration {
-    pub frames: Vec<Image>,
-    /// `<i>-night.webp`, the same frames at night; empty when the decoration has no night painting yet.
-    pub night: Vec<Image>,
-    pub frame_ms: u16,
+    pub height: usize,
     pub title: DecorationTitle,
-    pub title_ink: Rgb,
-    pub title_edge: Rgb,
+    day: &'static [u8],
+    night: &'static [u8],
 }
 
-pub struct Painting {
-    pub image: Image,
-    /// `<widget>-night.webp`, when the scene paints its own night version; otherwise the night table tints `image`.
-    pub night: Option<Image>,
-    pub anchors: Anchors,
+/// Where the streak's words stand: beside or under the fire, wherever the scene is calm.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct Block {
+    pub x: i64,
+    pub y: i64,
+    pub w: i64,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 struct SceneFile {
-    palette: Vec<String>,
-    ink: HashMap<String, String>,
-    night: HashMap<String, String>,
-    titles: HashMap<String, String>,
-    labels: HashMap<String, String>,
+    streak: Block,
+    /// How far right the rows of the stats and the languages card may run before they reach the fire.
+    stats: i64,
+    languages: i64,
+    /// The scene's own fire, dark to bright.
+    fire: [String; 4],
 }
 
 pub struct Scene {
     pub name: String,
-    pub palette: Vec<Rgb>,
-    pub inks: HashMap<String, Rgb>,
-    night: HashMap<Rgb, Rgb>,
-    pub titles: HashMap<String, String>,
-    pub labels: HashMap<String, String>,
-    pub paintings: HashMap<String, Painting>,
-    pub sprites: HashMap<String, Image>,
-    /// <scene>/sprites-night/<name>.webp: drawn instead of the sprite of the same name at night (a fire's glow is
-    /// copied from the painting it lights, and the night painting differs).
-    pub night_sprites: HashMap<String, Image>,
-    /// fire=themed: <scene>/sprites-themed/ and sprites-themed-night/, the scene's own fire colors. A scene without
-    /// them draws the classic fire.
-    pub themed_sprites: HashMap<String, Image>,
-    pub themed_night_sprites: HashMap<String, Image>,
+    pub streak: Block,
+    pub stats_right: i64,
+    pub languages_right: i64,
+    fire: [Rgb; 4],
+    files: HashMap<String, &'static [u8]>,
 }
 
-impl Scene {
-    /// The night version when there is one, the themed one when asked for and present, else the classic one.
-    pub fn sprite(&self, name: &str, night: bool, themed: bool) -> Option<&Image> {
-        type Sprites = HashMap<String, Image>;
-        fn pick<'a>(day: &'a Sprites, nights: &'a Sprites, name: &str, night: bool) -> Option<&'a Image> {
-            night.then(|| nights.get(name)).flatten().or_else(|| day.get(name))
-        }
-        let own = if themed { pick(&self.themed_sprites, &self.themed_night_sprites, name, night) } else { None };
-        own.or_else(|| pick(&self.sprites, &self.night_sprites, name, night))
-    }
-
-    pub fn tone(&self, c: Rgb, night: bool) -> Rgb {
-        if night { self.night.get(&c).copied().unwrap_or(c) } else { c }
-    }
-
-    pub fn ink(&self, name: &str, night: bool) -> Rgb {
-        self.tone(self.inks[name], night) // REQUIRED_INKS are checked at load
-    }
-
-    pub fn tint(&self, img: &Image, night: bool) -> Image {
-        if night { img.map_colors(|c| self.tone(c, true)) } else { img.clone() }
-    }
-
-    pub fn label<'a>(&'a self, key: &'a str) -> &'a str {
-        self.labels.get(key).map_or(key, String::as_str)
-    }
-
-    /// Every color a card in this scene may contain, day or night.
-    pub fn allowed(&self) -> HashSet<Rgb> {
-        let mut s: HashSet<Rgb> = self.palette.iter().copied().collect();
-        s.extend(self.inks.values().copied());
-        s.extend(self.night.values().copied());
-        s.extend(crate::widgets::languages::rune_colors());
-        s
-    }
+/// Which picture of a scene, and how it is shown.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Shot {
+    pub scene: String,
+    /// One of PICTURES.
+    pub picture: &'static str,
+    pub night: bool,
+    /// Creatures walk, hop and fly in a loop of 48 frames; without it they stand, and the loop is 8.
+    pub movement: bool,
+    pub themed: bool,
+    pub chunky: bool,
 }
 
-/// Widget -> the anchor boxes its renderer needs.
-const WIDGET_BOXES: [(&str, &[&str]); 3] =
-    [("stats", &["left", "right"]), ("languages", &["list"]), ("streak", &["fire", "text"])];
-const REQUIRED_SPRITES: [&str; 5] = ["flame-small-0", "flame-steady-0", "flame-bonfire-0", "ashes-0", "rune-othala"];
+/// A picture without words, ready to be used by any number of cards: only the words differ from person to person, so
+/// the frames after the first are compressed once and shared.
+pub struct Backdrop {
+    pub first: Image,
+    /// Pixels that ever change. Words may only stand on the others, or every frame has to be drawn with them.
+    pub moves: Vec<bool>,
+    source: &'static [u8],
+    recolor: Option<[Rgb; 4]>,
+    chunky: bool,
+    tails: Mutex<HashMap<u8, Arc<Tail>>>,
+}
 
-/// A scene that lacks a piece a renderer needs fails at load, naming the scene and the piece.
-fn validate(scene: &Scene) -> Result<(), BoxError> {
-    let name = &scene.name;
-    for (w, boxes) in WIDGET_BOXES {
-        let painting = scene.paintings.get(w).ok_or(format!("{name}: painting {w:?} missing ({w}.webp and {w}.json)"))?;
-        for b in boxes {
-            if !painting.anchors.boxes.contains_key(*b) {
-                return Err(format!("{name}: {w} box {b:?} missing").into());
+impl Backdrop {
+    fn load(source: &'static [u8], h: usize, recolor: Option<[Rgb; 4]>, chunky: bool) -> Result<Backdrop, BoxError> {
+        let mut b = Backdrop { first: Image::new(OW, h), moves: vec![false; OW * h], source, recolor, chunky, tails: Mutex::default() };
+        let mut frames = b.frames()?;
+        for f in &frames[1..] {
+            for (m, (a, c)) in b.moves.iter_mut().zip(frames[0].px.iter().zip(&f.px)) {
+                *m |= a != c;
             }
         }
-        if !scene.titles.contains_key(w) {
-            return Err(format!("{name}: title for {w:?} missing").into());
+        b.first = frames.swap_remove(0);
+        Ok(b)
+    }
+
+    /// Every frame, unpacked.
+    pub fn frames(&self) -> Result<Vec<Image>, BoxError> {
+        let all = Image::decode(self.source)?;
+        let h = self.first.h;
+        if all.w != OW || all.h % h != 0 || all.h == 0 {
+            return Err(format!("a picture must be frames of {OW}x{h} one under the other, got {}x{}", all.w, all.h).into());
         }
+        Ok(all
+            .px
+            .chunks(OW * h)
+            .map(|px| {
+                let f = Image { w: OW, h, px: px.to_vec() };
+                let f = match self.recolor {
+                    Some(to) => f.map_colors(|c| FLAME.iter().position(|&q| q == c).map_or(c, |i| to[i])),
+                    None => f,
+                };
+                if self.chunky { f.chunky() } else { f }
+            })
+            .collect())
     }
-    if let Some(p) = scene.paintings.get("languages-3") {
-        if !p.anchors.boxes.contains_key("list") {
-            return Err(format!("{name}: languages-3 box \"list\" missing").into());
+
+    /// The frames after the first at `scale`, compressed on first use.
+    pub fn tail(&self, scale: u8) -> Result<Arc<Tail>, BoxError> {
+        if let Some(t) = self.tails.lock().expect("tails").get(&scale) {
+            return Ok(t.clone());
         }
+        let t = Arc::new(encode::tail(&self.frames()?, scale, FRAME_MS)?);
+        Ok(self.tails.lock().expect("tails").entry(scale).or_insert(t).clone())
     }
-    if let Some(sprite) = REQUIRED_SPRITES.iter().find(|s| !scene.sprites.contains_key(**s)) {
-        return Err(format!("{name}: sprite {sprite:?} missing").into());
-    }
-    Ok(())
 }
 
 pub struct Assets {
     pub scenes: HashMap<String, Scene>,
     pub decorations: HashMap<String, Decoration>,
-    pub title_font: Font,
-    pub title_small: Font,
-    /// The title fonts at twice the size, for titles drawn on the card's finer title layer.
-    pub title_fine: Font,
-    pub title_small_fine: Font,
-    pub text_font: Font,
+    pub letters: Letters,
+    backdrops: RwLock<HashMap<Shot, Arc<Backdrop>>>,
 }
 
 fn hex(s: &str) -> Result<Rgb, BoxError> {
@@ -226,44 +168,17 @@ fn hex(s: &str) -> Result<Rgb, BoxError> {
     Ok([ch(0)?, ch(2)?, ch(4)?])
 }
 
-/// A painting PNG at art scale (160×64, shown ×2) or at overlay scale (320×128, as-is), returned at overlay scale.
-fn painting_image(path: &str, png: &[u8]) -> Result<Image, BoxError> {
-    let img = Image::decode(png)?;
-    match (img.w, img.h) {
-        (PAINT_W, PAINT_H) => Ok(img.scaled(2)),
-        (OW, OH) => Ok(img),
-        (w, h) => Err(format!("{path}: painting must be {PAINT_W}×{PAINT_H} or {OW}×{OH}, got {w}×{h}").into()),
-    }
-}
-
-/// decorations/<name>/decoration.json with its frames decorations/<name>/0.webp, 1.webp and so on, and the night
-/// frames 0-night.webp, 1-night.webp, one for each day frame.
+/// decorations/<name>/decoration.json with day.webp and night.webp beside it.
 fn decorations(files: &[(&str, &'static [u8])]) -> Result<HashMap<String, Decoration>, BoxError> {
     let mut out = HashMap::new();
     for (path, bytes) in files {
         let Some(name) = path.strip_prefix("decorations/").and_then(|p| p.strip_suffix("/decoration.json")) else { continue };
-        let df: DecorationFile = serde_json::from_slice(bytes)?;
-        let ink = |k: &str| df.ink.get(k).ok_or(format!("{path}: ink {k:?} missing")).map(|v| hex(v));
-        let load = |suffix: &str| -> Result<Vec<Image>, BoxError> {
-            let mut frames = Vec::new();
-            while let Some((_, b)) = files.iter().find(|(p, _)| *p == format!("decorations/{name}/{}{suffix}.webp", frames.len())) {
-                let img = Image::decode(b)?;
-                if img.w != OW || frames.first().is_some_and(|f: &Image| f.h != img.h) {
-                    return Err(format!("{path}: frames must be {OW} wide and all the same height").into());
-                }
-                frames.push(img);
-            }
-            Ok(frames)
+        let df: DecorationFile = serde_json::from_slice(bytes).map_err(|e| format!("{path}: {e}"))?;
+        let picture = |time: &str| {
+            let file = format!("decorations/{name}/{time}.webp");
+            files.iter().find(|(p, _)| *p == file).map(|(_, b)| *b).ok_or(format!("{file} missing"))
         };
-        let (frames, night) = (load("")?, load("-night")?);
-        if frames.is_empty() {
-            return Err(format!("{path}: no frames (0.webp)").into());
-        }
-        if !night.is_empty() && (night.len() != frames.len() || night[0].h != frames[0].h) {
-            return Err(format!("{path}: night frames must match the day frames in number and size").into());
-        }
-        let (title_ink, title_edge) = (ink("title")??, ink("title_edge")??);
-        out.insert(name.to_string(), Decoration { frames, night, frame_ms: df.frame_ms, title: df.title, title_ink, title_edge });
+        out.insert(name.to_string(), Decoration { height: df.height, title: df.title, day: picture("day")?, night: picture("night")? });
     }
     Ok(out)
 }
@@ -273,74 +188,70 @@ impl Assets {
         Assets::from_files(embedded::FILES)
     }
 
-    /// `files` are (path under art/, bytes). Layout: <scene>/scene.json, <scene>/<widget>.webp + .json (+ <widget>-night.webp),
-    /// <scene>/sprites/<name>.webp (+ sprites-night/, sprites-themed/, sprites-themed-night/), plus
-    /// _shared/sprites/<name>.webp for all scenes.
+    /// `files` are (path under art/, bytes): <scene>/scene.json and <scene>/<picture>[-night][-move].webp. A scene that
+    /// lacks a picture fails here, naming it, not when somebody asks for the card.
     pub fn from_files(files: &[(&str, &'static [u8])]) -> Result<Assets, BoxError> {
-        let file = |p: &str| files.iter().find(|(n, _)| *n == p).map(|(_, b)| *b);
         let mut scenes = HashMap::new();
         for (path, bytes) in files {
             let Some(name) = path.strip_suffix("/scene.json") else { continue };
-            let sf: SceneFile = serde_json::from_slice(bytes)?;
-            let mut scene = Scene {
-                name: name.to_string(),
-                palette: sf.palette.iter().map(|c| hex(c)).collect::<Result<_, _>>()?,
-                inks: sf.ink.iter().map(|(k, v)| Ok((k.clone(), hex(v)?))).collect::<Result<_, BoxError>>()?,
-                night: sf.night.iter().map(|(k, v)| Ok((hex(k)?, hex(v)?))).collect::<Result<_, BoxError>>()?,
-                titles: sf.titles,
-                labels: sf.labels,
-                paintings: HashMap::new(),
-                sprites: HashMap::new(),
-                night_sprites: HashMap::new(),
-                themed_sprites: HashMap::new(),
-                themed_night_sprites: HashMap::new(),
-            };
-            if let Some(missing) = REQUIRED_INKS.iter().find(|k| !scene.inks.contains_key(**k)) {
-                return Err(format!("{name}: ink {missing:?} missing").into());
-            }
-            for (p, b) in files.iter().filter(|(p, _)| p.starts_with(SHARED_SPRITES)) {
-                if let Some(sprite) = p[SHARED_SPRITES.len()..].strip_suffix(".webp") {
-                    scene.sprites.insert(sprite.to_string(), Image::decode(b)?);
-                }
-            }
+            let sf: SceneFile = serde_json::from_slice(bytes).map_err(|e| format!("{path}: {e}"))?;
             let prefix = format!("{name}/");
-            for (p, b) in files.iter().filter(|(p, _)| p.starts_with(&prefix)) {
-                let rest = &p[prefix.len()..];
-                if let Some(sprite) = rest.strip_prefix("sprites/").and_then(|s| s.strip_suffix(".webp")) {
-                    scene.sprites.insert(sprite.to_string(), Image::decode(b)?);
-                } else if let Some(sprite) = rest.strip_prefix("sprites-night/").and_then(|s| s.strip_suffix(".webp")) {
-                    scene.night_sprites.insert(sprite.to_string(), Image::decode(b)?);
-                } else if let Some(sprite) = rest.strip_prefix("sprites-themed/").and_then(|s| s.strip_suffix(".webp")) {
-                    scene.themed_sprites.insert(sprite.to_string(), Image::decode(b)?);
-                } else if let Some(sprite) =
-                    rest.strip_prefix("sprites-themed-night/").and_then(|s| s.strip_suffix(".webp"))
-                {
-                    scene.themed_night_sprites.insert(sprite.to_string(), Image::decode(b)?);
-                } else if let Some(widget) = rest.strip_suffix(".json").filter(|w| *w != "scene" && !w.contains('/')) {
-                    let png_path = format!("{prefix}{widget}.webp");
-                    let png = file(&png_path).ok_or(format!("{p}: painting missing"))?;
-                    let anchors: Anchors = serde_json::from_slice(b)?;
-                    let image = painting_image(&png_path, png)?;
-                    let night_path = format!("{prefix}{widget}-night.webp");
-                    let night = file(&night_path).map(|b| painting_image(&night_path, b)).transpose()?;
-                    if ![TITLE_SIZE, TITLE_SMALL_SIZE].contains(&anchors.title.size) {
-                        return Err(format!("{p}: title size must be {TITLE_SIZE} or {TITLE_SMALL_SIZE}").into());
+            let mut fire = FLAME;
+            for (to, c) in fire.iter_mut().zip(&sf.fire) {
+                *to = hex(c)?;
+            }
+            let scene = Scene {
+                name: name.to_string(),
+                streak: sf.streak,
+                stats_right: sf.stats,
+                languages_right: sf.languages,
+                fire,
+                files: files
+                    .iter()
+                    .filter_map(|(p, b)| Some((p.strip_prefix(&prefix)?.strip_suffix(".webp")?.to_string(), *b)))
+                    .collect(),
+            };
+            for p in PICTURES {
+                for end in ["", "-night", "-move", "-night-move"] {
+                    if !scene.files.contains_key(&format!("{p}{end}")) {
+                        return Err(format!("{name}: {p}{end}.webp missing").into());
                     }
-                    scene.paintings.insert(widget.to_string(), Painting { image, night, anchors });
                 }
             }
-            validate(&scene)?;
             scenes.insert(name.to_string(), scene);
         }
         Ok(Assets {
             scenes,
             decorations: decorations(files)?,
-            title_font: Font::from_bytes(TITLE_FONT, TITLE_SIZE)?,
-            title_small: Font::from_bytes(TITLE_FONT, TITLE_SMALL_SIZE)?,
-            title_fine: Font::from_bytes(TITLE_FONT, 2 * TITLE_SIZE)?,
-            title_small_fine: Font::from_bytes(TITLE_FONT, 2 * TITLE_SMALL_SIZE)?,
-            text_font: Font::from_bytes(TEXT_FONT, 8)?,
+            letters: Letters::new(Font::from_bytes(TEXT_FONT, 8)?),
+            backdrops: RwLock::default(),
         })
+    }
+
+    pub fn backdrop(&self, shot: &Shot) -> Option<Arc<Backdrop>> {
+        let scene = self.scene(&shot.scene)?;
+        let name = format!("{}{}{}", shot.picture, if shot.night { "-night" } else { "" }, if shot.movement { "-move" } else { "" });
+        self.kept(shot, &name, || Backdrop::load(scene.files.get(&name).ok_or("missing")?, OH, shot.themed.then_some(scene.fire), shot.chunky))
+    }
+
+    /// The picture of a README banner.
+    pub fn banner(&self, name: &str, night: bool, chunky: bool) -> Option<Arc<Backdrop>> {
+        let d = self.decorations.get(name)?;
+        let shot = Shot { scene: format!("decorations/{name}"), picture: "banner", night, movement: false, themed: false, chunky };
+        self.kept(&shot, if night { "night" } else { "day" }, || Backdrop::load(if night { d.night } else { d.day }, d.height, None, chunky))
+    }
+
+    /// `shot` as it was unpacked before, else as `load` unpacks it now.
+    fn kept(&self, shot: &Shot, name: &str, load: impl FnOnce() -> Result<Backdrop, BoxError>) -> Option<Arc<Backdrop>> {
+        if let Some(b) = self.backdrops.read().expect("backdrops").get(shot) {
+            return Some(b.clone());
+        }
+        let b = Arc::new(load().inspect_err(|e| crate::error!("art", "{}/{name}: {e}", shot.scene)).ok()?);
+        let mut kept = self.backdrops.write().expect("backdrops");
+        if kept.len() >= KEPT {
+            kept.clear(); // every picture of every scene fits; only a mix of the rarer options gets here
+        }
+        Some(kept.entry(shot.clone()).or_insert(b).clone())
     }
 
     pub fn scene(&self, name: &str) -> Option<&Scene> {
@@ -354,231 +265,87 @@ impl Assets {
     }
 }
 
-/// Small complete scenes built in memory, for tests of the loader and the card code.
 #[cfg(test)]
-pub(crate) mod fixture {
+mod tests {
     use super::*;
 
-    pub const ANCHORS: &str = r#"{"title":{"x":8,"y":40,"w":90,"lines":2,"line_h":18},"subtitle":{"x":0,"y":0,"w":10},"message":{"x":0,"y":0,"w":10,"h":10},"style":"ink","boxes":{"left":{"x":0,"y":0,"w":1,"h":1},"right":{"x":0,"y":0,"w":1,"h":1},"list":{"x":0,"y":0,"w":1,"h":1},"fire":{"x":0,"y":0,"w":1,"h":1},"text":{"x":0,"y":0,"w":1,"h":1}}}"#;
-    pub const COLOR: Rgb = [0x11, 0x22, 0x33];
-    pub const NIGHT_COLOR: Rgb = [0x44, 0x55, 0x66];
-
-    pub fn leak(b: Vec<u8>) -> &'static [u8] {
-        Box::leak(b.into_boxed_slice())
+    fn shot(scene: &str, picture: &'static str) -> Shot {
+        Shot { scene: scene.into(), picture, night: false, movement: false, themed: false, chunky: false }
     }
 
-    pub fn solid(w: usize, h: usize, c: Rgb) -> &'static [u8] {
-        let mut img = Image::new(w, h);
-        img.fill_rect(0, 0, w as i64 - 1, h as i64 - 1, c);
-        leak(img.to_png())
+    fn leak(img: &Image) -> &'static [u8] {
+        Box::leak(img.to_png().into_boxed_slice())
     }
 
-    pub type Files = Vec<(String, &'static [u8])>;
-
-    /// Every file a valid scene needs: 160×64 paintings, anchors, titles, the required sprites.
-    pub fn scene(name: &str) -> Files {
-        let inks = REQUIRED_INKS.map(|k| format!(r##""{k}":"#112233""##)).join(",");
-        let json = format!(
-            r##"{{"palette":["#112233"],"ink":{{{inks}}},"night":{{"#112233":"#445566"}},"titles":{{"stats":"S","languages":"L","streak":"C"}},"labels":{{}}}}"##
-        );
-        let mut files: Files = vec![(format!("{name}/scene.json"), leak(json.into_bytes()))];
-        for w in ["stats", "languages", "streak"] {
-            files.push((format!("{name}/{w}.json"), ANCHORS.as_bytes()));
-            files.push((format!("{name}/{w}.webp"), solid(PAINT_W, PAINT_H, COLOR)));
+    /// A scene whose every picture is `frames` flat colors.
+    fn flat(frames: &[Rgb]) -> Vec<(String, &'static [u8])> {
+        let mut img = Image::new(OW, OH * frames.len());
+        for (i, c) in frames.iter().enumerate() {
+            img.fill_rect(0, (i * OH) as i64, OW as i64, ((i + 1) * OH) as i64 - 1, *c);
         }
-        for s in REQUIRED_SPRITES {
-            files.push((format!("{name}/sprites/{s}.webp"), solid(2, 2, COLOR)));
+        let json = r##"{"streak":{"x":4,"y":4,"w":132},"stats":153,"languages":118,"fire":["#010101","#020202","#030303","#040404"]}"##;
+        let mut files: Vec<(String, &'static [u8])> = vec![("t/scene.json".into(), json.as_bytes())];
+        for p in PICTURES {
+            files.extend(["", "-night", "-move", "-night-move"].map(|end| (format!("t/{p}{end}.webp"), leak(&img))));
         }
         files
     }
 
-    /// Load `files` plus `extra`; a later entry replaces an earlier one with the same path, and `None` removes it.
-    pub fn with(files: Files, extra: Vec<(&str, Option<&'static [u8]>)>) -> Result<Assets, BoxError> {
-        let mut kept: Files = files;
-        for (p, b) in extra {
-            kept.retain(|(q, _)| q != p);
-            if let Some(b) = b {
-                kept.push((p.to_string(), b));
-            }
-        }
-        let refs: Vec<(&str, &'static [u8])> = kept.iter().map(|(p, b)| (p.as_str(), *b)).collect();
-        Assets::from_files(&refs)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::fixture::*;
-    use super::*;
-
-    fn assets() -> Assets {
-        Assets::embedded().expect("embedded art loads")
+    fn load(files: &[(String, &'static [u8])]) -> Result<Assets, BoxError> {
+        Assets::from_files(&files.iter().map(|(p, b)| (p.as_str(), *b)).collect::<Vec<_>>())
     }
 
     #[test]
-    fn every_scene_is_complete() {
-        let a = assets();
-        assert!(a.scene_names().contains(&"forest"));
-        assert!(!a.scene_names().contains(&"_shared"));
+    fn every_scene_stands_and_moves_by_day_and_by_night() {
+        let a = Assets::embedded().unwrap();
+        assert_eq!(a.scenes.len(), 16);
+        for scene in a.scene_names() {
+            for picture in PICTURES {
+                for (night, movement) in [(false, false), (true, false), (false, true), (true, true)] {
+                    let b = a.backdrop(&Shot { night, movement, ..shot(scene, picture) }).unwrap_or_else(|| panic!("{scene} {picture}"));
+                    assert_eq!(b.frames().unwrap().len(), if movement { 48 } else { 8 }, "{scene} {picture}");
+                    assert!(b.moves.iter().any(|&m| m), "{scene} {picture} night={night}: something moves");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn nothing_moves_where_the_streak_s_words_stand() {
+        let a = Assets::embedded().unwrap();
         for s in a.scenes.values() {
-            for w in ["stats", "languages", "streak"] {
-                let p = &s.paintings[w];
-                assert_eq!((p.image.w, p.image.h), (OW, OH), "{} {w}", s.name);
-                if let Some(n) = &p.night {
-                    assert_eq!((n.w, n.h), (OW, OH), "{} {w} night", s.name);
-                }
-                assert!(s.titles.contains_key(w), "{} {w} title", s.name);
-            }
-            for t in REQUIRED_SPRITES {
-                assert!(s.sprites.contains_key(t), "{} {t}", s.name);
+            for picture in &PICTURES[2..] {
+                let b = a.backdrop(&Shot { movement: true, ..shot(&s.name, picture) }).unwrap();
+                let Block { x, y, w } = s.streak;
+                let busy = (y..y + 52).flat_map(|py| (x..x + w).map(move |px| (px, py))).find(|&(px, py)| b.moves[py as usize * OW + px as usize]);
+                assert!(busy.is_none(), "{} {picture}: {busy:?}", s.name);
             }
         }
     }
 
     #[test]
-    fn palette_rule_and_night_coverage() {
-        let a = assets();
-        for s in a.scenes.values() {
-            let mut day: HashSet<Rgb> = s.palette.iter().copied().collect();
-            day.extend(s.inks.values().copied());
-            let allowed = s.allowed();
-            // rune masks are white and always recolored when drawn
-            let all = s.sprites.iter().chain(&s.themed_sprites);
-            let sprites = all.filter(|(n, _)| !n.starts_with("rune-")).map(|(_, i)| i);
-            let images = s.paintings.values().map(|p| &p.image).chain(sprites);
-            for img in images {
-                for p in img.px.iter().filter(|p| p[3] > 0) {
-                    assert!(day.contains(&[p[0], p[1], p[2]]), "{} uses off-palette {:?}", s.name, p);
-                }
-            }
-            let night_sprites = s.night_sprites.values().chain(s.themed_night_sprites.values());
-            for night in s.paintings.values().filter_map(|p| p.night.as_ref()).chain(night_sprites) {
-                for p in night.px.iter().filter(|p| p[3] > 0) {
-                    assert!(allowed.contains(&[p[0], p[1], p[2]]), "{} night painting uses off-palette {:?}", s.name, p);
-                }
-            }
-            for c in &day {
-                assert!(s.night.contains_key(c), "{}: no night color for {:?}", s.name, c);
-                assert!(allowed.contains(&s.tone(*c, true)));
-            }
-        }
+    fn a_missing_picture_is_named_at_start() {
+        let mut files = flat(&[[9, 9, 9]]);
+        assert!(load(&files).is_ok());
+        files.retain(|(p, _)| p != "t/stats-night.webp");
+        assert_eq!(load(&files).err().unwrap().to_string(), "t: stats-night.webp missing");
     }
 
     #[test]
-    fn tone_maps_only_at_night() {
-        let a = assets();
-        let s = a.scene("forest").unwrap();
-        for &c in &s.palette {
-            assert_eq!(s.tone(c, false), c, "day is untouched");
-        }
-        assert!(s.palette.iter().any(|&c| s.tone(c, true) != c), "night changes some colors");
-        assert_eq!(s.ink("title", true), s.inks["title"], "title gold stays lit at night");
-        assert_eq!(s.label("commits"), "Commits");
-        assert_eq!(s.label("nope"), "nope");
+    fn themed_fire_recolors_the_flames_and_nothing_else() {
+        let a = load(&flat(&[FLAME[2], [9, 9, 9]])).unwrap();
+        let of = |themed| a.backdrop(&Shot { themed, ..shot("t", "stats") }).unwrap();
+        assert_eq!(of(false).first.px[0][..3], FLAME[2]);
+        assert_eq!(of(true).first.px[0][..3], [3, 3, 3]);
+        assert_eq!(of(true).frames().unwrap()[1].px[0][..3], [9, 9, 9]);
+        assert!(of(true).moves.iter().all(|&m| m));
     }
 
     #[test]
-    fn shared_sprites_reach_every_scene_and_scenes_override_them() {
-        let (a, c) = ([1, 1, 1], [3, 3, 3]);
-        let assets = with(
-            [scene("one"), scene("two")].concat(),
-            vec![
-                ("_shared/sprites/lit.webp", Some(solid(2, 2, a))),
-                ("_shared/sprites/both.webp", Some(solid(2, 2, a))),
-                ("one/sprites/both.webp", Some(solid(2, 2, c))),
-            ],
-        )
-        .unwrap();
-        assert_eq!(assets.scene_names(), vec!["one", "two"], "_shared is not a scene");
-        let (one, two) = (assets.scene("one").unwrap(), assets.scene("two").unwrap());
-        assert_eq!(one.sprites["lit"].px[0][..3], a);
-        assert_eq!(two.sprites["lit"].px[0][..3], a);
-        assert_eq!(one.sprites["both"].px[0][..3], c, "scene sprite wins");
-        assert_eq!(two.sprites["both"].px[0][..3], a, "shared fills in");
-    }
-
-    #[test]
-    fn night_sprites_replace_their_day_sprite_at_night_only() {
-        let (a, c) = ([1, 1, 1], [3, 3, 3]);
-        let assets = with(
-            scene("one"),
-            vec![("one/sprites/glow.webp", Some(solid(2, 2, a))), ("one/sprites-night/glow.webp", Some(solid(2, 2, c)))],
-        )
-        .unwrap();
-        let one = assets.scene("one").unwrap();
-        assert_eq!(one.sprite("glow", false, false).unwrap().px[0][..3], a);
-        assert_eq!(one.sprite("glow", true, false).unwrap().px[0][..3], c);
-        let night_falls_back = one.sprite("flame-small-0", true, false).is_some();
-        assert!(night_falls_back, "no night version: the day sprite serves the night");
-        assert!(one.sprite("missing", true, false).is_none());
-    }
-
-    #[test]
-    fn themed_sprites_win_when_asked_and_fall_back_to_classic() {
-        let (a, c, t, tn) = ([1, 1, 1], [3, 3, 3], [5, 5, 5], [7, 7, 7]);
-        let assets = with(
-            [scene("one"), scene("two")].concat(),
-            vec![
-                ("one/sprites/glow.webp", Some(solid(2, 2, a))),
-                ("one/sprites-night/glow.webp", Some(solid(2, 2, c))),
-                ("one/sprites-themed/glow.webp", Some(solid(2, 2, t))),
-                ("one/sprites-themed-night/glow.webp", Some(solid(2, 2, tn))),
-                ("two/sprites/glow.webp", Some(solid(2, 2, a))),
-            ],
-        )
-        .unwrap();
-        let (one, two) = (assets.scene("one").unwrap(), assets.scene("two").unwrap());
-        assert_eq!(one.sprite("glow", false, true).unwrap().px[0][..3], t);
-        assert_eq!(one.sprite("glow", true, true).unwrap().px[0][..3], tn);
-        assert_eq!(one.sprite("glow", false, false).unwrap().px[0][..3], a, "classic unless asked");
-        assert_eq!(two.sprite("glow", false, true).unwrap().px[0][..3], a, "no themed art: the classic fire");
-    }
-
-    #[test]
-    fn shared_sprites_can_complete_a_scene() {
-        let a = with(
-            scene("t"),
-            vec![("t/sprites/rune-othala.webp", None), ("_shared/sprites/rune-othala.webp", Some(solid(5, 9, [255; 3])))],
-        )
-        .unwrap();
-        assert!(a.scene("t").unwrap().sprites.contains_key("rune-othala"));
-    }
-
-    #[test]
-    fn paintings_come_in_two_sizes() {
-        let red = [200, 0, 0];
-        for (w, h) in [(PAINT_W, PAINT_H), (OW, OH)] {
-            let a = with(scene("t"), vec![("t/stats.webp", Some(solid(w, h, red)))]).unwrap_or_else(|e| panic!("{w}x{h}: {e}"));
-            let img = &a.scene("t").unwrap().paintings["stats"].image;
-            assert_eq!((img.w, img.h), (OW, OH), "{w}x{h}");
-            assert_eq!(img.px[OW * OH - 1], [200, 0, 0, 255]);
-        }
-        let err = with(scene("t"), vec![("t/stats.webp", Some(solid(100, 50, red)))]).err().expect("100x50 is rejected");
-        assert!(err.to_string().contains("t/stats.webp"), "{err}");
-    }
-
-    #[test]
-    fn a_scene_missing_a_piece_fails_naming_scene_and_piece() {
-        assert!(with(scene("t"), vec![]).is_ok());
-        let no_title = r##"{"palette":[],"ink":{"title":"#000000","title_edge":"#000000","text":"#000000","xp":"#000000","spark":"#000000"},"night":{},"titles":{"stats":"S","languages":"L"},"labels":{}}"##;
-        let mut cases: Vec<(Vec<(String, Option<&'static [u8]>)>, String)> = Vec::new();
-        for w in ["stats", "languages", "streak"] {
-            cases.push((vec![(format!("t/{w}.json"), None)], w.to_string()));
-        }
-        for s in REQUIRED_SPRITES {
-            cases.push((vec![(format!("t/sprites/{s}.webp"), None)], s.to_string()));
-        }
-        cases.push((vec![("t/scene.json".to_string(), Some(no_title.as_bytes()))], "streak".to_string()));
-        for (w, b) in [("stats", "right"), ("languages", "list"), ("streak", "text")] {
-            let gone = format!(r#""{b}":{{"x":0,"y":0,"w":1,"h":1}}"#);
-            let json = ANCHORS.replace(&format!("{gone},"), "").replace(&format!(",{gone}"), "");
-            assert_ne!(json, ANCHORS, "{b} removed");
-            cases.push((vec![(format!("t/{w}.json"), Some(leak(json.into_bytes())))], b.to_string()));
-        }
-        for (extra, piece) in cases {
-            let extra: Vec<(&str, Option<&'static [u8]>)> = extra.iter().map(|(p, b)| (p.as_str(), *b)).collect();
-            let msg = with(scene("t"), extra).err().unwrap_or_else(|| panic!("{piece}: loaded")).to_string();
-            assert!(msg.contains(&piece) && (msg.starts_with("t:") || msg.contains("t/")), "{piece}: {msg}");
-        }
+    fn a_backdrop_is_made_once() {
+        let a = Assets::embedded().unwrap();
+        let (one, two) = (a.backdrop(&shot("forest", "stats")).unwrap(), a.backdrop(&shot("forest", "stats")).unwrap());
+        assert!(Arc::ptr_eq(&one, &two) && Arc::ptr_eq(&one.tail(2).unwrap(), &two.tail(2).unwrap()));
+        assert!(a.backdrop(&shot("nowhere", "stats")).is_none());
     }
 }

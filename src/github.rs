@@ -364,7 +364,7 @@ mod tests {
         let f = g.fetch("octocat").await.unwrap();
         assert_eq!(f.stats.login, "octocat");
         assert_eq!((f.stats.commits, f.stats.reviews, f.stats.contributions, f.stats.stars), (5, 2, 5, 7));
-        assert_eq!(f.stats.class, "Blacksmith");
+        assert_eq!(f.stats.languages[0].0, "Rust");
     }
 
     #[tokio::test]

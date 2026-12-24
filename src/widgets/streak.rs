@@ -1,228 +1,187 @@
-//! /streak, the Campfire: a fire sized by the current streak (smoking ashes at 0), the streak as a big number with
-//! embers for the way to the next fire, and the best streak and total under it. The flames flicker, and a scene may
-//! light its painting around them (glow).
-use crate::canvas::Image;
-use crate::card::{Card, EMBER, LINE};
-use crate::fmt::{fit, grouped, line, number};
-use crate::scene::OH;
+//! /streak: a fire as big as the current streak, the days as the biggest number on any card, small flames for the way
+//! to the next fire, and the best streak and total under it. The words stand where the scene is calm.
+use crate::card::{Card, Ink, LAST_LINE, LINE};
+use crate::fmt::{compact, grouped};
 use crate::stats::UserStats;
-use crate::widgets::{FRAMES, Look};
+use crate::widgets::Look;
 
-/// The big number with its words and embers.
-const HEAD: i64 = 24;
-/// The numbers and the goal under them.
-const BLOCK: i64 = HEAD + 2 * LINE;
-const EMBERS: u64 = 7;
+/// Rows from the top of the block to its lines, and the block's height.
+const GOAL: i64 = 32;
+const COUNTS: i64 = 42;
+const BLOCK: i64 = 52;
+/// From one small flame to the next, and how many there are where the room allows.
+const EMBER: i64 = 10;
+const EMBERS: i64 = 6;
 
-pub fn tier(current: u32) -> &'static str {
+/// The picture for a streak of `current` days.
+pub fn fire(current: u32) -> &'static str {
     match current {
-        0 => "ashes",
-        1..=6 => "flame-small",
-        7..=29 => "flame-steady",
-        _ => "flame-bonfire",
+        0 => "streak-none",
+        1..=6 => "streak-small",
+        7..=29 => "streak-steady",
+        _ => "streak-bonfire",
     }
 }
 
-/// How many of the embers glow and what the streak is working toward: the next fire, then the person's own best.
-fn goal(current: u32, best: u32) -> (u64, String) {
+/// How many of `n` small flames burn and what the streak is working toward: the next fire, then the person's own best.
+fn goal(current: u32, best: u32, n: i64) -> (i64, String) {
     let days = |n: u32| if n == 1 { "1 day".to_string() } else { format!("{n} days") };
     let (target, what) = match current {
-        0 => (1, "a small flame"),
+        0 => return (0, "Commit today to light it".into()),
         1..=6 => (7, "a steady flame"),
         7..=29 => (30, "a bonfire"),
         _ if current < best => (best, "your best"),
-        _ => return (EMBERS, "Your best run yet".into()),
+        _ => return (n, "Your longest yet".into()),
     };
-    // rounded, but the last ember waits for the day itself
-    let lit = (2 * EMBERS * current as u64 + target as u64) / (2 * target as u64);
-    (lit.min(EMBERS - 1), format!("{} to {what}", days(target - current)))
+    // rounded, but the last flame waits for the day itself
+    let lit = (2 * n * i64::from(current) + i64::from(target)) / (2 * i64::from(target));
+    (lit.min(n - 1), format!("{} to {what}", days(target - current)))
 }
 
-pub fn render(c: &mut Card, look: &Look, s: &UserStats) -> Vec<Image> {
-    let (assets, scene, painting) = (c.assets, c.scene, c.painting);
-    let title_width = c.title(&look.title_or(scene, "streak"));
+/// The title and the line under it at the top of the card, if there are any, and where the block then stands.
+fn above(c: &mut Card, look: &Look, title: Option<&str>) -> (i64, i64, i64) {
+    let block = c.scene.streak;
+    let (x, w) = (block.x + 5, block.w - 5);
+    let mut used = 0;
+    if let Some(t) = title.filter(|_| !look.hide.contains("title")) {
+        c.title(t, x, 7, w);
+        used = 20;
+    }
     if let Some(sub) = &look.subtitle {
-        c.subtitle_after(sub, title_width);
+        c.subtitle(sub, x, 7 + used - if used > 0 { 2 } else { 0 }, w, look.truncate);
+        used += 10;
     }
-    let b = &painting.anchors.boxes;
-    let (fire, text) = (b["fire"], b["text"]);
+    (x, block.y + 1 + if block.y < 40 { used } else { 0 }, w)
+}
+
+/// Where a message stands on this card.
+pub fn message_room(c: &mut Card, look: &Look, title: &str) -> (i64, i64, i64) {
+    let top = c.scene.streak.y < 40;
+    let (x, y, w) = above(c, look, look.title.as_deref().or(top.then_some(title)));
+    (x, y + if top { 3 } else { 0 }, w)
+}
+
+pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
     let shown = |k: &str| !look.hide.contains(k);
-    let (font, days) = (&assets.text_font, look.label(scene, "days"));
-    let (x, mut y) = (text.x, text.y);
-    let current = shown("current").then(|| goal(s.current_streak, s.best_streak));
-    if let Some((lit, _)) = &current {
-        let value = look.value("current", grouped(s.current_streak as u64));
-        // the card's own words, unless some were given: "8 day streak", "8 gün". Words in place of the number
-        // (values=current:...) are not days, so they leave the word for days out.
-        let days = look.labels.get("days").filter(|_| !look.values.contains_key("current"));
-        let words = match (look.labels.get("current"), days) {
-            (Some(l), Some(d)) => format!("{d} {l}"),
-            (Some(l), None) => l.clone(),
-            (None, Some(d)) => d.clone(),
-            (None, None) if look.values.contains_key("current") => "streak".to_string(),
-            (None, None) => "day streak".to_string(),
-        };
-        let embers = EMBERS as i64 * EMBER;
-        let room = text.w - embers - 2;
-        if assets.title_font.length(&value) + 3 <= room {
-            let x = x + c.big(&value, x - 1, y - 1, false) + 1;
-            c.say(&fit(font, &words, text.x + text.w - x), x, y + 1);
-            c.embers(x, y + 11, EMBERS as i64, *lit as i64);
+    let (x, y, w) = above(c, look, look.title.as_deref());
+    let words = words(look);
+    if shown("current") {
+        let value = look.value("current", grouped(u64::from(s.current_streak)));
+        let huge = c.letters.huge(&value).w as i64;
+        let big = c.letters.big(&value).w as i64;
+        let least = 3 * EMBER;
+        let used = if huge + 6 + least <= w { c.huge(&value, x, y, Ink::Flame) } else if big + 6 + least <= w { c.big(&value, x, y + 7, Ink::Flame) } else { 0 };
+        if used > 0 {
+            let (x, room) = (x + used + 6, w - used - 6);
+            let bold = c.letters.width(&words, true) <= room;
+            let words = c.letters.fit(&words, bold, room);
+            c.say(&words, x, y + 3, Ink::Text, bold);
+            embers(c, s, x, y + 16, (room / EMBER).min(EMBERS));
         } else {
-            // too long to be big: "Forever and a day streak", or without the label where both don't fit
+            // too long to be big: "Forever and a day streak", or without the word where both don't fit
             let whole = format!("{value} {words}");
-            let whole = if font.length(&whole) <= text.w { whole } else { fit(font, &value, text.w) };
-            c.say(&whole, x, y + 1);
-            c.embers(x, y + 11, EMBERS as i64, *lit as i64);
+            let whole = if c.letters.width(&whole, true) <= w { whole } else { c.letters.fit(&value, true, w) };
+            c.say(&whole, x, y + 3, Ink::Flame, true);
+            embers(c, s, x, y + 16, EMBERS);
         }
-        y += HEAD;
-    }
-    let best = shown("best").then(|| {
-        let n = number(font, s.best_streak as u64, text.w / 2);
-        (look.label(scene, "best"), look.value("best", format!("{n} {days}")))
-    });
-    let total = shown("total").then(|| (look.label(scene, "total"), look.value("total", number(font, s.contributions, text.w / 2))));
-    let both: Vec<(String, String)> = [best, total].into_iter().flatten().collect();
-    if !both.is_empty() {
-        // side by side, each trimmed to its half when the two are too long together
-        let whole: Vec<String> = both.iter().map(|(l, v)| line(font, l, v, text.w)).collect();
-        let fits = whole.iter().map(|t| font.length(t)).sum::<i64>() + 8 * (whole.len() as i64 - 1) <= text.w;
-        let mut at = x;
-        for ((l, v), t) in both.iter().zip(whole) {
-            let t = if fits { t } else { line(font, l, v, (text.w - 8) / 2) };
-            c.say(&t, at, y);
-            at += font.length(&t) + 8;
-        }
-        y += LINE;
     }
     // in English, so it stays away when the days have a word in another language
-    let given = look.values.get("goal").cloned();
-    let toward = current.map(|(_, t)| t).filter(|_| !look.labels.contains_key("days"));
-    if let Some(t) = given.or(toward).filter(|_| shown("goal")) {
-        c.say(&fit(font, &t, text.w), x, y);
-        y += LINE;
+    let toward = shown("current").then(|| goal(s.current_streak, s.best_streak, EMBERS).1).filter(|_| !look.labels.contains_key("days"));
+    if let Some(t) = look.values.get("goal").cloned().or(toward).filter(|_| shown("goal")) {
+        let t = c.letters.fit(&t, false, w);
+        c.say(&t, x, y + GOAL, Ink::Text, false);
     }
-    // A note goes where most of it fits, preferring: the place of hidden lines, under the block, then above it and
-    // below the titles.
-    let tb = painting.anchors.title;
-    let top = (tb.y + tb.lines as i64 * tb.line_h).max(painting.anchors.subtitle.y + LINE);
-    let above = (text.y - look.note.len() as i64 * LINE).max(top);
-    c.note(&look.note, &[
-        (x, y, text.w, text.y + BLOCK),
-        (x, text.y + BLOCK, text.w, OH as i64 - 2),
-        (x, above, text.w, text.y),
-    ]);
-    let prefix = tier(s.current_streak);
-    let (night, themed) = (c.night, look.themed);
-    let frames =
-        |p: &str| -> Vec<&Image> { (0..).map_while(|i| scene.sprite(&format!("{p}-{i}"), night, themed)).collect() };
-    let sprites = frames(prefix);
-    // the light a burning fire throws on the painting around it: full-card overlays at painting scale, under the text
-    let glows = prefix.strip_prefix("flame-").map(|t| frames(&format!("glow-{t}"))).unwrap_or_default();
-    let (base, cx, ground) = (c.layer.clone(), fire.x + fire.w / 2, fire.y + fire.h);
-    (0..FRAMES)
-        .map(|f| {
-            c.layer = match glows.get(f % glows.len().max(1)) {
-                Some(glow) => {
-                    // drawn as painted, not night-toned: a glow is light, and a night glow is made for the night
-                    let mut layer = Image::new(base.w, base.h);
-                    layer.alpha_composite(glow, 0, 0);
-                    layer.alpha_composite(&base, 0, 0);
-                    layer
-                }
-                None => base.clone(),
-            };
-            if let Some(sprite) = sprites.get(f % sprites.len().max(1)) {
-                c.sprite(sprite, cx, ground);
-            }
-            c.frame()
-        })
-        .collect()
+    counts(c, look, s, x, y + COUNTS, w);
+    let notes = look.note.len() as i64 * LINE;
+    let below = y + BLOCK + 5;
+    c.lines(&look.note, x, if below + notes - LINE <= LAST_LINE { below } else { y - notes - 3 }, w, Ink::Text);
+}
+
+/// The words beside the number: the card's own, unless some were given: "8 day streak", "8 gün". Words in place of the
+/// number (values=current:...) are not days, so they leave the word for days out.
+fn words(look: &Look) -> String {
+    let days = look.labels.get("days").filter(|_| !look.values.contains_key("current"));
+    match (look.labels.get("current"), days) {
+        (Some(l), Some(d)) => format!("{d} {l}"),
+        (Some(l), None) => l.clone(),
+        (None, Some(d)) => d.clone(),
+        (None, None) if look.values.contains_key("current") => "streak".to_string(),
+        (None, None) => "day streak".to_string(),
+    }
+}
+
+fn embers(c: &mut Card, s: &UserStats, x: i64, y: i64, n: i64) {
+    let lit = goal(s.current_streak, s.best_streak, n).0;
+    for i in 0..n {
+        c.icon(if i < lit { "flame" } else { "ember" }, x + i * EMBER, y);
+    }
+}
+
+/// The best streak and the total side by side, giving up first the word "total", then "best", then the long number.
+fn counts(c: &mut Card, look: &Look, s: &UserStats, x: i64, y: i64, w: i64) {
+    let all = [("best", "best", u64::from(s.best_streak)), ("total", "total", s.contributions)];
+    let all: Vec<_> = all.into_iter().filter(|(k, _, _)| !look.hide.contains(*k)).collect();
+    let row = |worded: usize, short: bool| -> Vec<(&str, String, String)> {
+        let number = |n| if short { compact(n) } else { grouped(n) };
+        all.iter()
+            .enumerate()
+            .map(|(i, &(k, word, n))| (k, look.value(k, number(n)), if i < worded { look.word(k, word).to_string() } else { String::new() }))
+            .collect()
+    };
+    let wide = |r: &[(&str, String, String)]| -> i64 {
+        r.iter().map(|(_, n, l)| 12 + c.letters.width(n, true) + if l.is_empty() { 0 } else { 4 + c.letters.width(l, false) }).sum::<i64>() + 10 * (r.len() as i64 - 1)
+    };
+    let tries = [row(2, false), row(2, true), row(1, true), row(0, true)];
+    let best = tries.iter().find(|r| wide(r) <= w).unwrap_or(&tries[3]).clone();
+    let (mut at, each) = (x, (w - 10) / best.len().max(1) as i64);
+    for (k, number, label) in best {
+        c.icon(k, at, y);
+        let number = c.letters.fit(&number, true, each - 12);
+        at += 12 + c.say(&number, at + 12, y, Ink::Number, true);
+        if !label.is_empty() {
+            at += 4 + c.say(&label, at + 4, y, Ink::Soft, false);
+        }
+        at += 10;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scene::Assets;
-    use crate::widgets::{FRAMES, Widget, assert_scene_colors, render as draw, sample};
+    use crate::scene::{Assets, OW};
+    use crate::widgets::{Widget, render as draw, sample};
 
     #[test]
-    fn tiers() {
-        assert_eq!(tier(0), "ashes");
-        assert_eq!((tier(1), tier(6)), ("flame-small", "flame-small"));
-        assert_eq!((tier(7), tier(29)), ("flame-steady", "flame-steady"));
-        assert_eq!(tier(30), "flame-bonfire");
+    fn fires_grow_with_the_streak() {
+        assert_eq!(fire(0), "streak-none");
+        assert_eq!((fire(1), fire(6)), ("streak-small", "streak-small"));
+        assert_eq!((fire(7), fire(29)), ("streak-steady", "streak-steady"));
+        assert_eq!(fire(30), "streak-bonfire");
     }
 
     #[test]
     fn the_goal_is_the_next_fire_then_the_best_run() {
-        let of = |current, best| goal(current, best);
-        assert_eq!(of(0, 13), (0, "1 day to a small flame".into()));
+        let of = |current, best| goal(current, best, 6);
+        assert_eq!(of(0, 13), (0, "Commit today to light it".into()));
         assert_eq!(of(1, 13), (1, "6 days to a steady flame".into()));
-        assert_eq!(of(6, 13), (6, "1 day to a steady flame".into()));
-        assert_eq!(of(7, 13), (2, "23 days to a bonfire".into()));
-        assert_eq!(of(29, 40), (6, "1 day to a bonfire".into()), "the last ember waits for the day itself");
-        assert_eq!(of(30, 60), (4, "30 days to your best".into()));
-        assert_eq!(of(60, 60), (7, "Your best run yet".into()));
+        assert_eq!(of(6, 13), (5, "1 day to a steady flame".into()), "the last flame waits for the day itself");
+        assert_eq!(of(14, 14), (3, "16 days to a bonfire".into()));
+        assert_eq!(of(30, 60), (3, "30 days to your best".into()));
+        assert_eq!(of(60, 60), (6, "Your longest yet".into()));
     }
 
     #[test]
-    fn fire_flickers_within_the_palette() {
+    fn words_stay_in_the_block_at_any_length() {
         let a = Assets::embedded().unwrap();
-        for night in [false, true] {
-            for current in [0, 4, 12, 45] {
-                let look = Look { night, ..Default::default() };
-                let s = UserStats { current_streak: current, ..sample() };
-                let drawn = draw(&a, Widget::Streak, &look, &s).unwrap();
-                let frames = &drawn.frames;
-                assert_eq!(frames.len(), FRAMES);
-                assert_ne!(frames[0], frames[1], "streak {current} animates");
-                assert_scene_colors(&a, &look, &drawn);
+        for scene in a.scene_names() {
+            let b = a.scene(scene).unwrap().streak;
+            for (current, best, total) in [(4, 13, 3384), (365, 365, 123_456), (9999, 9999, 99_999_999)] {
+                let s = UserStats { current_streak: current, best_streak: best, contributions: total, ..sample() };
+                let img = draw(&a, Widget::Streak, &Look { scene: scene.into(), ..Default::default() }, &s).unwrap().layer;
+                let out = (0..img.px.len()).filter(|&i| img.px[i][3] > 0).map(|i| ((i % OW) as i64, (i / OW) as i64));
+                let out: Vec<_> = out.filter(|&(x, y)| x < b.x || x > b.x + b.w + 1 || y < b.y || y > b.y + BLOCK + 2).collect();
+                assert!(out.is_empty(), "{scene} {current}: {:?}", out.first());
             }
         }
-    }
-
-    #[test]
-    fn themed_fire_is_the_scenes_own_where_it_has_one() {
-        let a = Assets::embedded().unwrap();
-        let s = UserStats { current_streak: 45, ..sample() };
-        let draw_as = |scene: &str, themed: bool, night: bool| {
-            let look = Look { scene: scene.into(), themed, night, ..Default::default() };
-            draw(&a, Widget::Streak, &look, &s).unwrap()
-        };
-        for night in [false, true] {
-            let (own, classic) = (draw_as("observatory", true, night), draw_as("observatory", false, night));
-            assert_ne!(own, classic, "a scene with its own fire");
-            // every scene has its own fire; scene.rs tests the fallback to classic for one without
-            let look = Look { scene: "observatory".into(), themed: true, night, ..Default::default() };
-            assert_scene_colors(&a, &look, &draw_as("observatory", true, night));
-        }
-        let default = Look { scene: "observatory".into(), ..Default::default() };
-        let by_default = draw(&a, Widget::Streak, &default, &s).unwrap();
-        assert_eq!(draw_as("observatory", false, false), by_default, "classic by default");
-    }
-
-    #[test]
-    fn long_labels_give_way_to_values() {
-        let a = Assets::embedded().unwrap();
-        let mut look = Look::default();
-        look.labels.insert("current".into(), "W".repeat(60));
-        look.labels.insert("best".into(), "W".repeat(60));
-        let frames = draw(&a, Widget::Streak, &look, &sample()).unwrap();
-        assert_scene_colors(&a, &look, &frames);
-        let scene = a.scene("forest").unwrap();
-        let w = Card::new(&a, scene, "streak", false).unwrap().painting.anchors.boxes["text"].w;
-        let l = line(&a.text_font, &look.label(scene, "best"), "4 days", w);
-        assert!(l.ends_with(" 4 days"), "{l}");
-        assert!(a.text_font.length(&l) <= w, "{l}");
-        assert_eq!(line(&a.text_font, "", "4 days", w), "4 days");
-    }
-
-    #[test]
-    fn hide_removes_lines() {
-        let a = Assets::embedded().unwrap();
-        let mut look = Look::default();
-        look.hide.insert("total".into());
-        assert_ne!(draw(&a, Widget::Streak, &look, &sample()), draw(&a, Widget::Streak, &Look::default(), &sample()));
     }
 }

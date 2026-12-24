@@ -1,13 +1,4 @@
 {
- "title": {
-  "x": 20,
-  "y": 34,
-  "w": 280,
-  "align": "center"
- },
- "frame_ms": 150,
- "ink": {
-  "title": "#F5DEA0",
-  "title_edge": "#1C120A"
- }
+  "height": 128,
+  "title": {"x": 20, "y": 5, "w": 280, "align": "center"}
 }

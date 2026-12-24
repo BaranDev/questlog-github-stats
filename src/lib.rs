@@ -9,6 +9,7 @@ pub mod decorations;
 pub mod encode;
 pub mod fmt;
 pub mod github;
+pub mod letters;
 pub mod log;
 pub mod queue;
 pub mod raster;
@@ -17,6 +18,7 @@ pub mod server;
 pub mod stats;
 pub mod store;
 pub mod text;
+pub mod vp8l;
 pub mod widgets;
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;

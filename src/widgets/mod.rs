@@ -1,15 +1,22 @@
-//! The cards: one renderer per widget, plus message cards (placeholder and errors) drawn in the widget's own art.
+//! The cards: one renderer per widget, plus message cards (placeholder and errors) over the same pictures.
 pub mod languages;
 pub mod stats;
 pub mod streak;
 
+use crate::BoxError;
 use crate::canvas::{Image, Rgb};
-use crate::card::Card;
-use crate::scene::{Assets, OH, OW, Scene};
+use crate::card::{Card, Ink, LAST_LINE, LINE};
+use crate::encode;
+use crate::scene::{Assets, Backdrop, FRAME_MS, Shot};
 use crate::stats::UserStats;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
-pub const FRAMES: usize = 8;
+/// Where the words of the stats and the languages card start, and how wide their bars are.
+pub const LEFT: i64 = 9;
+pub const WIDE: i64 = 128;
+/// Room for a title or the line under it; the pictures are calm that far.
+const TITLE_ROOM: i64 = 150;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Widget {
@@ -37,10 +44,11 @@ impl Widget {
 pub struct Look {
     pub scene: String,
     pub night: bool,
-    /// fire=themed: the scene's own fire colors (sprites-themed/), where the scene has them; else the classic fire.
+    /// movement=on: creatures walk, hop and fly; off, they stand and only small things move.
+    pub movement: bool,
+    /// fire=themed: the scene's own fire colors; else the classic fire.
     pub themed: bool,
-    /// langs=3|5: how many languages the languages card lists. A scene may paint a smaller board for 3
-    /// (<scene>/languages-3.webp), used then instead of its usual one.
+    /// langs=3|5: how many languages the languages card lists.
     pub langs: u8,
     /// truncate=false: draw a subtitle whole even when it runs past its room (trimmed by default).
     pub truncate: bool,
@@ -49,7 +57,7 @@ pub struct Look {
     pub labels: HashMap<String, String>,
     /// Text drawn in place of a value; bars, embers and the fire still follow the real numbers.
     pub values: HashMap<String, String>,
-    /// Up to two free lines, placed in the card's free space.
+    /// Up to two free lines under everything else.
     pub note: Vec<String>,
     pub title_color: Option<Rgb>,
     pub text_color: Option<Rgb>,
@@ -58,7 +66,7 @@ pub struct Look {
     pub animate: bool,
     /// Output upscale, 1..=5. Only the final image changes, not the drawing.
     pub scale: u8,
-    /// pixels=chunky: the painting in pixels twice as big (the text keeps its own).
+    /// pixels=chunky: the picture in pixels twice as big (the words keep their own).
     pub chunky: bool,
 }
 
@@ -67,6 +75,7 @@ impl Default for Look {
         Look {
             scene: "forest".into(),
             night: false,
+            movement: false,
             themed: false,
             langs: 5,
             truncate: true,
@@ -87,11 +96,7 @@ impl Default for Look {
 }
 
 impl Look {
-    pub fn label(&self, scene: &Scene, key: &str) -> String {
-        self.labels.get(key).cloned().unwrap_or_else(|| scene.label(key).to_string())
-    }
-
-    /// A label with a built-in default, for words the scene does not name.
+    /// The word for `key`: the card's own, unless labels= gives another.
     pub fn word<'a>(&'a self, key: &str, default: &'a str) -> &'a str {
         self.labels.get(key).map_or(default, String::as_str)
     }
@@ -99,30 +104,29 @@ impl Look {
     pub fn value(&self, key: &str, real: String) -> String {
         self.values.get(key).cloned().unwrap_or(real)
     }
-
-    pub fn title_or(&self, scene: &Scene, widget: &str) -> String {
-        if self.hide.contains("title") {
-            return String::new();
-        }
-        self.title.clone().unwrap_or_else(|| scene.titles.get(widget).cloned().unwrap_or_default())
-    }
 }
 
-fn card<'a>(assets: &'a Assets, w: Widget, look: &Look) -> Option<Card<'a>> {
-    let scene = assets.scene(&look.scene)?;
-    let short = (w == Widget::Languages && look.langs == 3).then(|| Card::new(assets, scene, "languages-3", look.night));
-    let mut card = match short.flatten() {
-        Some(c) => c,
-        None => Card::new(assets, scene, w.key(), look.night)?,
-    };
-    (card.title_color, card.text_color, card.outline_color) = (look.title_color, look.text_color, look.outline_color);
-    card.truncate = look.truncate;
-    card.chunky = look.chunky;
-    if look.scale >= 2 {
-        card.title_layer = Some(Image::new(2 * OW, 2 * OH));
+/// The title and the line under it; returns the row where the rest starts.
+fn head(c: &mut Card, look: &Look, title: &str) -> i64 {
+    let mut y = 7;
+    if !look.hide.contains("title") {
+        c.title(look.title.as_deref().unwrap_or(title), LEFT, y, TITLE_ROOM);
+        y += 22;
     }
-    Some(card)
+    if let Some(sub) = &look.subtitle {
+        c.subtitle(sub, LEFT, y - 4, TITLE_ROOM, look.truncate);
+        y += 10;
+    }
+    y
 }
+
+/// The widest step from row to row, at most 14 pixels, that leaves room for `rows` and then the note's lines on the
+/// card. Less than 11 and icons touch.
+fn step(y: i64, rows: i64, notes: i64) -> i64 {
+    let (last, steps) = if notes > 0 { (LAST_LINE - (notes - 1) * LINE, rows) } else { (LAST_LINE, rows - 1) };
+    ((last - y) / steps.max(1)).min(14)
+}
+const CLOSEST: i64 = 11;
 
 /// The stats a card shows, with everything else left empty. Cards are cached by this and drawn from it, so a refresh
 /// that changes nothing on a card keeps its drawing, and a field missing here shows up as 0 instead of as an old card.
@@ -135,43 +139,100 @@ pub fn shown(w: Widget, s: UserStats) -> UserStats {
             best_streak: s.best_streak,
             ..Default::default()
         },
-        Widget::Stats => {
-            UserStats { login: String::new(), languages: Vec::new(), current_streak: 0, best_streak: 0, fetched_at: 0, ..s }
-        }
+        Widget::Stats => UserStats {
+            name: if s.name.is_empty() { s.login } else { s.name },
+            login: String::new(),
+            languages: Vec::new(),
+            current_streak: 0,
+            best_streak: 0,
+            fetched_at: 0,
+            ..s
+        },
     }
 }
 
-/// A drawn card: its frames, and the title layer that encode() lays over each of them (see Card::title_layer).
-#[derive(Debug, PartialEq)]
+/// A drawn card or banner: one person's words and the picture they go over.
 pub struct Drawn {
-    pub frames: Vec<Image>,
-    pub title: Option<Image>,
+    pub layer: Image,
+    pub(crate) backdrop: Arc<Backdrop>,
+    pub(crate) animate: bool,
+    pub(crate) scale: u8,
+}
+
+impl Drawn {
+    pub fn first(&self) -> Image {
+        over(&self.backdrop.first, &self.layer)
+    }
+
+    /// The finished card. Words that keep to calm ground need only the first frame made, the rest is shared by every
+    /// card with this picture; words over something that moves have to be drawn into all of it.
+    pub fn webp(&self) -> Result<Vec<u8>, BoxError> {
+        if !self.animate {
+            return encode::card(&self.first(), None, self.scale);
+        }
+        if self.on_calm_ground() {
+            return encode::card(&self.first(), Some(&*self.backdrop.tail(self.scale)?), self.scale);
+        }
+        let frames: Vec<Image> = self.backdrop.frames()?.iter().map(|f| over(f, &self.layer)).collect();
+        encode::card(&frames[0], Some(&encode::tail(&frames, self.scale, FRAME_MS)?), self.scale)
+    }
+
+    pub fn on_calm_ground(&self) -> bool {
+        !self.layer.px.iter().zip(&self.backdrop.moves).any(|(p, &moves)| moves && p[3] != 0)
+    }
+}
+
+/// Words over a picture. They have no see-through edges, so a pixel is one or the other.
+fn over(picture: &Image, words: &Image) -> Image {
+    let px = picture.px.iter().zip(&words.px).map(|(&p, &w)| if w[3] != 0 { w } else { p }).collect();
+    Image { w: picture.w, h: picture.h, px }
+}
+
+/// `words` drawn over `picture` of the look's scene; None for an unknown scene.
+fn draw(assets: &Assets, picture: &'static str, look: &Look, words: impl FnOnce(&mut Card)) -> Option<Drawn> {
+    let mut c = Card::new(&assets.letters, assets.scene(&look.scene)?);
+    (c.title_color, c.text_color, c.outline_color) = (look.title_color, look.text_color, look.outline_color);
+    words(&mut c);
+    let layer = c.layer;
+    let shot = Shot {
+        scene: look.scene.clone(),
+        picture,
+        night: look.night,
+        movement: look.movement && look.animate,
+        themed: look.themed,
+        chunky: look.chunky,
+    };
+    Some(Drawn { layer, backdrop: assets.backdrop(&shot)?, animate: look.animate, scale: look.scale })
 }
 
 pub fn render(assets: &Assets, w: Widget, look: &Look, s: &UserStats) -> Option<Drawn> {
-    let mut card = card(assets, w, look)?;
-    let mut frames = match w {
-        Widget::Stats => stats::render(&mut card, look, s),
-        Widget::Languages => languages::render(&mut card, look, s),
-        Widget::Streak => streak::render(&mut card, look, s),
-    };
-    if !look.animate {
-        frames.truncate(1);
+    match w {
+        Widget::Stats => draw(assets, "stats", look, |c| stats::render(c, look, s)),
+        Widget::Languages => draw(assets, "languages", look, |c| languages::render(c, look, s)),
+        Widget::Streak => draw(assets, streak::fire(s.current_streak), look, |c| streak::render(c, look, s)),
     }
-    Some(Drawn { frames, title: card.title_layer })
 }
 
+/// A sentence in place of the numbers.
 pub fn message(assets: &Assets, w: Widget, look: &Look, msg: &str) -> Option<Drawn> {
-    let mut card = card(assets, w, look)?;
-    card.title(&look.title_or(card.scene, w.key()));
-    card.message(msg);
-    Some(Drawn { frames: vec![card.frame()], title: card.title_layer })
+    let (picture, title) = match w {
+        Widget::Stats => ("stats", "GitHub stats"),
+        Widget::Languages => ("languages", "Languages"),
+        Widget::Streak => ("streak-none", "Streak"),
+    };
+    let look = &Look { subtitle: None, ..look.clone() };
+    draw(assets, picture, look, |c| {
+        let (x, y, w) = if w == Widget::Streak { streak::message_room(c, look, title) } else { (LEFT, head(c, look, title), WIDE) };
+        let lines = c.letters.wrap(msg, w, ((LAST_LINE - y) / LINE + 1) as usize);
+        c.lines(&lines, x, y, w, Ink::Text);
+    })
 }
 
 #[cfg(test)]
 pub fn sample() -> UserStats {
     UserStats {
         login: "barandev".into(),
+        name: "BaranDev".into(),
         level: 12,
         xp: 0.14,
         commits: 106,
@@ -189,7 +250,6 @@ pub fn sample() -> UserStats {
             ("JavaScript".into(), 0.044),
             ("HTML".into(), 0.0358),
         ],
-        class: "Artificer".into(),
         current_streak: 4,
         best_streak: 13,
         fetched_at: 0,
@@ -199,20 +259,6 @@ pub fn sample() -> UserStats {
 #[cfg(test)]
 pub fn empty() -> UserStats {
     crate::stats::derive(&crate::stats::RawUser { login: "newbie".into(), ..Default::default() }, 0)
-}
-
-#[cfg(test)]
-pub fn assert_scene_colors(a: &Assets, look: &Look, drawn: &Drawn) {
-    let mut allowed = a.scene(&look.scene).unwrap().allowed();
-    allowed.extend([look.title_color, look.text_color, look.outline_color].into_iter().flatten());
-    for f in &drawn.frames {
-        assert_eq!((f.w, f.h), (OW, OH));
-        assert!(f.px.iter().all(|p| allowed.contains(&[p[0], p[1], p[2]])), "off-palette pixel");
-    }
-    if let Some(t) = &drawn.title {
-        assert_eq!((t.w, t.h), (2 * OW, 2 * OH));
-        assert!(t.px.iter().all(|p| p[3] == 0 || allowed.contains(&[p[0], p[1], p[2]])), "off-palette title pixel");
-    }
 }
 
 #[cfg(test)]
@@ -235,172 +281,106 @@ mod tests {
         }
     }
 
+    fn words(w: Widget, look: &Look, s: &UserStats) -> Image {
+        thread_local!(static ASSETS: Assets = Assets::embedded().unwrap());
+        ASSETS.with(|a| render(a, w, look, s).unwrap().layer)
+    }
+
+    fn drawn(img: &Image) -> HashSet<(usize, usize)> {
+        (0..img.px.len()).filter(|&i| img.px[i][3] > 0).map(|i| (i % img.w, i / img.w)).collect()
+    }
+
     #[test]
     fn every_label_and_value_key_changes_the_card() {
-        let a = Assets::embedded().unwrap();
         for w in ALL {
-            let base = render(&a, w, &Look::default(), &sample()).unwrap();
+            let base = words(w, &Look::default(), &sample());
             let (labels, values) = keys(w);
             for k in labels {
-                let mut look = Look::default();
-                look.labels.insert(k.to_string(), "Zz".into());
-                assert_ne!(render(&a, w, &look, &sample()).unwrap(), base, "{w:?} labels {k}");
+                let look = Look { labels: [(k.to_string(), "Zz".to_string())].into(), ..Default::default() };
+                assert_ne!(words(w, &look, &sample()), base, "{w:?} labels {k}");
             }
             for k in values {
-                let mut look = Look::default();
-                look.values.insert(k.to_string(), "Zz".into());
-                assert_ne!(render(&a, w, &look, &sample()).unwrap(), base, "{w:?} values {k}");
+                let look = Look { values: [(k.to_string(), "Zz".to_string())].into(), ..Default::default() };
+                assert_ne!(words(w, &look, &sample()), base, "{w:?} values {k}");
             }
             for t in [Look { title: Some("Zz".into()), ..Default::default() }, Look { subtitle: Some("Zz".into()), ..Default::default() }] {
-                assert_ne!(render(&a, w, &t, &sample()).unwrap(), base, "{w:?} {t:?}");
+                assert_ne!(words(w, &t, &sample()), base, "{w:?} {t:?}");
             }
         }
-        let mut look = Look::default();
-        look.labels.insert("empty".into(), "Zz".into());
-        assert_ne!(render(&a, Widget::Languages, &look, &empty()), render(&a, Widget::Languages, &Look::default(), &empty()));
+    }
+
+    #[test]
+    fn hide_takes_every_part_off() {
+        for (w, all) in [
+            (Widget::Stats, &["title", "level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"][..]),
+            (Widget::Streak, &["title", "current", "best", "total", "goal"][..]),
+        ] {
+            let look = Look { hide: all.iter().map(|k| k.to_string()).collect(), ..Default::default() };
+            assert!(drawn(&words(w, &look, &sample())).is_empty(), "{w:?}: nothing but the picture");
+        }
     }
 
     #[test]
     fn a_card_needs_only_the_stats_it_shows() {
-        let a = Assets::embedded().unwrap();
         for w in ALL {
             let s = UserStats { fetched_at: 7, ..sample() };
-            assert_eq!(render(&a, w, &Look::default(), &shown(w, s.clone())), render(&a, w, &Look::default(), &s), "{w:?}");
+            assert_eq!(words(w, &Look::default(), &shown(w, s.clone())), words(w, &Look::default(), &s), "{w:?}");
             assert_eq!(shown(w, s), shown(w, UserStats { fetched_at: 8, ..sample() }), "{w:?}: a refresh with the same numbers");
         }
+        let old = UserStats { name: String::new(), ..sample() };
+        assert_eq!(shown(Widget::Stats, old).name, "barandev", "saved before names were kept");
     }
 
     #[test]
-    fn values_leave_the_fire_to_the_real_streak() {
-        let a = Assets::embedded().unwrap();
-        let mut look = Look::default();
-        look.values.insert("current".into(), "Forever".into());
-        let base = render(&a, Widget::Streak, &Look::default(), &sample()).unwrap().frames;
-        let custom = render(&a, Widget::Streak, &look, &sample()).unwrap().frames;
-        let fire = Card::new(&a, a.scene("forest").unwrap(), "streak", false).unwrap().painting.anchors.boxes["fire"];
-        for (b, c) in base.iter().zip(&custom) {
-            assert_ne!(b, c);
-            for y in fire.y..fire.y + fire.h {
-                let row = |f: &Image| f.px[y as usize * f.w + fire.x as usize..][..fire.w as usize].to_vec();
-                assert_eq!(row(b), row(c), "fire row {y}");
-            }
-        }
-    }
-
-    #[test]
-    fn hostile_values_stay_on_their_row() {
-        let a = Assets::embedded().unwrap();
+    fn hostile_text_stays_on_the_card() {
         for w in ALL {
-            let mut look = Look::default();
+            let mut look = Look { title: Some("W".repeat(60)), subtitle: Some("漢".repeat(60)), note: vec!["W".repeat(60); 2], ..Default::default() };
+            look.truncate = false;
             for k in keys(w).1 {
                 look.values.insert(k.to_string(), "W".repeat(60));
             }
-            assert_scene_colors(&a, &look, &render(&a, w, &look, &sample()).unwrap());
+            for k in keys(w).0 {
+                look.labels.insert(k.to_string(), "g".repeat(60));
+            }
+            for scene in ["forest", "witch-cottage", "castle-storm"] {
+                let px = drawn(&words(w, &Look { scene: scene.into(), ..look.clone() }, &sample()));
+                assert!(px.iter().all(|&(x, y)| x > 0 && y > 0 && x < OW - 1 && y < OH), "{scene} {w:?}");
+            }
         }
-        let f = &a.text_font;
-        let l = crate::fmt::line(f, "Level", &"W".repeat(60), 79);
-        assert!(f.length(&l) <= 79 && l.ends_with("..."), "{l}");
     }
 
     #[test]
-    fn the_title_has_finer_pixels_from_scale_2() {
-        let a = Assets::embedded().unwrap();
-        let fine = render(&a, Widget::Stats, &Look::default(), &sample()).unwrap();
-        let coarse = render(&a, Widget::Stats, &Look { scale: 1, ..Default::default() }, &sample()).unwrap();
-        assert!(coarse.title.is_none(), "scale 1 has no room for half pixels: the title is in the frames");
-        assert!(fine.title.expect("a title layer").px.iter().any(|p| p[3] != 0), "the title is drawn on its layer");
-        assert_ne!(fine.frames, coarse.frames, "and not in the frames");
-    }
-
-    fn changed(a: &Image, b: &Image) -> Vec<(usize, usize)> {
-        (0..a.px.len()).filter(|&i| a.px[i] != b.px[i]).map(|i| (i % a.w, i / a.w)).collect()
-    }
-
-    #[test]
-    fn notes_find_room_and_never_cover_text() {
-        let a = Assets::embedded().unwrap();
-        let few = UserStats { languages: sample().languages[..2].to_vec(), ..sample() };
-        let note = vec!["W".repeat(60), "Second line of the note".into()];
-        for scene in a.scene_names() {
+    fn a_note_finds_room_and_covers_nothing() {
+        let note = vec!["Open to work, say hi".to_string(), "Second line of the note".into()];
+        for scene in Assets::embedded().unwrap().scene_names() {
             for w in ALL {
-                for night in [false, true] {
-                    // at scale 1 the big letters are in the frames too; two blank lines make the same room as the note
-                    let look = Look { scene: scene.into(), night, scale: 1, note: vec![" ".into(); 2], ..Default::default() };
-                    let noted = Look { note: note.clone(), ..look.clone() };
-                    let paint = card(&a, w, &look).unwrap().frame();
-                    let base = render(&a, w, &look, &few).unwrap();
-                    let with = render(&a, w, &noted, &few).unwrap();
-                    assert_scene_colors(&a, &noted, &with);
-                    let drawn: HashSet<_> = changed(&paint, &base.frames[0]).into_iter().collect();
-                    let note_px = changed(&base.frames[0], &with.frames[0]);
-                    assert!(!note_px.is_empty(), "{scene} {w:?} night={night}: the note found no room");
-                    assert!(note_px.iter().all(|p| !drawn.contains(p)), "{scene} {w:?} night={night}: the note covers text");
-                    assert!(note_px.iter().all(|&(x, y)| x > 0 && y > 0 && x < OW - 1 && y < OH - 1), "{scene} {w:?}");
+                for subtitle in [None, Some("Full stack developer".to_string())] {
+                    // two blank lines make the same room as the note
+                    let look = Look { scene: scene.into(), subtitle, note: vec![" ".into(); 2], ..Default::default() };
+                    let base = drawn(&words(w, &look, &sample()));
+                    let with = drawn(&words(w, &Look { note: note.clone(), ..look.clone() }, &sample()));
+                    let text: HashSet<_> = with.difference(&base).collect();
+                    let rows = text.iter().map(|p| p.1).min().zip(text.iter().map(|p| p.1).max());
+                    assert!(rows.is_some_and(|(a, b)| b - a > 12), "{scene} {w:?}: both lines are there, {rows:?}");
+                    assert!(base.is_subset(&with), "{scene} {w:?}");
+                    assert!(text.len() > 500, "{scene} {w:?}: the note stands clear of the rest, {}", text.len());
                 }
             }
         }
     }
 
     #[test]
-    fn langs_3_lists_three_rows_and_uses_a_scene_s_short_board() {
-        let a = Assets::embedded().unwrap();
-        // on one painting, three rows are the five with the last two gone
-        let rows = |langs, hide: &[&str]| {
-            let look = Look { langs, hide: hide.iter().map(|h| h.to_string()).collect(), ..Default::default() };
-            languages::render(&mut Card::new(&a, a.scene("forest").unwrap(), "languages", false).unwrap(), &look, &sample())
-        };
-        assert_ne!(rows(5, &[]), rows(3, &[]), "rows four and five are gone");
-        assert_eq!(rows(5, &["javascript", "html"]), rows(3, &[]));
-        // every scene has a languages-3 placement (centred for three rows, or a smaller board as war-room)
-        let board = |l: &Look| card(&a, Widget::Languages, l).unwrap().painting as *const _;
-        for scene in a.scene_names() {
-            let l = |langs| Look { scene: scene.into(), langs, ..Default::default() };
-            assert_ne!(board(&l(3)), board(&l(5)), "{scene}: its own placement for three");
-        }
-    }
-
-    #[test]
-    fn notes_take_the_place_of_language_rows() {
-        let a = Assets::embedded().unwrap();
-        let base = render(&a, Widget::Languages, &Look::default(), &sample()).unwrap();
-        for n in [1, 2] {
-            let look = Look { note: vec!["Hello".into(); n], ..Default::default() };
-            assert_ne!(render(&a, Widget::Languages, &look, &sample()).unwrap(), base, "{n} lines");
-        }
-        let hidden = Look { hide: ["typescript".to_string()].into(), ..Default::default() };
-        let noted = Look { note: vec!["Hello".into()], ..hidden.clone() };
-        let without = render(&a, Widget::Languages, &hidden, &sample()).unwrap().frames;
-        let with = render(&a, Widget::Languages, &noted, &sample()).unwrap().frames;
-        let list = Card::new(&a, a.scene("forest").unwrap(), "languages", false).unwrap().painting.anchors.boxes["list"];
-        let rows_end = (list.y + 4 * 11) as usize;
-        assert!(changed(&without[0], &with[0]).iter().all(|&(_, y)| y >= rows_end), "hide made room: four rows stay");
-    }
-
-    #[test]
-    fn custom_text_colors_are_used_as_given_day_and_night() {
-        let a = Assets::embedded().unwrap();
+    fn custom_colors_are_used_as_given() {
         let (title, text, outline) = ([1, 2, 3], [4, 5, 6], [7, 8, 9]);
-        for scene in ["forest", "guild-hall", "observatory"] {
-            for w in ALL {
-                for night in [false, true] {
-                    let look = Look {
-                        scene: scene.into(),
-                        night,
-                        title_color: Some(title),
-                        text_color: Some(text),
-                        outline_color: Some(outline),
-                        ..Default::default()
-                    };
-                    for f in [render(&a, w, &look, &sample()).unwrap(), message(&a, w, &look, "Busy").unwrap()] {
-                        assert_scene_colors(&a, &look, &f);
-                        for c in [title, text, outline] {
-                            let title = f.title.iter().flat_map(|t| t.px.iter().filter(|p| p[3] != 0));
-                            let mut px = f.frames[0].px.iter().chain(title);
-                            assert!(px.any(|p| [p[0], p[1], p[2]] == c), "{scene} {w:?} night={night}: {c:?} unused");
-                        }
-                    }
-                }
-            }
+        let look = Look { title_color: Some(title), text_color: Some(text), outline_color: Some(outline), ..Default::default() };
+        let a = Assets::embedded().unwrap();
+        for w in ALL {
+            let has = |img: &Image, c: Rgb| img.px.iter().any(|p| p[..3] == c && p[3] > 0);
+            let card = words(w, &look, &sample());
+            assert!([title, text, outline].iter().all(|&c| has(&card, c)), "{w:?}");
+            let msg = message(&a, w, &look, "Busy").unwrap().layer;
+            assert!([title, text, outline].iter().all(|&c| has(&msg, c)), "{w:?} message");
+            assert!(msg.px.iter().all(|p| p[3] == 0 || [title, text, outline].contains(&[p[0], p[1], p[2]])), "{w:?}: flat colors");
         }
     }
 
@@ -411,71 +391,50 @@ mod tests {
         assert_eq!(Widget::from_path("trophies"), None);
     }
 
+    /// The usual cards only ever cost one frame: their words stay off everything that moves.
     #[test]
-    fn every_scene_renders_every_widget_day_and_night() {
+    fn everyday_cards_stand_on_calm_ground() {
         let a = Assets::embedded().unwrap();
+        let big = UserStats { name: "a-login-of-20-letters".into(), commits: 123_456, contributions: 1_234_567, level: 222, ..sample() };
+        let mut wrong = Vec::new();
         for scene in a.scene_names() {
-            for w in [Widget::Stats, Widget::Languages, Widget::Streak] {
-                for night in [false, true] {
-                    let look = Look { scene: scene.into(), night, ..Default::default() };
-                    let frames = render(&a, w, &look, &sample()).unwrap_or_else(|| panic!("{scene} {w:?}"));
-                    assert!(!frames.frames.is_empty());
-                    assert_scene_colors(&a, &look, &frames);
-                    let msg = message(&a, w, &look, "No adventurer by that name").unwrap();
-                    assert_scene_colors(&a, &look, &msg);
+            for w in ALL {
+                for (night, movement) in [(false, false), (true, true)] {
+                    let look = Look { scene: scene.into(), night, movement, ..Default::default() };
+                    let wait = message(&a, w, &look, "Getting your numbers, ready in about 10 s").unwrap();
+                    for (what, d) in [("sample", render(&a, w, &look, &sample()).unwrap()), ("big", render(&a, w, &look, &big).unwrap()), ("waiting", wait)] {
+                        let hit = drawn(&d.layer).into_iter().filter(|&(x, y)| d.backdrop.moves[y * OW + x]);
+                        wrong.extend(hit.min().map(|at| format!("{scene} {w:?} {what} night={night} movement={movement}: {at:?}")));
+                    }
                 }
             }
         }
+        assert!(wrong.is_empty(), "words over something that moves: {wrong:#?}");
+        assert!(render(&a, Widget::Stats, &Look { scene: "nowhere".into(), ..Default::default() }, &sample()).is_none());
+        assert!(message(&a, Widget::Stats, &Look { scene: "nowhere".into(), ..Default::default() }, "x").is_none());
     }
 
+    /// Both ways of making a card show the same thing: words over what moves, and words beside it.
     #[test]
-    fn message_cards_draw_in_widget_art() {
+    fn every_frame_has_the_words() {
         let a = Assets::embedded().unwrap();
-        for w in [Widget::Stats, Widget::Languages, Widget::Streak] {
-            for night in [false, true] {
-                let look = Look { night, ..Default::default() };
-                let img = message(&a, w, &look, "No adventurer by that name").unwrap();
-                assert_scene_colors(&a, &look, &img);
-            }
-        }
-        let bad = Look { scene: "nowhere".into(), ..Default::default() };
-        assert!(message(&a, Widget::Stats, &bad, "x").is_none());
-        assert!(render(&a, Widget::Stats, &bad, &sample()).is_none());
-    }
-
-    #[test]
-    fn labels_and_titles_fall_back_to_the_scene() {
-        let a = Assets::embedded().unwrap();
-        let s = a.scene("forest").unwrap();
-        let mut look = Look::default();
-        assert_eq!(look.label(s, "commits"), "Commits");
-        assert_eq!(look.title_or(s, "streak"), "Campfire");
-        look.labels.insert("commits".into(), "Deeds".into());
-        look.title = Some("My Journey".into());
-        assert_eq!(look.label(s, "commits"), "Deeds");
-        assert_eq!(look.title_or(s, "streak"), "My Journey");
-        let bare = Look { hide: ["title", "current", "best", "total", "goal"].map(String::from).into(), animate: false, ..Default::default() };
-        let drawn = render(&a, Widget::Streak, &bare, &sample()).unwrap();
-        assert!(drawn.title.is_none_or(|t| t.px.iter().all(|p| p[3] == 0)), "hide=title leaves the painting bare");
-    }
-
-    #[test]
-    fn a_subtitle_on_the_title_line_starts_after_the_title() {
-        let a = Assets::embedded().unwrap();
-        for scene in a.scene_names() {
-            for (w, langs) in [(Widget::Stats, 5), (Widget::Languages, 5), (Widget::Languages, 3), (Widget::Streak, 5)] {
-                let title = Look { scene: scene.into(), langs, animate: false, title: Some("Wizard".into()), ..Default::default() };
-                let both = Look { subtitle: Some("Mage".into()), ..title.clone() };
-                let mut c = card(&a, w, &title).unwrap();
-                let (tb, sb) = (c.painting.anchors.title, c.painting.anchors.subtitle);
-                let end = tb.x + c.title("Wizard");
-                if sb.y >= tb.y + tb.line_h {
-                    continue; // its own line under the title
+        let wide = Look { scale: 1, title: Some("W".repeat(39)), subtitle: Some("m".repeat(60)), truncate: false, ..Default::default() };
+        let mut slow = 0;
+        for scene in ["forest", "castle-storm", "castle-aurora"] {
+            for look in [Look { scale: 1, ..Default::default() }, wide.clone()] {
+                let d = render(&a, Widget::Stats, &Look { scene: scene.into(), ..look }, &sample()).unwrap();
+                slow += usize::from(!d.on_calm_ground());
+                let frames = encode::decode(&d.webp().unwrap()).unwrap();
+                assert!(frames.len() > 4, "{scene}: {} frames", frames.len());
+                let mut at = 0;
+                let pictures = d.backdrop.frames().unwrap();
+                for (f, ms) in &frames {
+                    assert_eq!(f, &over(&pictures[at], &d.layer), "{scene} frame {at}");
+                    at += (*ms / i32::from(FRAME_MS)) as usize;
                 }
-                let (x, y) = (&render(&a, w, &title, &sample()).unwrap().frames[0], &render(&a, w, &both, &sample()).unwrap().frames[0]);
-                let over = (0..x.px.len()).find(|&i| x.px[i] != y.px[i] && ((i % x.w) as i64) < end);
-                assert!(over.is_none(), "{scene} {w:?} langs={langs}: subtitle over the title at {over:?}");
+                assert_eq!(at, pictures.len());
             }
         }
+        assert!(slow > 0, "a title across the whole card covers something that moves");
     }
 }

@@ -109,6 +109,11 @@ pub fn parse(widget: Widget, q: &HashMap<String, String>, scenes: &[&str]) -> Re
         Some("false") | Some("0") => look.animate = false,
         Some(v) => fail(format!("Unknown animate '{}' (use true or false)", clip(v))),
     }
+    match q.get("movement").map(String::as_str) {
+        None | Some("off") | Some("false") | Some("0") => {}
+        Some("on") | Some("true") | Some("1") => look.movement = true,
+        Some(v) => fail(format!("Unknown movement '{}' (use on or off)", clip(v))),
+    }
     match q.get("scale").map(String::as_str) {
         None => {}
         Some(v) => match v.parse::<u8>() {
@@ -194,6 +199,15 @@ mod tests {
         assert!(ok(&[("user", "a"), ("pixels", "chunky")]).look.chunky);
         assert!(!ok(&[("user", "a"), ("pixels", "fine")]).look.chunky);
         assert!(err(&[("user", "a"), ("pixels", "big")]).message.starts_with("Unknown pixels 'big'"));
+    }
+
+    #[test]
+    fn movement_switch() {
+        assert!(!ok(&[("user", "a")]).look.movement, "creatures stand unless asked to move");
+        for (v, on) in [("on", true), ("true", true), ("1", true), ("off", false), ("false", false), ("0", false)] {
+            assert_eq!(ok(&[("user", "a"), ("movement", v)]).look.movement, on, "{v}");
+        }
+        assert_eq!(err(&[("user", "a"), ("movement", "fast")]).message, "Unknown movement 'fast' (use on or off)");
     }
 
     #[test]

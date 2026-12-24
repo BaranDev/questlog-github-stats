@@ -1,15 +1,11 @@
-//! Pixel goldens: every widget × scene × time plus edge cases, from fixed stats, against tests/goldens/<name>.webp
-//! (lossless, frames stacked at ×2 with title). Regenerate after an art change: UPDATE_GOLDENS=1 cargo test --test goldens
-use questlog::canvas::Image;
+//! Pixel goldens: the first frame of every widget × scene × time, every banner, plus edge cases, from fixed stats, against
+//! tests/goldens/<name>.webp (lossless). Regenerate after an art or layout change:
+//! UPDATE_GOLDENS=1 cargo test --test goldens
+use questlog::decorations;
 use questlog::scene::Assets;
 use questlog::stats::{RawUser, UserStats, derive};
 use questlog::widgets::{self, Drawn, Look, Widget};
 use std::path::Path;
-
-fn stack(d: &Drawn) -> Image {
-    let frames: Vec<Image> = d.frames.iter().map(|f| questlog::encode::scaled(f, d.title.as_ref(), 2)).collect();
-    Image { w: frames[0].w, h: frames[0].h * frames.len(), px: frames.iter().flat_map(|f| f.px.clone()).collect() }
-}
 
 #[test]
 fn goldens() {
@@ -26,25 +22,41 @@ fn goldens() {
             }
         }
     }
-    let still = Look { animate: false, ..Default::default() };
-    cases.push(("forest-streak-still".into(), widgets::render(&a, Widget::Streak, &still, &sample).unwrap()));
     let mut custom = Look { title: Some("My Journey".into()), subtitle: Some("Full Stack Developer".into()), ..Default::default() };
-    custom.labels.insert("commits".into(), "Deeds".into());
+    custom.labels.insert("commits".into(), "Saves".into());
     custom.hide.insert("stars".into());
-    cases.push(("forest-stats-custom".into(), widgets::render(&a, Widget::Stats, &custom, &sample).unwrap()));
-    for w in [Widget::Languages, Widget::Streak] {
-        cases.push((format!("forest-{}-empty", w.key()), widgets::render(&a, w, &Look::default(), &empty).unwrap()));
+    custom.note = vec!["Open to work, say hi!".into()];
+    for (w, scene) in [(Widget::Stats, "forest"), (Widget::Languages, "castle-sky"), (Widget::Streak, "cloud-kingdom"), (Widget::Streak, "war-room")] {
+        let look = Look { scene: scene.into(), ..custom.clone() };
+        cases.push((format!("{scene}-{}-custom", w.key()), widgets::render(&a, w, &look, &sample).unwrap()));
     }
-    let msg = widgets::message(&a, Widget::Stats, &Look::default(), "The scribe is inking your sheet... ready in ~10 s");
-    cases.push(("forest-stats-placeholder".into(), msg.unwrap()));
+    for (name, look) in [
+        ("themed", Look { themed: true, ..Default::default() }),
+        ("chunky", Look { chunky: true, ..Default::default() }),
+        ("movement", Look { movement: true, ..Default::default() }),
+    ] {
+        let s = UserStats { current_streak: 45, best_streak: 60, ..sample.clone() };
+        cases.push((format!("forest-streak-{name}"), widgets::render(&a, Widget::Streak, &look, &s).unwrap()));
+    }
+    for w in [Widget::Stats, Widget::Languages, Widget::Streak] {
+        cases.push((format!("forest-{}-empty", w.key()), widgets::render(&a, w, &Look::default(), &empty).unwrap()));
+        let wait = widgets::message(&a, w, &Look::default(), "Getting your numbers, ready in about 10 s");
+        cases.push((format!("forest-{}-placeholder", w.key()), wait.unwrap()));
+    }
     for (name, text) in [
-        ("forest-stats-unknown", "No adventurer by that name"),
-        ("forest-stats-busy", "The scriptorium is busy, try again soon"),
-        ("forest-stats-failed", "The road is closed"),
+        ("forest-stats-unknown", "No GitHub user with that name"),
+        ("forest-stats-busy", "Too busy right now, try again in a minute"),
+        ("forest-stats-quota", "GitHub asked us to slow down. Your card will be ready in about 24 min"),
         ("forest-stats-bad-scene", "Unknown scene 'castel'"),
     ] {
-        let card = widgets::message(&a, Widget::Stats, &Look::default(), text);
-        cases.push((name.into(), card.unwrap()));
+        cases.push((name.into(), widgets::message(&a, Widget::Stats, &Look::default(), text).unwrap()));
+    }
+
+    for name in a.decorations.keys() {
+        for night in [false, true] {
+            let o = decorations::Options { title: "About Me".into(), night, ..Default::default() };
+            cases.push((format!("banner-{name}-{}", if night { "night" } else { "day" }), decorations::render(&a, name, &o).unwrap()));
+        }
     }
 
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
@@ -53,10 +65,10 @@ fn goldens() {
     std::fs::create_dir_all(&dir).unwrap();
     let mut failed = Vec::new();
     for (name, drawn) in cases {
-        let bytes = questlog::encode::encode(&drawn.frames, drawn.title.as_ref(), 5).unwrap().len();
-        let budget = if drawn.frames.len() > 1 { 1_000_000 } else { 150_000 }; // spec: still < 150 KB, animated < 1 MB
+        let bytes = drawn.webp().unwrap().len();
+        let budget = if name.ends_with("movement") { 200_000 } else { 60_000 };
         assert!(bytes < budget, "{name}: {bytes} bytes is over the {budget} byte budget");
-        let got = stack(&drawn);
+        let got = drawn.first();
         let path = dir.join(format!("{name}.webp"));
         if update {
             std::fs::write(&path, questlog::encode::still(&got).unwrap()).unwrap();
