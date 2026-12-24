@@ -16,9 +16,11 @@ export type Look = (typeof LOOKS)[number];
 
 /** One row of cards: what it is called and its address without the look. */
 export type Row = { name: string; base: string; h: number };
-export type Group = { title: string; note?: string; rows: Row[] };
+export type Group = { title: string; note?: string; rows: Row[]; looks?: readonly Look[] };
+/** The looks a group shows: all of them unless it names its own. */
+export const looksOf = (g: Group): readonly Look[] => g.looks ?? LOOKS;
 
-/** The demo adventurer's streak for each fire size: no streak, 1 to 6 days, 7 to 29, 30 and more. */
+/** The sample account's streak for each fire size: no streak, 1 to 6 days, 7 to 29, 30 and more. */
 const FIRES = [
   { streak: 0, label: c.fires.ashes },
   { streak: 3, label: c.fires.small },
@@ -38,18 +40,17 @@ const MESSAGES = [
 const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 
 export function groups(scene: string): Group[] {
-  const fire = cardName("streak", scene);
   return [
-    { title: cardName("stats", scene), rows: [{ name: cardName("stats", scene), base: `/demo/stats?scene=${scene}`, h: 128 }] },
+    { title: cardName("stats"), rows: [{ name: cardName("stats"), base: `/demo/stats?scene=${scene}`, h: 128 }] },
     {
-      title: cardName("languages", scene),
+      title: cardName("languages"),
       rows: [
         { name: c.top5, base: `/demo/languages?scene=${scene}`, h: 128 },
         { name: c.top3, base: `/demo/languages?scene=${scene}&langs=3`, h: 128 },
       ],
     },
     {
-      title: fire,
+      title: cardName("streak"),
       note: c.fireNote,
       rows: FIRES.flatMap((f) =>
         ["classic", "themed"].map((style) => ({
@@ -58,6 +59,16 @@ export function groups(scene: string): Group[] {
           h: 128,
         })),
       ),
+    },
+    {
+      title: c.movementTitle,
+      note: c.movementNote,
+      looks: LOOKS.filter((l) => !l.chunky),
+      rows: WIDGETS.map((w) => ({
+        name: c.movementRow(cardName(w)),
+        base: `/demo/${w}?scene=${scene}&movement=on${w === "streak" ? "&streak=60" : ""}`,
+        h: 128,
+      })),
     },
   ];
 }
@@ -70,7 +81,7 @@ export const MESSAGE_GROUPS: Group[] = [
     note: c.messagesNote,
     rows: MESSAGES.flatMap((msg) =>
       WIDGETS.map((w) => ({
-        name: c.messageRow(cardName(w, MESSAGE_SCENE), msg.label),
+        name: c.messageRow(cardName(w), msg.label),
         base: `/demo/message?kind=${msg.kind}&widget=${w}&scene=${MESSAGE_SCENE}`,
         h: 128,
       })),
@@ -92,12 +103,12 @@ export const DECORATION_GROUPS: Group[] = [
 
 const join = (base: string, query: string) => `${base}${base.includes("?") ? "&" : "?"}${query}`;
 
-/** A row's address in a look: what goes in a README (demo cards show the built-in adventurer). */
+/** A row's address in a look: what goes in a README (demo cards show a sample account). */
 export const address = (r: Row, l: Look) => join(r.base, `time=${l.time}${l.chunky ? "&pixels=chunky" : ""}`);
 /** The site's one copy of it: the grid and the preview show this file, so a visitor never makes the server draw. */
 export const copyOf = (a: string) => `${a}&scale=2`;
 
 /** Every copy the page can show, for scripts/snap_cards.py. */
 export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS, ...MESSAGE_GROUPS].flatMap((g) =>
-  g.rows.flatMap((r) => LOOKS.map((l) => copyOf(address(r, l)))),
+  g.rows.flatMap((r) => looksOf(g).map((l) => copyOf(address(r, l)))),
 );

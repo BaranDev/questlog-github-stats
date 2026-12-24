@@ -12,10 +12,10 @@ export function GET() {
 A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 
 - \`<login>\`: a GitHub login.
-- \`<card>\`: \`stats\` (a character sheet: level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (a spellbook of the top five languages) or \`streak\` (a fire that grows with the contribution streak).
+- \`<card>\`: \`stats\` (level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (the top five languages by code) or \`streak\` (a fire that grows with the contribution streak).
 - \`<scene>\`: optional, \`forest\` by default. One of ${SCENES.map((s) => `\`${s}\``).join(", ")}.
 - \`<time>\`: optional, \`day\` (default) or \`night\`.
-- Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. The full reference lists them all. A wrong value draws an error card that names the mistake.
+- Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. \`?movement=on\` makes the creatures in the scene walk around. The full reference lists them all. A wrong value draws an error card that names the mistake.
 
 To put all three cards in a README, for the login octocat:
 

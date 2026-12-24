@@ -54,7 +54,7 @@ const list: Guide[] = [
     },
     title: "GitHub stats card for your README",
     answer:
-      "The questlog stats card is a free image that shows your public GitHub numbers as a pixel art character sheet: your level, commits, pull requests, repositories, stars, issues, reviews, followers and total contributions. You add it to a README with one line of Markdown. There is no token to create and no GitHub Action to run, because questlog reads the public numbers and draws the card on its own server. The numbers are refreshed every 12 hours.",
+      "The questlog stats card is a free image that shows your public GitHub numbers in a pixel art scene: your level, commits, pull requests, repositories, stars, issues, reviews, followers and total contributions. You add it to a README with one line of Markdown. There is no token to create and no GitHub Action to run, because questlog reads the public numbers and draws the card on its own server. The numbers are refreshed every 12 hours.",
     blocks: [
       {
         id: "add",
@@ -66,7 +66,7 @@ const list: Guide[] = [
       {
         id: "shows",
         title: "What the card shows",
-        p: ["Every number comes from your public GitHub profile. Beside the title stands a class picked by your top language: Rust makes you a Blacksmith, Python an Alchemist, Go a Ranger."],
+        p: ["Every number comes from your public GitHub profile. The big number is your level: one contribution is one XP, and the bar shows how far the next level is."],
         show: "rows",
       },
       {
@@ -81,11 +81,12 @@ const list: Guide[] = [
         title: "Change what it says",
         p: ["Options go after a <code>?</code> in the address, joined with <code>&</code>. Write a space as <code>%20</code>."],
         list: [
-          "<code>title=My%20Journey</code> replaces the title, and <code>subtitle=</code> the class beside it.",
+          "<code>title=My%20Journey</code> replaces the title, and <code>subtitle=</code> adds a line under it.",
           "<code>hide=prs,stars</code> leaves rows out.",
-          "<code>labels=commits:Deeds</code> renames a row.",
+          "<code>labels=commits:Saves</code> renames a row.",
           "<code>note=Open%20to%20work</code> adds a line of your own.",
-          "<code>pixels=chunky</code> draws the painting in bigger pixels.",
+          "<code>movement=on</code> makes the creatures in the scene walk around.",
+          "<code>pixels=chunky</code> draws the scene in bigger pixels.",
         ],
         code: "![My GitHub stats](https://questlog.cc/you/stats/castle?title=My%20Journey&hide=prs,stars)",
         after: "Colors, sizes and the rest are in the <options>list of options</options>.",
@@ -133,14 +134,14 @@ const list: Guide[] = [
       {
         id: "add",
         title: "Add it to your README",
-        steps: steps("fire"),
+        steps: steps("streak card"),
         code: "![My GitHub streak](https://questlog.cc/you/streak/forest)",
         after: byBuilder,
       },
       {
         id: "fire",
         title: "How the fire grows",
-        p: ["The fire follows your current streak, so a longer run burns brighter. The embers beside the number show how far the next fire is, and the line under it says it in days."],
+        p: ["The fire follows your current streak, so a longer run burns brighter. The small flames beside the number show how far the next fire is, and the line under it says it in days."],
         show: "fires",
       },
       {
@@ -162,7 +163,7 @@ const list: Guide[] = [
       {
         id: "scenes",
         title: "The streak card in all 16 scenes",
-        p: ["The fire changes with the scene: a campfire in the forest, a brazier on the castle walls, a hearth in the witch's cottage, a lantern in the clouds. These use <code>fire=themed</code>, which gives the flame the scene's own colors."],
+        p: ["The fire changes with the scene: a campfire in the forest, a fire basket on the castle walls, a cauldron in the witch's cottage, a lantern in the clouds. These use <code>fire=themed</code>, which gives the flame the scene's own colors."],
         code: "![My GitHub streak](https://questlog.cc/you/streak/castle-aurora?fire=themed)",
         show: "scenes",
       },
@@ -193,17 +194,17 @@ const list: Guide[] = [
     meta: {
       title: "GitHub top languages card for your README | questlog",
       description:
-        "Show your most used languages on your GitHub profile: your top 3 or top 5 by code, each with its own rune and share, in 16 pixel art scenes. Free, no token.",
+        "Show your most used languages on your GitHub profile: your top 3 or top 5 by code, each with its color and share, in 16 pixel art scenes. Free, no token.",
       ogTitle: "GitHub top languages card for your README",
     },
     title: "GitHub top languages card for your README",
     answer:
-      "The questlog languages card is a free image for your README that lists your top three or top five programming languages as a pixel art spellbook. Languages are ranked by the amount of code in the public repositories you own, with forks left out. Each row has the language's own rune, its share of all your code and a bar. You add it with one line of Markdown, with no token and no GitHub Action, and it is refreshed every 12 hours.",
+      "The questlog languages card is a free image for your README that lists your top three or top five programming languages in a pixel art scene. Languages are ranked by the amount of code in the public repositories you own, with forks left out. Each one has its GitHub color and its share of all your code, and one bar shows them all to scale. You add it with one line of Markdown, with no token and no GitHub Action, and it is refreshed every 12 hours.",
     blocks: [
       {
         id: "add",
         title: "Add it to your README",
-        steps: steps("spellbook"),
+        steps: steps("languages card"),
         code: "![My top languages](https://questlog.cc/you/languages/forest)",
         after: byBuilder,
       },
@@ -215,9 +216,9 @@ const list: Guide[] = [
         after: "Write C# as <code>c%23</code> and C++ as <code>c%2B%2B</code>. You can rename a language too, with <code>labels=typescript:TS</code>.",
       },
       {
-        id: "runes",
-        title: "A rune for every language",
-        p: ["Thirty languages, from Python and TypeScript to Haskell and Elixir, have a rune of their own in the language's color. Every other language gets othala, in gold. <runes>See all the runes</runes>."],
+        id: "bar",
+        title: "How to read the bar",
+        p: ["The whole bar is all of your code. Every language fills its true share, in the color GitHub uses for it, and the empty end is everything that is not listed."],
       },
       {
         id: "dark-mode",

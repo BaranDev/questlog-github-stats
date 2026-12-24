@@ -172,7 +172,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
   const night = time === "night";
   const fire = getParam(c, "fire") === "themed" ? "themed" : "classic";
   const theme = themeOf(c.scene);
-  const name = cardName(c.widget, c.scene);
+  const name = cardName(c.widget);
 
   const set = (key: string, value: string, typing = true) => onChange(setParam(c, key, value), mode, typing);
   const setWidget = (w: Widget) => {
@@ -214,7 +214,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
             <label key={w} className={s.thumb}>
               <input type="radio" name={`card-${index}`} checked={c.widget === w} onChange={() => setWidget(w)} />
               <img className="pix" src={thumb(w, c.scene, night, fire)} width={640} height={256} alt="" loading="lazy" />
-              <span className={s.thumbName}>{cardName(w, c.scene)}</span>
+              <span className={s.thumbName}>{cardName(w)}</span>
             </label>
           ))}
         </div>
@@ -265,6 +265,9 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
         ]}
         help={tx.pixelsHelp}
       />
+      <Toggle checked={getParam(c, "movement") === "on"} onChange={(on) => set("movement", on ? "on" : "", false)}>
+        {tx.movement}
+      </Toggle>
       {c.widget === "streak" && (
         <Segmented
           label={tx.fire}
@@ -290,12 +293,12 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
       )}
 
       <div className={s.pair}>
-        <Field label={tx.title} value={getParam(c, "title")} onChange={(v) => set("title", v)} help={tx.titleHelp(name)} />
+        <Field label={tx.title} value={getParam(c, "title")} onChange={(v) => set("title", v)} help={tx.titleHelp[c.widget]} />
         <Field
           label={tx.subtitle}
           value={getParam(c, "subtitle")}
           onChange={(v) => set("subtitle", v)}
-          help={c.widget === "stats" ? tx.subtitleHelpStats : tx.subtitleHelpNone}
+          help={tx.subtitleHelp}
         />
       </div>
 

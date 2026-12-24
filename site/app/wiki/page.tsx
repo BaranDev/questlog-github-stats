@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Place from "@/components/Place";
 import Footer from "@/components/Footer";
-import Rune from "@/components/Rune";
 import JsonLd, { faqPage } from "@/components/JsonLd";
 import { Code, Faq, Shot } from "@/components/Doc";
 import { TAGS } from "@/components/tags";
 import { FIRES, OPTIONS, STATS_ROWS } from "@/components/reference";
 import { PreviewLinks } from "@/components/Preview";
-import { RUNES, THEMES, REPO, HOST, ogImages, card, cardName, DECORATIONS, sceneName, snap, type Widget } from "@/components/data";
+import { THEMES, REPO, HOST, ogImages, card, cardName, DECORATIONS, sceneName, snap, type Widget } from "@/components/data";
 import { m, rich } from "@/i18n";
 import w from "./wiki.module.css";
 
@@ -27,7 +26,6 @@ const TOC = [
   ["getting-started", m.wiki.toc.gettingStarted],
   ["cards", m.wiki.toc.cards],
   ["fire", m.wiki.toc.fire],
-  ["runes", m.wiki.toc.runes],
   ["scenes", m.wiki.toc.scenes],
   ["decorations", m.wiki.toc.decorations],
   ["options", m.wiki.toc.options],
@@ -39,26 +37,25 @@ const TOC = [
 
 const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 
-const SNIPPET = `![My Character Sheet](${HOST}/you/stats/forest)`;
+const SNIPPET = `![My GitHub stats](${HOST}/you/stats/forest)`;
 const PICTURE = `<picture>
   <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">
-  <img alt="My Character Sheet" src="${HOST}/you/stats/forest">
+  <img alt="My GitHub stats" src="${HOST}/you/stats/forest">
 </picture>`;
 const DECO_PICTURE = `<picture>
   <source media="(prefers-color-scheme: dark)" srcset="${HOST}/decorations/raven-moon?title=Connect&time=night">
   <img alt="Connect" src="${HOST}/decorations/raven-moon?title=Connect">
 </picture>`;
 
-const CLASSES = m.wiki.cards.classRows.map(({ lang, cls }) => [lang, cls]);
-
 const LEVELS = [2, 3, 4, 5, 10, 15, 20, 30, 50];
 
 const EXAMPLES: [string, Widget, string, string][] = [
   ["title=My Journey", "stats", "&title=My%20Journey", m.wiki.options.examples.title],
   ["subtitle=Full Stack Developer", "stats", "&subtitle=Full%20Stack%20Developer", m.wiki.options.examples.subtitle],
-  ["labels=commits:Deeds,prs:Pacts", "stats", "&labels=commits:Deeds,prs:Pacts", m.wiki.options.examples.labels],
+  ["labels=commits:Saves,prs:Pulls", "stats", "&labels=commits:Saves,prs:Pulls", m.wiki.options.examples.labels],
   ["hide=prs,stars", "stats", "&hide=prs,stars", m.wiki.options.examples.hide],
   ["hide=html,css", "languages", "&hide=html,css", m.wiki.options.examples.hideLangs],
+  ["movement=on", "streak", "&movement=on", m.wiki.options.examples.movement],
   ["animate=false", "streak", "&animate=false", m.wiki.options.examples.animate],
   ["pixels=chunky", "stats", "&pixels=chunky", m.wiki.options.examples.pixels],
   ["labels=typescript:TS,python:Py", "languages", "&labels=typescript:TS,python:Py", m.wiki.options.examples.labelsLangs],
@@ -66,7 +63,7 @@ const EXAMPLES: [string, Widget, string, string][] = [
   ["values=current:Forever", "streak", "&values=current:Forever", m.wiki.options.examples.valuesStreak],
   ["note=Open to work|DMs open", "stats", "&note=Open%20to%20work|DMs%20open", m.wiki.options.examples.note],
   ["title_color=FF6B35", "streak", "&title_color=FF6B35", m.wiki.options.examples.titleColor],
-  ["text_color=7A1F1F", "stats", "&text_color=7A1F1F", m.wiki.options.examples.textColor],
+  ["text_color=9BE7FF", "stats", "&text_color=9BE7FF", m.wiki.options.examples.textColor],
   ["outline_color=3B1F5C", "streak", "&outline_color=3B1F5C", m.wiki.options.examples.outlineColor],
 ];
 
@@ -124,8 +121,8 @@ export default function Wiki() {
 
             <section id="cards" className={w.section}>
               <h2>{m.wiki.cards.title}</h2>
-              <h3>{m.wiki.cards.sheetTitle}</h3>
-              <Shot src={card("stats", "castle")} alt={m.wiki.cards.sheetAlt} />
+              <h3>{m.wiki.cards.statsTitle}</h3>
+              <Shot src={card("stats", "castle")} alt={m.wiki.cards.statsAlt} />
               <table className={w.table}>
                 <thead>
                   <tr>
@@ -157,28 +154,9 @@ export default function Wiki() {
                 ))}
               </div>
 
-              <h3>{m.wiki.cards.classesTitle}</h3>
-              <p>{m.wiki.cards.classes}</p>
-              <table className={`${w.table} ${w.compact}`}>
-                <thead>
-                  <tr>
-                    <th>{m.wiki.cards.topLanguage}</th>
-                    <th>{m.wiki.cards.classHeader}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CLASSES.map(([lang, cls]) => (
-                    <tr key={cls}>
-                      <td>{lang}</td>
-                      <td className={w.gold}>{cls}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <h3>{m.wiki.cards.spellbookTitle}</h3>
-              <Shot src={card("languages", "fairy-garden")} alt={m.wiki.cards.spellbookAlt} />
-              <p>{m.wiki.cards.spellbook}</p>
+              <h3>{m.wiki.cards.languagesTitle}</h3>
+              <Shot src={card("languages", "fairy-garden")} alt={m.wiki.cards.languagesAlt} />
+              <p>{m.wiki.cards.languages}</p>
 
               <h3>{m.wiki.cards.fireTitle}</h3>
               <Shot src={card("streak", "forest")} alt={m.wiki.cards.fireAlt} />
@@ -186,7 +164,6 @@ export default function Wiki() {
                 <li>{rich(m.wiki.cards.fireCurrent, TAGS)}</li>
                 <li>{rich(m.wiki.cards.fireBest, TAGS)}</li>
                 <li>{rich(m.wiki.cards.fireTotal, TAGS)}</li>
-                <li>{m.wiki.cards.fireNames}</li>
               </ul>
             </section>
 
@@ -205,20 +182,6 @@ export default function Wiki() {
               </div>
             </section>
 
-            <section id="runes" className={w.section}>
-              <h2>{m.wiki.runes.title}</h2>
-              <p>{m.wiki.runes.intro}</p>
-              <ul className={w.runes}>
-                {RUNES.map((r) => (
-                  <li key={r.lang}>
-                    <Rune rune={r} size={5} />
-                    <span>{r.lang}</span>
-                    <small>{r.rune}</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
             <section id="scenes" className={w.section}>
               <h2>{m.wiki.scenes.title}</h2>
               <p>{m.wiki.scenes.intro}</p>
@@ -229,7 +192,7 @@ export default function Wiki() {
                     <div key={scene} id={`scene-${scene}`} className={w.scene}>
                       <h4>
                         <code>scene={scene}</code>
-                        <span>{m.wiki.scenes.cardsLabel(cardName("streak", scene))}</span>
+                        <span>{sceneName(scene)}</span>
                       </h4>
                       <div className={w.variations}>
                         {WIDGETS.map((wd) =>
@@ -237,7 +200,7 @@ export default function Wiki() {
                             <Shot
                               key={wd + time}
                               src={card(wd, scene, `&time=${time}${wd === "streak" ? "&fire=themed" : ""}`)}
-                              alt={m.wiki.scenes.alt(cardName(wd, scene), sceneName(scene), time)}
+                              alt={m.wiki.scenes.alt(cardName(wd), sceneName(scene), time)}
                             />
                           )),
                         )}
@@ -313,7 +276,7 @@ export default function Wiki() {
                       <span>{text}</span>
                       <small>{`/${wd}?user=BaranDev${extra}`.replace(/%20/g, " ")}</small>
                     </figcaption>
-                    <Shot src={`/${wd}?user=BaranDev${extra}`} alt={m.wiki.options.exampleAlt(cardName(wd, "forest"), label)} />
+                    <Shot src={`/${wd}?user=BaranDev${extra}`} alt={m.wiki.options.exampleAlt(cardName(wd), label)} />
                   </figure>
                 ))}
                 <figure className={w.example}>
@@ -347,7 +310,7 @@ export default function Wiki() {
               <h2>{m.wiki.limits.title}</h2>
               <ul className={w.list}>
                 <li>{rich(m.wiki.limits.every12, TAGS)}</li>
-                <li>{rich(m.wiki.limits.scribe, TAGS)}</li>
+                <li>{rich(m.wiki.limits.first, TAGS)}</li>
                 <li>{rich(m.wiki.limits.hourly, TAGS)}</li>
                 <li>{rich(m.wiki.limits.private, TAGS)}</li>
               </ul>

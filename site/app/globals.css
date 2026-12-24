@@ -161,11 +161,6 @@ pre code {
   white-space: nowrap;
 }
 
-.rune {
-  display: block;
-  flex: none;
-}
-
 /* Words set straight on a painting, as on the cards: gold with a dark edge and a hard shadow. */
 .sign {
   color: var(--gold);

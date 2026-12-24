@@ -523,7 +523,7 @@ export default function ProfileBuilder() {
     setFlash(findSpots(r.text, env.host).findIndex((x) => x.start === r.start));
     setAdding(false);
     if (narrow) setTab("preview");
-    say(m.builder.profile.added(cardName(w, scene), narrow));
+    say(m.builder.profile.added(cardName(w), narrow));
   };
 
   const addDecoration = (name: string) => {

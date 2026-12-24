@@ -57,8 +57,8 @@ export const builder = {
     tourSkipped: "Tour skipped. How does this work? at the top shows it again.",
     pixelsSet: (to: "fine" | "chunky") => `Every card now uses ${to} pixels.`,
     loadedReadme: "Loaded your README from GitHub. Your cards go in next to it.",
-    removed: (name: string) => `Removed the ${name}.`,
-    added: (name: string, narrow: boolean) => `Added the ${name}. ${narrow ? "Tap" : "Click"} it in the preview to change it.`,
+    removed: (name: string) => `Removed: ${name}.`,
+    added: (name: string, narrow: boolean) => `Added: ${name}. ${narrow ? "Tap" : "Click"} it in the preview to change it.`,
     addedDecoration: (name: string, narrow: boolean) =>
       `Added the ${name} decoration. ${narrow ? "Tap" : "Click"} it in the preview to change its title.`,
     copyFailed: "Your browser didn't let us copy. Select all of your README text and copy it yourself.",
@@ -66,9 +66,9 @@ export const builder = {
       tryAgain: "Try again",
       checkNow: "Check now",
       placeholder: (login: string) =>
-        `We're fetching ${login}'s GitHub stats for the first time. Until they arrive your cards say <b>"The scribe is inking your sheet"</b>. That's normal: it takes a few seconds, and the preview updates by itself.`,
-      unknown: (login: string) => `GitHub has no account named <b>${login}</b>, so the cards say "No adventurer by that name".`,
-      busy: "The card painter is busy right now, so some cards may show a busy message. Wait a minute, then try again.",
+        `We're fetching ${login}'s GitHub stats for the first time. Until they arrive your cards say <b>"Getting your numbers"</b>. That's normal: it takes a few seconds, and the preview updates by itself.`,
+      unknown: (login: string) => `GitHub has no account named <b>${login}</b>, so the cards say "No GitHub user with that name".`,
+      busy: "questlog is busy right now, so some cards may show a busy message. Wait a minute, then try again.",
       failed: "We couldn't reach GitHub just now. Try again in a minute.",
       offline: "We couldn't reach questlog. Check your connection. Try again in a minute.",
     },
@@ -91,7 +91,7 @@ export const builder = {
     tour: {
       addFirst: {
         title: "Add your first card",
-        body: "Add a card puts a card, or a painted decoration banner, where your cursor is in the text. Let's add a Character Sheet with your stats.",
+        body: "Add a card puts a card, or a painted decoration banner, where your cursor is in the text. Let's add one with your stats.",
         action: "Add one for me",
         bodyNoLogin: "Add a card puts a painted decoration banner where your cursor is in the text. Let's add one with a title you can change.",
       },
@@ -140,8 +140,8 @@ export const builder = {
     sub: "A template replaces your text. Undo brings it back.",
     names: { simple: "Simple", details: "Some details", everything: "The most detailed" } as Record<string, string>,
     describe: {
-      simple: "A banner, a line about you, your Character Sheet and a footer.",
-      details: "Banners for each section, with your Character Sheet, Spellbook and Campfire.",
+      simple: "A banner, a line about you, your stats and a footer.",
+      details: "Banners for each section, with your stats, languages and streak.",
       everything: "Every card and all seven decorations, section by section.",
     } as Record<string, string>,
     describeNoLogin: {
@@ -161,7 +161,7 @@ export const builder = {
     contact: "Get In Touch",
     banner: "Banner",
     alt: (login: string, widget: string) =>
-      `${login}'s ${widget === "stats" ? "Character Sheet" : widget === "languages" ? "Spellbook" : "Campfire"}`,
+      `${login}'s ${widget === "stats" ? "GitHub stats" : widget === "languages" ? "Top languages" : "GitHub streak"}`,
     intro: (name: string) => `# Hi, I'm ${name}\n\nA line or two about you: what you build, what you're learning, how to reach you.`,
     introOther: "## A heading for your page\n\nA line or two about it.",
     skillsText: "- The languages and tools you use most",

@@ -71,7 +71,7 @@
 }
 
 :root:has([data-place="witch-cottage"]) {
-  --ground: light-dark(#efcbdc, #4c3a68);
+  --ground: light-dark(#3f2250, #2b1f4e);
   --left: url("/static/ground/witch-cottage-left.webp");
   --right: url("/static/ground/witch-cottage-right.webp");
 }
@@ -112,8 +112,8 @@
   --right: url("/static/ground/observatory-right.webp");
 }
 
-/* the four places that are bright by day take dark ink then */
-:root:has([data-place="castle-sky"], [data-place="fairy-garden"], [data-place="witch-cottage"], [data-place="cloud-kingdom"]) {
+/* the three places that are bright by day take dark ink then */
+:root:has([data-place="castle-sky"], [data-place="fairy-garden"], [data-place="cloud-kingdom"]) {
   --text: light-dark(var(--ink), var(--parch));
   --title: light-dark(var(--ink), var(--gold));
 }
@@ -127,11 +127,6 @@
   :root:not([data-time="night"]):has([data-place="fairy-garden"]) {
     --left: url("/static/ground/fairy-garden-day-left.webp");
     --right: url("/static/ground/fairy-garden-day-right.webp");
-  }
-
-  :root:not([data-time="night"]):has([data-place="witch-cottage"]) {
-    --left: url("/static/ground/witch-cottage-day-left.webp");
-    --right: url("/static/ground/witch-cottage-day-right.webp");
   }
 
   :root:not([data-time="night"]):has([data-place="cloud-kingdom"]) {
@@ -148,11 +143,6 @@
 :root[data-time="day"]:has([data-place="fairy-garden"]) {
   --left: url("/static/ground/fairy-garden-day-left.webp");
   --right: url("/static/ground/fairy-garden-day-right.webp");
-}
-
-:root[data-time="day"]:has([data-place="witch-cottage"]) {
-  --left: url("/static/ground/witch-cottage-day-left.webp");
-  --right: url("/static/ground/witch-cottage-day-right.webp");
 }
 
 :root[data-time="day"]:has([data-place="cloud-kingdom"]) {

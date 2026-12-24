@@ -6,7 +6,7 @@ import Pic from "../Pic";
 import Place from "../Place";
 import { LOGIN } from "../builder/cards";
 import { probe, type Status } from "../probe";
-import { DECORATIONS, DEMO_USER, HOST, SCENES, card, cardName, sceneName, snap, type Widget } from "../data";
+import { DECORATIONS, DEMO_USER, HOST, SCENES, card, cardAlt, cardName, sceneName, snap, type Widget } from "../data";
 import { TAGS } from "../tags";
 import { m, rich } from "@/i18n";
 import s from "./home.module.css";
@@ -70,7 +70,7 @@ export default function Home() {
   const src = (w: Widget, time: "day" | "night") =>
     mine ? `/${login}/${w}/${scene}${time === "night" ? "/night" : ""}` : snap(card(w, scene, `${time === "night" ? "&time=night" : ""}&scale=2`));
   const who = mine ? login : DEMO_USER;
-  const lines = WIDGETS.map((w) => `![${cardName(w, scene)}](${HOST}/${LOGIN.test(name) ? name : "you"}/${w}/${scene})`).join("\n");
+  const lines = WIDGETS.map((w) => `![${cardAlt(w)}](${HOST}/${LOGIN.test(name) ? name : "you"}/${w}/${scene})`).join("\n");
 
   const copy = async () => {
     try {
@@ -110,7 +110,7 @@ export default function Home() {
             {SCENES.map((sc) => (
               <label key={sc} className={s.spot}>
                 <input type="radio" name="scene" value={sc} checked={sc === scene} onChange={() => setScene(sc)} />
-                <Pic day={`/art/${sc}/streak.webp`} night={`/art/${sc}/streak-night.webp`} w={320} h={128} alt="" />
+                <Pic day={`/art/${sc}/streak-steady.webp`} night={`/art/${sc}/streak-steady-night.webp`} w={320} h={128} alt="" />
                 <span className="sign">{sceneName(sc)}</span>
               </label>
             ))}
@@ -124,7 +124,7 @@ export default function Home() {
                 key={w}
                 day={src(w, "day")}
                 night={src(w, "night")}
-                alt={H.copy.alt(who, cardName(w, scene), sceneName(scene).toLowerCase())}
+                alt={H.copy.alt(who, cardAlt(w), sceneName(scene).toLowerCase())}
               />
             ))}
           </div>
@@ -166,7 +166,7 @@ export default function Home() {
             <dl className={s.rows}>
               {WIDGETS.map((w) => (
                 <div key={w}>
-                  <dt>{cardName(w, scene)}</dt>
+                  <dt>{cardName(w)}</dt>
                   <dd>{rich(H.copy.about[w], TAGS)}</dd>
                 </div>
               ))}
@@ -182,7 +182,7 @@ export default function Home() {
               const at = (time: string) => snap(`/demo/streak?scene=${scene}&streak=${n}&time=${time}&scale=2`);
               return (
                 <li key={n}>
-                  <Pic day={at("day")} night={at("night")} alt={H.fire.alt(cardName("streak", scene), n)} />
+                  <Pic day={at("day")} night={at("night")} alt={H.fire.alt(n)} />
                   <strong>{H.fire.steps[i].name}</strong> {H.fire.steps[i].days}
                 </li>
               );

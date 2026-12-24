@@ -5,7 +5,6 @@ import type { Tags } from "@/i18n";
 export const LINKS = {
   builder: "/builder",
   options: "/wiki#options",
-  runes: "/wiki#runes",
   decorations: "/wiki#decorations",
   stats: "/github-stats-card",
   streak: "/github-streak-card",
