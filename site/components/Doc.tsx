@@ -24,7 +24,7 @@ export function Shot({ src, alt, scale = 2, h = 128, dark }: { src: string; alt:
 
 export function Code({ children }: { children: string }) {
   return (
-    <pre className={w.code}>
+    <pre className={w.code} tabIndex={0}>
       <code>{children}</code>
     </pre>
   );

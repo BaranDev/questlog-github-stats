@@ -123,6 +123,9 @@ type Toast = { text: string; undo?: boolean; error?: boolean; n: number };
 
 type Pixels = "fine" | "chunky" | "mixed";
 
+/** Every card address in the text, to tell a changed card from changed words. */
+const cardAddresses = (spots: Spot[], text: string) => spots.flatMap((sp) => sp.urls.map((u) => text.slice(u.start, u.end))).join("\n");
+
 /** Whether a card (and its night card, in a picture block) draws chunky pixels. */
 const chunky = (sp: Spot) => getParam(sp.card, "pixels") === "chunky";
 
@@ -277,6 +280,7 @@ export default function ProfileBuilder() {
   const [adding, setAdding] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [tourAsk, setTourAsk] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [original, setOriginal] = useState<string | null>(null);
   const [tab, setTab] = useState<"write" | "preview">("preview");
@@ -330,11 +334,16 @@ export default function ProfileBuilder() {
     return () => window.clearTimeout(t);
   }, [ready, profile, text, theme, tour, coached, purpose, original, changed, copied]);
 
-  // typing settles for a moment before the preview redraws, so cards are not asked for on every key
+  // the server draws each version of a card, so it is not asked at every key: what is typed in a card's options shows
+  // with Update preview, Enter or Done, and typing in the text once it settles, later when a card in it changed
+  const draw = () => setShown(text);
+  const unseen = text !== shown;
   useEffect(() => {
-    const t = window.setTimeout(() => setShown(text), 400);
+    if (sel !== null || !unseen) return;
+    const wait = cardAddresses(spots, text) === cardAddresses(shownSpots, shown) ? 400 : 1500;
+    const t = window.setTimeout(() => setShown(text), wait);
     return () => window.clearTimeout(t);
-  }, [text]);
+  }, [text, sel]);
 
   useEffect(() => {
     if (!profile) return;
@@ -429,8 +438,20 @@ export default function ProfileBuilder() {
   };
   const say = (t: string, o: { undo?: boolean; error?: boolean } = {}) => setToast({ text: t, ...o, n: Date.now() });
 
+  const closeOptions = () => {
+    draw();
+    setSel(null);
+  };
+  /** Shows the pane a step of the tour points into; the text and its buttons are behind an open card's options. */
+  const showPane = (t: "write" | "preview") => {
+    setTab(t);
+    if (t === "write" && sel !== null) closeOptions();
+  };
+
   // the tour opens by itself once, right after the login; its steps are fixed when it opens
   const openCoach = () => {
+    setTourAsk(false);
+    setSel(null);
     setCoach(coachSteps(purpose, spots.length === 0, () => (noLogin ? addDecoration("reading-nook") : add("stats", "forest")), noLogin));
     setCoachOpen(true);
   };
@@ -589,6 +610,7 @@ export default function ProfileBuilder() {
     if (shown === text) return setSel(i);
     const was = shownSpots[i];
     if (!was) return;
+    draw();
     const said = shown.slice(was.start, was.end);
     const same = spots.flatMap((x, j) => (text.slice(x.start, x.end) === said ? [j] : []));
     if (same.length) setSel(same.reduce((a, b) => (Math.abs(b - i) < Math.abs(a - i) ? b : a)));
@@ -702,8 +724,10 @@ export default function ProfileBuilder() {
       count={spots.length}
       onChange={change}
       onRemove={remove}
-      onClose={() => setSel(null)}
+      onClose={closeOptions}
       onStep={step}
+      onDraw={narrow ? undefined : draw}
+      behind={unseen}
     />
   );
 
@@ -711,7 +735,7 @@ export default function ProfileBuilder() {
     <div className={s.page}>
       <header className={s.head}>
         <p className={s.lede}>{other ? m.builder.profile.ledeOther : m.builder.profile.ledeProfile}</p>
-        <button type="button" className={`btn ${s.quiet}`} onClick={openCoach}>
+        <button type="button" className={`btn ${s.quiet}`} onClick={() => (sel !== null && unseen ? setTourAsk(true) : openCoach())}>
           <CircleHelp aria-hidden="true" />
           {m.builder.profile.howItWorks}
         </button>
@@ -847,7 +871,7 @@ export default function ProfileBuilder() {
           {!narrow && options ? (
             <>
               <div className={s.paneHead}>
-                <button type="button" className={`btn ${s.quiet}`} onClick={() => setSel(null)}>
+                <button type="button" className={`btn ${s.quiet}`} onClick={closeOptions}>
                   <ArrowLeft aria-hidden="true" />
                   {m.builder.profile.backToText}
                 </button>
@@ -856,7 +880,10 @@ export default function ProfileBuilder() {
                 ref={optionsPane}
                 tabIndex={-1}
                 className={s.paneScroll}
-                onKeyDown={(e) => e.key === "Escape" && setSel(null)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") closeOptions();
+                  if (e.key === "Enter" && e.target instanceof HTMLInputElement) draw();
+                }}
               >
                 {options}
               </div>
@@ -1009,7 +1036,7 @@ export default function ProfileBuilder() {
 
       <Sheet open={templatesOpen} onClose={() => setTemplatesOpen(false)} label={m.builder.templates.title}>
         <div className={s.opts}>
-          <h3 className={`display ${s.optsName}`}>{m.builder.templates.title}</h3>
+          <h2 className={`display ${s.optsName}`}>{m.builder.templates.title}</h2>
           <p className={s.help}>{m.builder.templates.sub}</p>
           <div className={s.choices}>
             {original !== null && (
@@ -1035,7 +1062,7 @@ export default function ProfileBuilder() {
       </Sheet>
       <Sheet open={resetOpen} onClose={() => setResetOpen(false)} label={m.builder.profile.resetTitle}>
         <div className={s.opts}>
-          <h3 className={`display ${s.optsName}`}>{m.builder.profile.resetTitle}</h3>
+          <h2 className={`display ${s.optsName}`}>{m.builder.profile.resetTitle}</h2>
           <p className={s.help}>{m.builder.profile.resetText}</p>
           <div className={s.stepButtons}>
             <button type="button" className="btn btn-ghost" onClick={() => setResetOpen(false)}>
@@ -1057,6 +1084,37 @@ export default function ProfileBuilder() {
           </div>
         </div>
       </Sheet>
+      <Sheet open={tourAsk} onClose={() => setTourAsk(false)} label={m.builder.profile.tourAsk.title}>
+        <div className={s.opts}>
+          <h2 className={`display ${s.optsName}`}>{m.builder.profile.tourAsk.title}</h2>
+          <p className={s.help}>{m.builder.profile.tourAsk.text}</p>
+          <div className={s.stepButtons}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                draw();
+                openCoach();
+              }}
+            >
+              {m.builder.profile.tourAsk.save}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                edit(shown);
+                openCoach();
+              }}
+            >
+              {m.builder.profile.tourAsk.drop}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setTourAsk(false)}>
+              {m.builder.profile.tourAsk.cancel}
+            </button>
+          </div>
+        </div>
+      </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} label={m.builder.profile.addCard}>
         <AddCard
           scene={lastScene}
@@ -1068,7 +1126,7 @@ export default function ProfileBuilder() {
           noLogin={noLogin}
         />
       </Sheet>
-      <Sheet open={narrow && !!options} onClose={() => setSel(null)} label={m.builder.profile.cardOptions}>
+      <Sheet open={narrow && !!options} onClose={closeOptions} label={m.builder.profile.cardOptions}>
         {options}
       </Sheet>
       <Sheet
@@ -1101,7 +1159,7 @@ export default function ProfileBuilder() {
           />
         )}
       </Sheet>
-      {coachOpen && <Coach steps={coach} onTab={setTab} onDone={endCoach} />}
+      {coachOpen && <Coach steps={coach} onTab={showPane} onDone={endCoach} />}
 
       {toast && <ToastNote key={toast.n} toast={toast} onUndo={undo} />}
     </div>

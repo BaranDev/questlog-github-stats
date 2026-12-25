@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { m } from "@/i18n";
 import { ChevronDown, TriangleAlert, X } from "lucide-react";
+import ColorPicker from "./ColorPicker";
 import s from "./builder.module.css";
 
 type FieldProps = {
@@ -164,43 +165,61 @@ const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 /** A hex color without its "#", or nothing. */
 export const hex = (v: string) => (HEX.test(v.trim()) ? v.trim().replace("#", "").toUpperCase() : "");
 
-/** The system color picker next to a hex field; empty means the scene's own color. Only a whole color reaches the
- * card, so a half-typed one never draws an error card. */
-export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+/** A swatch that opens the color picker, next to a hex field; empty means the scene's own color. Only a whole color reaches the
+ * card, so a half-typed one never draws an error card. `done` marks a finished pick, not a step on the way to one. */
+export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string, done?: boolean) => void }) {
   const [draft, setDraft] = useState(value);
+  const [open, setOpen] = useState(false);
+  const swatch = useRef<HTMLButtonElement>(null);
+  const id = useId();
   useEffect(() => {
     setDraft((d) => (hex(d) === hex(value) ? d : value));
   }, [value]);
   const h = hex(draft);
   const full = h.length === 3 ? h.replace(/(.)/g, "$1$1") : h;
-  const type = (v: string) => {
+  const type = (v: string, done = false) => {
     setDraft(v);
-    if (hex(v) || !v.trim()) onChange(hex(v));
+    if (hex(v) || !v.trim()) onChange(hex(v), done);
   };
   return (
-    <div className={s.color}>
-      <input
-        type="color"
-        value={full ? `#${full.toLowerCase()}` : "#000000"}
-        data-empty={!full || undefined}
-        onChange={(e) => type(e.target.value.replace("#", "").toUpperCase())}
+    <div
+      className={s.color}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        // Escape closes the picker first, then what is around it
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        swatch.current?.focus();
+      }}
+    >
+      <button
+        ref={swatch}
+        type="button"
+        className={s.colorBtn}
         aria-label={m.builderParts.ui.pickColor(label)}
-      />
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <span data-empty={!full || undefined} style={full ? { background: `#${full}` } : undefined} />
+      </button>
       <Field
         label={label}
         value={draft}
-        onChange={type}
+        onChange={(v) => type(v)}
         maxLength={7}
         error={draft.trim() && !h ? m.builderParts.ui.hexError : undefined}
         help={draft ? undefined : m.builderParts.ui.hexEmpty}
         end={
           draft ? (
-            <button type="button" className={s.clear} onClick={() => type("")} aria-label={m.builderParts.ui.resetColor(label)}>
+            <button type="button" className={s.clear} onClick={() => type("", true)} aria-label={m.builderParts.ui.resetColor(label)}>
               <X aria-hidden="true" />
             </button>
           ) : undefined
         }
       />
+      {open && <ColorPicker id={id} label={m.builderParts.ui.pickColor(label)} value={full} onChange={type} />}
     </div>
   );
 }

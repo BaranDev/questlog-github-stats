@@ -54,12 +54,20 @@ pub(super) async fn serve_card<F: Fetcher>(
     if app.store.people.is_blocked(&req.user) {
         return message_cached(&app, w, req.look, REMOVED.into(), "removed", PAGE, ip).await;
     }
-    if let Some((stats, fresh)) = app.store.get(&req.user, now) {
+    if let Some((mut stats, fresh)) = app.store.get(&req.user, now) {
         if !fresh {
             app.queue.refresh(&req.user); // its own lane: never counts against an IP or the new-login cap
         }
         if let Some(readme) = person_asking(&headers) {
             app.store.people.card(&req.user, &uri.to_string(), readme, now);
+        }
+        if w == Widget::Visitors {
+            // a look at the README, or at the card itself; previews on questlog's own pages are none
+            let ours = headers.get("sec-fetch-site").is_some_and(|v| v == "same-origin");
+            let v = if person_asking(&headers).is_some() && !ours { app.store.visits.count(&req.user, now) } else { app.store.visits.get(&req.user) };
+            (stats.visits, stats.visits_since) = (v.n, v.since);
+            // never kept on the way, or the next look would not get here
+            return render_card(&app, req, stats, NO_CACHE, ip).await;
         }
         if w.has_own_painting() && stats.months.is_empty() {
             app.queue.refresh(&req.user); // saved before 2.2, without the months and the repos
@@ -244,7 +252,10 @@ pub(super) async fn render_image<F: Fetcher>(
         let t = std::time::Instant::now();
         let bytes = Arc::new(job()?);
         let drew = t.elapsed().as_millis();
-        keep.cache.put(key, bytes.clone());
+        // a count is only right once, so keeping its card would just fill the cache
+        if !(w == Widget::Visitors && kind == "card") {
+            keep.cache.put(key, bytes.clone());
+        }
         Some((bytes, drew))
     });
     match out.await.ok().flatten() {

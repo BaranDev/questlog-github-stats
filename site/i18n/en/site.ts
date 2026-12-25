@@ -110,6 +110,7 @@ export const home = {
       stats: "Your <stats>GitHub stats</stats>: a level from lifetime contributions, with commits, PRs, stars, reviews and more.",
       languages: "Your <languages>top five languages</languages> by code, each with its share.",
       streak: "Your current and best <streak>GitHub streak</streak>, and how far the next fire is.",
+      visitors: "How often your README was looked at, and since when. Pick it in the <builder>profile builder</builder>.",
     },
     alt: (user: string, card: string, scene: string) => `${user}'s ${card} card in the ${scene} scene`,
   },
@@ -182,9 +183,9 @@ export const catalog = {
     "guild-hall": "Guild hall",
     observatory: "Observatory",
   },
-  cards: { stats: "Stats card", languages: "Languages card", streak: "Streak card", forest: "Forest card", quests: "Quests card" },
+  cards: { stats: "Stats card", languages: "Languages card", streak: "Streak card", visitors: "Visitors card", forest: "Forest card", quests: "Quests card" },
   /** The same for a README, where the words stand alone. */
-  alts: { stats: "GitHub stats", languages: "Top languages", streak: "GitHub streak", forest: "Contribution forest", quests: "Recent repositories" },
+  alts: { stats: "GitHub stats", languages: "Top languages", streak: "GitHub streak", visitors: "Visitors", forest: "Contribution forest", quests: "Recent repositories" },
   decorations: {
     "reading-nook": "Reading nook",
     workbench: "Workbench",
@@ -222,6 +223,7 @@ export const catalog = {
     movementTitle: "Creatures move around",
     movementNote: "With movement=on the creatures walk, hop and fly in a loop of five seconds. Without it they stay where they are.",
     movementRow: (card: string) => `${card}, creatures moving`,
+    counterNote: "How often the card was loaded, and since when. It goes up by one with every look at your README.",
     ownNotes: {
       forest: "Twelve trees for the last twelve months, each in the weather of its month and as big as the month was. The best month has a door, lanterns and an owl.",
       quests: "The three repositories you pushed to last, each a notice on the board, sealed in the color of its language.",

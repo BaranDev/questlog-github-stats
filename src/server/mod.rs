@@ -676,6 +676,31 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn every_look_at_the_visitors_card_counts_once() {
+        let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
+        app.store.put(derive(&RawUser { login: "ana".into(), ..Default::default() }, now_secs())).unwrap();
+        let (camo, browser) = (("user-agent", "github-camo (abc)"), ("user-agent", "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0"));
+        let mut cards = Vec::new();
+        for headers in [&[camo][..], &[camo], &[browser]] {
+            let (kind, cache, body) = get(&format!("{base}/ana/visitors/castle/night"), headers).await;
+            assert_eq!((kind.as_str(), cache.as_str()), ("card", NO_CACHE), "nobody on the way may keep it");
+            cards.push(body);
+        }
+        assert_eq!(app.store.visits.get("ana").n, 3);
+        assert!(cards[0] != cards[1] && cards[1] != cards[2], "each one shows its own count");
+        let (entries, ..) = app.cache.stats();
+        assert_eq!(entries, 0, "cards nobody will ask for again are not kept");
+        // a bot, and the builder's preview on questlog's own page
+        for headers in [&[("user-agent", "Mozilla/5.0 (compatible; Googlebot/2.1)")][..], &[browser, ("sec-fetch-site", "same-origin")]] {
+            assert_eq!(get(&format!("{base}/visitors?user=ana"), headers).await.0, "card");
+        }
+        get(&format!("{base}/nobody-yet/visitors"), &[camo]).await;
+        get(&format!("{base}/ana/stats"), &[camo]).await;
+        assert_eq!((app.store.visits.get("ana").n, app.store.visits.get("nobody-yet").n), (3, 0));
+        assert_eq!(get(&format!("{base}/demo/visitors"), &[camo]).await.0, "card");
+    }
+
+    #[tokio::test]
     async fn admin_health_lists_the_people_who_used_it() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
         app.store.put(derive(&RawUser { login: "ana".into(), followers: 7, ..Default::default() }, now_secs())).unwrap();

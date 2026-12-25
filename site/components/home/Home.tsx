@@ -6,7 +6,7 @@ import Pic from "../Pic";
 import Place from "../Place";
 import { LOGIN } from "../builder/cards";
 import { probe, type Status } from "../probe";
-import { DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardName, hasOwnPainting, sceneName, snap, type Widget } from "../data";
+import { COUNTER, DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardName, hasOwnPainting, sceneName, snap, type Widget } from "../data";
 import { TAGS } from "../tags";
 import { m, rich } from "@/i18n";
 import s from "./home.module.css";
@@ -155,7 +155,7 @@ export default function Home() {
                 {said}
               </p>
             </form>
-            <pre className={`well ${s.lines}`}>
+            <pre className={`well ${s.lines}`} tabIndex={0}>
               <code>{lines}</code>
             </pre>
             <button type="button" className="btn" onClick={copy} aria-live="polite">
@@ -164,7 +164,7 @@ export default function Home() {
             </button>
             <p>{rich(H.copy.where, TAGS)}</p>
             <dl className={s.rows}>
-              {SCENE_WIDGETS.map((w) => (
+              {([...SCENE_WIDGETS, COUNTER] as const).map((w) => (
                 <div key={w}>
                   <dt>{cardName(w)}</dt>
                   <dd>{rich(H.copy.about[w], TAGS)}</dd>
@@ -199,7 +199,7 @@ export default function Home() {
                 <Pic day={src(w, "day")} night={src(w, "night")} alt={H.own.alt(who, cardAlt(w).toLowerCase())} />
                 <figcaption>
                   <strong>{H.own.cards[w].name}</strong> {H.own.cards[w].text}
-                  <pre className={`well ${s.lines}`}>
+                  <pre className={`well ${s.lines}`} tabIndex={0}>
                     <code>{line(w)}</code>
                   </pre>
                 </figcaption>

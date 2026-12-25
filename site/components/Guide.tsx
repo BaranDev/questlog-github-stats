@@ -5,7 +5,7 @@ import JsonLd, { faqPage } from "./JsonLd";
 import { PreviewLinks } from "./Preview";
 import { Code, Faq, Shot } from "./Doc";
 import { TAGS } from "./tags";
-import { DECORATIONS, OWN_WIDGETS, SCENES, card, cardAlt, cardName, sceneName, snap, type Widget } from "./data";
+import { DECORATIONS, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardName, sceneName, snap } from "./data";
 import { FIRES, STATS_ROWS } from "./reference";
 import { m, rich } from "@/i18n";
 import type { Block, Guide as GuideText } from "@/i18n/en/guides";
@@ -13,7 +13,7 @@ import w from "@/app/wiki/wiki.module.css";
 
 const G = m.guides;
 /** The cards that have a guide of their own. */
-type Guided = Exclude<Widget, (typeof OWN_WIDGETS)[number]>;
+type Guided = (typeof SCENE_WIDGETS)[number];
 const NAMES: Record<Guided, string> = {
   stats: G.list[0].link,
   streak: G.list[1].link,

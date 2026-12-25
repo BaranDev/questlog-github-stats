@@ -24,6 +24,7 @@ Put this in your README, with your login:
 | `/stats` | your level from lifetime contributions, commits, PRs, reviews, issues, stars, repos, followers and the total |
 | `/languages` | your top five languages by code, in one bar drawn to scale |
 | `/streak` | current and best streak, and how far the next fire is |
+| `/visitors` | how often the card was loaded, and since when |
 | `/forest` | your last twelve months as twelve trees, with streak, best and total |
 | `/quests` | the three repositories you pushed to last, with language and day |
 
@@ -91,6 +92,7 @@ Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](htt
 | `/stats` | `level`, `commits`, `prs`, `repos`, `stars`, `issues`, `reviews`, `followers`, `contributions`; `goal` (the words over the XP bar) in `values` and `hide` |
 | `/languages` | any language name, e.g. `typescript`, `c%23`, `c%2B%2B`; `percent` and `empty` in `labels` |
 | `/streak` | `current`, `best`, `total`; `days` in `labels`; `goal` in `values` and `hide` |
+| `/visitors` | `visits`, `since` in `labels` and `hide`; `visits` in `values` |
 | `/forest` | `current`, `best`, `total`; `jan` to `dec` in `labels` and `values`; `counts` and `months` in `hide` |
 | `/quests` | language names, `today`, `yesterday`, `days`, `months`, `years`, `empty` in `labels`; `1`, `2`, `3` in `values`; repository names in `hide` |
 

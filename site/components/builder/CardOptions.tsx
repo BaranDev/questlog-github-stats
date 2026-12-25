@@ -1,7 +1,7 @@
 "use client";
 
 import { m } from "@/i18n";
-import { Check, ChevronLeft, ChevronRight, Moon, Sun, SunMoon, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Moon, RefreshCw, Sun, SunMoon, Trash2 } from "lucide-react";
 import { DECORATIONS, THEMES, WIDGETS, cardName, decorationLabel, hasOwnPainting, type Widget } from "../data";
 import { decorationThumb, getParam, readPairs, sceneLabel, setParam, themeOf, thumb, writePairs, type Card, type Spot } from "./cards";
 import { CloseButton, ColorField, Field, Segmented, SelectField, Toggle } from "./ui";
@@ -16,6 +16,8 @@ const STATS_ROWS = (["level", "commits", "prs", "repos", "stars", "issues", "rev
 );
 const STREAK_ROWS = (["current", "best", "total", "days"] as const).map((k) => [k, tx.streakRows[k]]);
 const FOREST_ROWS = (["current", "best", "total"] as const).map((k) => [k, tx.streakRows[k]]);
+const VISITORS_ROWS = (["visits", "since"] as const).map((k) => [k, tx.visitorsRows[k]]);
+const WORDS: Partial<Record<Widget, string[][]>> = { streak: STREAK_ROWS, forest: FOREST_ROWS, visitors: VISITORS_ROWS };
 const VALUES_EXAMPLE: Record<Widget, string> = tx.valuesExample;
 /** Options that only mean something on one card, dropped when the card type changes. */
 const OWN: Record<string, Widget | "none"> = { fire: "streak", langs: "languages", labels: "none", values: "none", hide: "none" };
@@ -32,18 +34,22 @@ type Props = {
   onRemove: () => void;
   onClose: () => void;
   onStep: (d: -1 | 1) => void;
+  /** Draws the typed changes in the preview now; missing where the preview is out of sight. */
+  onDraw?: () => void;
+  /** The preview is behind the text. */
+  behind: boolean;
 };
 
 export default function CardOptions(props: Props) {
   return props.spot.card.widget === "decorations" ? <DecorationOptions {...props} /> : <WidgetOptions {...props} />;
 }
 
-function Head({ name, sub, index, count, onStep, onClose }: { name: string; sub: string } & Pick<Props, "index" | "count" | "onStep" | "onClose">) {
+function Head({ name, sub, index, count, onStep, onClose, onDraw }: { name: string; sub: string } & Pick<Props, "index" | "count" | "onStep" | "onClose" | "onDraw">) {
   return (
     <>
       <div className={s.optsHead}>
         <div>
-          <h3 className={`display ${s.optsName}`}>{name}</h3>
+          <h2 className={`display ${s.optsName}`}>{name}</h2>
           <p className={s.optsSub}>{sub}</p>
         </div>
         <div className={s.optsNav}>
@@ -63,27 +69,35 @@ function Head({ name, sub, index, count, onStep, onClose }: { name: string; sub:
           <CloseButton onClick={onClose} label={tx.closeOptions} />
         </div>
       </div>
-      <p className={s.optsHint}>{tx.liveHint}</p>
+      <p className={s.optsHint}>{onDraw ? tx.liveHint : tx.liveHintPhone}</p>
     </>
   );
 }
 
-function Foot({ onRemove, onClose }: Pick<Props, "onRemove" | "onClose">) {
+function Foot({ onRemove, onClose, onDraw, behind }: Pick<Props, "onRemove" | "onClose" | "onDraw" | "behind">) {
   return (
     <div className={s.optsFoot}>
-      <button type="button" className={`btn ${s.remove}`} onClick={onRemove}>
+      <button type="button" className={`btn ${s.remove}`} onClick={onRemove} title={tx.remove}>
         <Trash2 aria-hidden="true" />
-        {tx.remove}
+        <span>{tx.remove}</span>
       </button>
-      <button type="button" className="btn btn-primary" onClick={onClose}>
-        <Check aria-hidden="true" />
-        {tx.done}
-      </button>
+      <span className={s.optsEnd}>
+        {onDraw && (
+          <button type="button" className={`btn ${behind ? "btn-primary" : "btn-ghost"}`} onClick={() => behind && onDraw()} aria-disabled={!behind}>
+            <RefreshCw aria-hidden="true" />
+            {tx.updatePreview}
+          </button>
+        )}
+        <button type="button" className={`btn ${behind && onDraw ? "btn-ghost" : "btn-primary"}`} onClick={onClose}>
+          <Check aria-hidden="true" />
+          {tx.done}
+        </button>
+      </span>
     </div>
   );
 }
 
-function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, onStep }: Props) {
+function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, onStep, onDraw, behind }: Props) {
   const c = spot.card;
   const mode: Mode = spot.kind === "picture" && spot.dark ? "auto" : "single";
   const time: Time = mode === "auto" ? "auto" : c.night ? "night" : "day";
@@ -99,6 +113,7 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
         count={count}
         onStep={onStep}
         onClose={onClose}
+        onDraw={onDraw}
       />
       <fieldset className={s.group}>
         <legend className={s.label}>{tx.painting}</legend>
@@ -147,8 +162,8 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
           <fieldset className={s.group}>
             <legend className={s.label}>{tx.colors}</legend>
             <div className={s.colors}>
-              <ColorField label={tx.titleColor} value={getParam(c, "title_color")} onChange={(v) => set("title_color", v)} />
-              <ColorField label={tx.outlineColor} value={getParam(c, "outline_color")} onChange={(v) => set("outline_color", v)} />
+              <ColorField label={tx.titleColor} value={getParam(c, "title_color")} onChange={(v, done) => set("title_color", v, !done)} />
+              <ColorField label={tx.outlineColor} value={getParam(c, "outline_color")} onChange={(v, done) => set("outline_color", v, !done)} />
             </div>
           </fieldset>
           <Toggle checked={getParam(c, "animate") !== "false"} onChange={(on) => set("animate", on ? "" : "false", false)}>
@@ -161,12 +176,12 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
           )}
         </div>
       </details>
-      <Foot onRemove={onRemove} onClose={onClose} />
+      <Foot onRemove={onRemove} onClose={onClose} onDraw={onDraw} behind={behind} />
     </div>
   );
 }
 
-function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep }: Props) {
+function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep, onDraw, behind }: Props) {
   const c = spot.card as Card & { widget: Widget };
   const mode: Mode = spot.kind === "picture" && spot.dark ? "auto" : "single";
   const time: Time = mode === "auto" ? "auto" : c.night ? "night" : "day";
@@ -207,6 +222,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
         count={count}
         onStep={onStep}
         onClose={onClose}
+        onDraw={onDraw}
       />
 
       <fieldset className={s.group}>
@@ -337,12 +353,12 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
               </div>
             </fieldset>
           )}
-          {(c.widget === "streak" || c.widget === "forest") && (
+          {WORDS[c.widget] && (
             <fieldset className={s.group}>
               <legend className={s.label}>{tx.words}</legend>
               <p className={s.help}>{tx.wordsHelp}</p>
               <div className={s.rowsPlain}>
-                {(c.widget === "forest" ? FOREST_ROWS : STREAK_ROWS).map(([k, label]) => (
+                {WORDS[c.widget]!.map(([k, label]) => (
                   <Field key={k} label={label} value={labels.get(k) ?? ""} onChange={(v) => setLabel(k, v)} />
                 ))}
               </div>
@@ -386,9 +402,9 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
           <fieldset className={s.group}>
             <legend className={s.label}>{tx.colors}</legend>
             <div className={s.colors}>
-              <ColorField label={tx.titleColor} value={getParam(c, "title_color")} onChange={(v) => set("title_color", v)} />
-              <ColorField label={tx.textColor} value={getParam(c, "text_color")} onChange={(v) => set("text_color", v)} />
-              <ColorField label={tx.outlineColor} value={getParam(c, "outline_color")} onChange={(v) => set("outline_color", v)} />
+              <ColorField label={tx.titleColor} value={getParam(c, "title_color")} onChange={(v, done) => set("title_color", v, !done)} />
+              <ColorField label={tx.textColor} value={getParam(c, "text_color")} onChange={(v, done) => set("text_color", v, !done)} />
+              <ColorField label={tx.outlineColor} value={getParam(c, "outline_color")} onChange={(v, done) => set("outline_color", v, !done)} />
             </div>
           </fieldset>
 
@@ -403,7 +419,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
         </div>
       </details>
 
-      <Foot onRemove={onRemove} onClose={onClose} />
+      <Foot onRemove={onRemove} onClose={onClose} onDraw={onDraw} behind={behind} />
     </div>
   );
 }

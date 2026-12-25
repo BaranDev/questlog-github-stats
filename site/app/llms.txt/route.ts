@@ -12,17 +12,18 @@ export function GET() {
 A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 
 - \`<login>\`: a GitHub login.
-- \`<card>\`: \`stats\` (level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (the top five languages by code), \`streak\` (a fire that grows with the contribution streak), \`forest\` (the last twelve months as twelve trees) or \`quests\` (the three repositories pushed to last).
+- \`<card>\`: \`stats\` (level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (the top five languages by code), \`streak\` (a fire that grows with the contribution streak), \`visitors\` (how often the card was loaded, counted from its first look), \`forest\` (the last twelve months as twelve trees) or \`quests\` (the three repositories pushed to last).
 - \`<scene>\`: optional, \`forest\` by default. The cards \`forest\` and \`quests\` have a painting of their own and take no scene: \`${HOST}/<login>/quests/<time>\`. One of ${SCENES.map((s) => `\`${s}\``).join(", ")}.
 - \`<time>\`: optional, \`day\` (default) or \`night\`.
 - Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. \`?movement=on\` makes the creatures in the scene walk around. The full reference lists them all. A wrong value draws an error card that names the mistake.
 
-To put all five cards in a README, for the login octocat:
+To put all six cards in a README, for the login octocat:
 
 \`\`\`md
 ![octocat's GitHub stats](${HOST}/octocat/stats/forest)
 ![octocat's top languages](${HOST}/octocat/languages/forest)
 ![octocat's GitHub streak](${HOST}/octocat/streak/forest)
+![octocat's visitors](${HOST}/octocat/visitors/forest)
 ![octocat's contribution forest](${HOST}/octocat/forest)
 ![octocat's recent repositories](${HOST}/octocat/quests)
 \`\`\`

@@ -49,6 +49,6 @@ The mail server can be a provider's, or your own in the same Docker network: giv
 
 ## People
 
-The admin page also lists who has used the instance: each GitHub login whose card a person's browser or GitHub's image proxy received, with its saved stats and the card addresses it used. Decorations made without a login are only counted. Bots, the owner and the example logins are left out, and no IPs are saved. The list lives in `people.json` in `DATA_DIR` and forgets a login 12 months after its last visit.
+The admin page also lists who has used the instance: each GitHub login whose card a person's browser or GitHub's image proxy received, with its saved stats and the card addresses it used. Decorations made without a login are only counted. Bots, the owner and the example logins are left out, and no IPs are saved. The list lives in `people.json` in `DATA_DIR` and forgets a login 12 months after its last visit. The visitors cards keep their counts in `visitors.json` there: one number per login, saved every hour and at shutdown.
 
 **Remove** deletes a login's saved stats, stops fetching it, and makes its cards say they're not shown. **Allow** undoes that.

@@ -1,14 +1,14 @@
 export const wiki = {
   meta: {
     title: "Wiki: GitHub stats card options, scenes and setup | questlog",
-    description: "How questlog works: the snippet, the five cards, what every number means, fire tiers, all sixteen scenes, every option and the messages.",
+    description: "How questlog works: the snippet, the six cards, what every number means, fire tiers, all sixteen scenes, every option and the messages.",
     ogTitle: "questlog wiki",
     ogDescription: "Every card, option and scene of questlog.",
     ogImageAlt: "questlog wiki, in a royal library",
   },
   toc: {
     gettingStarted: "Getting started",
-    cards: "The five cards",
+    cards: "The six cards",
     fire: "Fire tiers",
     scenes: "Every scene",
     decorations: "Decorations",
@@ -38,7 +38,7 @@ export const wiki = {
     note: "Anywhere that renders HTML works the same way: a repository README, a wiki or your own site. Where only Markdown images are allowed, use <md/> and pick one time. Decorations switch the same way: put <code>?time=night</code> on the dark one (see <decorations>Decorations</decorations>).",
   },
   cards: {
-    title: "The five cards",
+    title: "The six cards",
     statsTitle: "Stats, /stats",
     statsAlt: "BaranDev's stats card in the castle scene",
     rowAndKey: "Row and key",
@@ -68,6 +68,10 @@ export const wiki = {
       "<strong>Current</strong>: days in a row with at least one contribution, up to today. A day without a contribution <em>yet</em> today does not break it.",
     fireBest: "<strong>Best</strong>: your longest run ever. Past 30 days, the small flames count toward reaching it.",
     fireTotal: "<strong>Total</strong>: all your contributions.",
+    visitorsTitle: "Visitors, /visitors",
+    visitorsAlt: "A visitors card in the war room scene",
+    visitors:
+      "How often this card was loaded: once for each look at your README, and once for each time somebody opens the card itself. It counts looks, not people, and starts with the first one. Bots and the previews on this site do not count. GitHub loads images through its own server, so questlog never learns who looked.",
     forestTitle: "Forest, /forest",
     forestAlt: "BaranDev's forest card",
     forest:
@@ -139,7 +143,7 @@ export const wiki = {
       truncate: { values: "true, false: false draws a long subtitle whole instead of trimming it (it may run over the scene)" },
       scale: { values: "1 to 5: the image is 320 x 128 times this" },
     },
-    note: "Keys ignore capital letters. On /stats, <code>labels</code> and <code>values</code> both take <code>level</code>, <code>commits</code>, <code>prs</code>, <code>repos</code>, <code>stars</code>, <code>issues</code>, <code>reviews</code>, <code>followers</code>, <code>contributions</code>, and <code>values</code> also takes <code>goal</code> (the words over the XP bar). On /languages, both take any language name, such as <code>typescript</code>, <code>c%23</code> for C# or <code>c%2B%2B</code> for C++, and a value replaces that row's percent; <code>labels</code> also takes <code>percent</code> (the % sign) and <code>empty</code> (the text for an account with no languages). On /streak, both take <code>current</code>, <code>best</code>, <code>total</code>, <code>labels</code> also takes <code>days</code> and <code>values</code> also takes <code>goal</code> (the line about the next fire); a value replaces the whole value, days included. On /forest, both take <code>current</code>, <code>best</code>, <code>total</code> and the months <code>jan</code> to <code>dec</code>, and <code>hide</code> takes the first three, <code>counts</code> (the numbers under the trees) and <code>months</code> (their names). On /quests, <code>labels</code> takes any language name, <code>today</code>, <code>yesterday</code>, <code>days</code>, <code>months</code> and <code>years</code> (the words after the number, such as days ago) and <code>empty</code> (the text for an account with no repositories), and <code>values</code> takes <code>1</code>, <code>2</code> and <code>3</code> to write something else in place of a repository's name. The stats and streak keys work for <code>hide</code> too. Up to 20 pairs per list; text that does not fit its place is trimmed. A note goes under the numbers. On /languages and /quests it can take the place of the last row when there is a subtitle too.",
+    note: "Keys ignore capital letters. On /stats, <code>labels</code> and <code>values</code> both take <code>level</code>, <code>commits</code>, <code>prs</code>, <code>repos</code>, <code>stars</code>, <code>issues</code>, <code>reviews</code>, <code>followers</code>, <code>contributions</code>, and <code>values</code> also takes <code>goal</code> (the words over the XP bar). On /languages, both take any language name, such as <code>typescript</code>, <code>c%23</code> for C# or <code>c%2B%2B</code> for C++, and a value replaces that row's percent; <code>labels</code> also takes <code>percent</code> (the % sign) and <code>empty</code> (the text for an account with no languages). On /streak, both take <code>current</code>, <code>best</code>, <code>total</code>, <code>labels</code> also takes <code>days</code> and <code>values</code> also takes <code>goal</code> (the line about the next fire); a value replaces the whole value, days included. On /forest, both take <code>current</code>, <code>best</code>, <code>total</code> and the months <code>jan</code> to <code>dec</code>, and <code>hide</code> takes the first three, <code>counts</code> (the numbers under the trees) and <code>months</code> (their names). On /visitors, <code>labels</code> takes <code>visits</code> and <code>since</code>, <code>values</code> takes <code>visits</code>, and <code>hide</code> takes both. On /quests, <code>labels</code> takes any language name, <code>today</code>, <code>yesterday</code>, <code>days</code>, <code>months</code> and <code>years</code> (the words after the number, such as days ago) and <code>empty</code> (the text for an account with no repositories), and <code>values</code> takes <code>1</code>, <code>2</code> and <code>3</code> to write something else in place of a repository's name. The stats and streak keys work for <code>hide</code> too. Up to 20 pairs per list; text that does not fit its place is trimmed. A note goes under the numbers. On /languages and /quests it can take the place of the last row when there is a subtitle too.",
     examples: {
       title: "Replaces the card's title.",
       subtitle: "A line of your own under the title.",

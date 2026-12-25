@@ -1,7 +1,7 @@
 // Reading and writing questlog card addresses inside a README.
 
 import { m } from "@/i18n";
-import { DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, SCENES, WIDGETS, cardAlt, cardName, decorationLabel, hasOwnPainting, sceneName, snap, type Widget } from "../data";
+import { COUNTER, DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, SCENES, WIDGETS, cardAlt, cardName, decorationLabel, hasOwnPainting, sceneName, snap, type Widget } from "../data";
 
 export const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 /** Hosts that serve questlog cards; the page's own host counts too. */
@@ -65,7 +65,7 @@ const thumbUrl = (w: Widget, scene: string, night: boolean, fire: string) =>
 /** Every thumbnail the builder can show; scripts/snap_cards.py draws them all. */
 export const THUMBS = [
   ...OWN_WIDGETS.flatMap((w) => [thumbUrl(w, "", false, ""), thumbUrl(w, "", true, "")]),
-  ...SCENE_WIDGETS.flatMap((w) =>
+  ...[...SCENE_WIDGETS, COUNTER].flatMap((w) =>
     SCENES.flatMap((sc) => [false, true].flatMap((night) => (w === "streak" ? ["themed", ""] : [""]).map((f) => thumbUrl(w, sc, night, f)))),
   ),
   ...DECORATIONS.flatMap((d) => [decorationThumbUrl(d.name), decorationThumbUrl(d.name, true)]),
@@ -188,6 +188,7 @@ const OLD_NAMES: Record<Widget, string[]> = {
   stats: ["Character Sheet"],
   languages: ["Spellbook"],
   streak: ["Campfire", "Brazier", "Hearth", "Lantern", "Fire Bowl"],
+  visitors: [],
   forest: [],
   quests: [],
 };

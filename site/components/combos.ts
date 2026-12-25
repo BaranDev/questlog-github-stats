@@ -1,5 +1,5 @@
 // Every card combination the All cards page shows, shared with the snapshot list so scripts/snap_cards.py draws each one.
-import { DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, cardName } from "./data";
+import { COUNTER, DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, cardName } from "./data";
 import { m } from "@/i18n";
 
 const c = m.catalog.combos;
@@ -58,11 +58,12 @@ export function groups(scene: string): Group[] {
         })),
       ),
     },
+    { title: cardName(COUNTER), note: c.counterNote, rows: [{ name: cardName(COUNTER), base: `/demo/${COUNTER}?scene=${scene}`, h: 128 }] },
     {
       title: c.movementTitle,
       note: c.movementNote,
       looks: LOOKS.filter((l) => !l.chunky),
-      rows: SCENE_WIDGETS.map((w) => ({
+      rows: [...SCENE_WIDGETS, COUNTER].map((w) => ({
         name: c.movementRow(cardName(w)),
         base: `/demo/${w}?scene=${scene}&movement=on${w === "streak" ? "&streak=60" : ""}`,
         h: 128,

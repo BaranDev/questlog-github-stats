@@ -101,7 +101,8 @@ export function render(text: string, spots: Spot[], o: { theme: Theme; login: st
     if (input.type !== "checkbox") input.remove();
     else input.disabled = true;
   }
-  return document.importNode(root, true);
+  // still in the inert document: only what the preview takes in loads, not every card once more
+  return root;
 }
 
 /** Brings `to`'s content into `from`, keeping every node that did not change, so cards that are already drawn stay
