@@ -1,6 +1,6 @@
 import { DECORATIONS, HOST, REPO, THEMES, sceneName } from "@/components/data";
 import { markdown } from "@/components/markdown";
-import { FIRES, OPTIONS, STATS_ROWS } from "@/components/reference";
+import { FIRES, OPTIONS, STATS_ROWS, TREES } from "@/components/reference";
 import { m } from "@/i18n";
 
 // The whole wiki as one Markdown file, written from the same texts, for language models.
@@ -15,7 +15,7 @@ const bullets = (items: string[]) => items.map((t) => `- ${markdown(t)}`).join("
 export function GET() {
   const parts = [
     `# questlog: full reference`,
-    `> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages and contribution streak, as images for a GitHub profile README. Made by Cevdet Baran Oral. Site: ${HOST}. Code: ${REPO}.`,
+    `> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months and latest repositories, as images for a GitHub profile README. Made by Cevdet Baran Oral. Site: ${HOST}. Code: ${REPO}.`,
 
     `## ${W.gettingStarted.title}`,
     markdown(W.gettingStarted.paste),
@@ -35,9 +35,15 @@ export function GET() {
     `### ${W.cards.fireTitle}`,
     bullets([W.cards.fireCurrent, W.cards.fireBest, W.cards.fireTotal]),
     table(["Fire", "Current streak"], FIRES.map(([, name, range]) => [name, range])),
+    `### ${W.cards.forestTitle}`,
+    W.cards.forest,
+    table(W.cards.treeAndShare, TREES),
+    `### ${W.cards.questsTitle}`,
+    markdown(W.cards.quests),
+    markdown(W.cards.ownPainting),
 
     `## Scenes`,
-    "Every scene has all three cards, by day and by night.",
+    "Every scene has the stats, languages and streak cards, by day and by night.",
     table(
       ["Theme", "`scene=`", "Name"],
       THEMES.flatMap((t) => t.scenes.map((sc) => [t.name, `\`${sc}\``, sceneName(sc)])),

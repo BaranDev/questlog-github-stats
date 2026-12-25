@@ -9,7 +9,12 @@ export const HOST = "https://questlog.cc";
 /** The picture a page shows when its link is shared: its scene, the brand, the motto and a button. */
 export const ogImages = (page: string, alt: string) => [{ url: `/static/og/${page}.png`, width: 1200, height: 630, alt }];
 
-export type Widget = "stats" | "languages" | "streak";
+export type Widget = "stats" | "languages" | "streak" | "forest" | "quests";
+/** The cards that come in every scene, and those with one painting of their own. */
+export const SCENE_WIDGETS = ["stats", "languages", "streak"] as const;
+export const OWN_WIDGETS = ["forest", "quests"] as const;
+export const WIDGETS: Widget[] = [...SCENE_WIDGETS, ...OWN_WIDGETS];
+export const hasOwnPainting = (w: string) => (OWN_WIDGETS as readonly string[]).includes(w);
 
 export const THEMES = [
   {
@@ -72,9 +77,9 @@ export const DECORATIONS = [
 
 export const decorationLabel = (name: string) => DECORATIONS.find((d) => d.name === name)?.label ?? name;
 
-/** A live card of the demo profile on this host. */
+/** A live card of the demo profile on this host. A card with its own painting has no use for the scene. */
 export function card(w: Widget, scene: string, extra = ""): string {
-  return `/${w}?user=${DEMO_USER}&scene=${scene}${extra}`;
+  return `/${w}?user=${DEMO_USER}${hasOwnPainting(w) ? "" : `&scene=${scene}`}${extra}`;
 }
 
 /** A scene with its fire burning, its creatures about and no words on it. */

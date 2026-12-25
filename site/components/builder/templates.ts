@@ -1,7 +1,7 @@
 // Ready-made READMEs to start from: simple, with some details, and one with every card and decoration.
 import { m } from "@/i18n";
 import { writeSpot, type Card } from "./cards";
-import type { Widget } from "../data";
+import { cardAlt, type Widget } from "../data";
 
 export type TemplateKind = "simple" | "details" | "everything";
 export const TEMPLATES: TemplateKind[] = ["simple", "details", "everything"];
@@ -13,7 +13,7 @@ const T = () => m.builder.templates;
 /** A card that switches with the reader's theme. */
 function card(c: Ctx, widget: Widget, scene: string, params: [string, string][] = []): string {
   const k: Card = { origin: c.origin, user: c.login, widget, scene, night: false, params, hash: "" };
-  return writeSpot(k, T().alt(c.login, widget), "auto");
+  return writeSpot(k, T().alt(c.login, cardAlt(widget)), "auto");
 }
 
 /** A decoration that switches with the reader's theme; `title` empty for none. */
@@ -57,8 +57,10 @@ export function template(kind: TemplateKind, c: Ctx): string {
       deco(c, "crystal-owl", t.learning),
       t.learningText,
       deco(c, "raven-moon", t.projects),
+      stats && card(c, "quests", ""),
       t.projectsText,
       stats && card(c, "streak", "forest", [["fire", "themed"]]),
+      stats && card(c, "forest", ""),
       deco(c, "enchanted-clearing", t.contact),
       t.contactText,
       deco(c, "forest-footer"),

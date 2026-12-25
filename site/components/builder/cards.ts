@@ -1,9 +1,8 @@
 // Reading and writing questlog card addresses inside a README.
 
 import { m } from "@/i18n";
-import { DECORATIONS, THEMES, SCENES, cardAlt, cardName, decorationLabel, sceneName, snap, type Widget } from "../data";
+import { DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, SCENES, WIDGETS, cardAlt, cardName, decorationLabel, hasOwnPainting, sceneName, snap, type Widget } from "../data";
 
-export const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 export const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 /** Hosts that serve questlog cards; the page's own host counts too. */
 export const HOSTS = ["questlog.cc", "questlog.cevdetbaran.com", "www.questlog.cc"];
@@ -61,18 +60,19 @@ export function thumb(w: Widget, scene: string, night = false, fire = "") {
 }
 
 const thumbUrl = (w: Widget, scene: string, night: boolean, fire: string) =>
-  `/demo/${w}?scene=${scene}&scale=2&animate=false${night ? "&time=night" : ""}${fire === "themed" && w === "streak" ? "&fire=themed" : ""}`;
+  `/demo/${w}?${hasOwnPainting(w) ? "" : `scene=${scene}&`}scale=2&animate=false${night ? "&time=night" : ""}${fire === "themed" && w === "streak" ? "&fire=themed" : ""}`;
 
 /** Every thumbnail the builder can show; scripts/snap_cards.py draws them all. */
 export const THUMBS = [
-  ...WIDGETS.flatMap((w) =>
+  ...OWN_WIDGETS.flatMap((w) => [thumbUrl(w, "", false, ""), thumbUrl(w, "", true, "")]),
+  ...SCENE_WIDGETS.flatMap((w) =>
     SCENES.flatMap((sc) => [false, true].flatMap((night) => (w === "streak" ? ["themed", ""] : [""]).map((f) => thumbUrl(w, sc, night, f)))),
   ),
   ...DECORATIONS.flatMap((d) => [decorationThumbUrl(d.name), decorationThumbUrl(d.name, true)]),
 ];
 
-/** A card address, or null for anything that is not one. Reads the short form /user/card/scene/time and the long
- * form /card?user=..&scene=..&time=.. */
+/** A card address, or null for anything that is not one. Reads the short form /user/card/scene/time (/user/card/time
+ * for a card with its own painting) and the long form /card?user=..&scene=..&time=.. */
 export function parseCard(src: string, ownHost = ""): Card | null {
   let u: URL;
   try {
@@ -103,8 +103,9 @@ export function parseCard(src: string, ownHost = ""): Card | null {
     time = q.get("time");
   } else if (parts.length >= 2 && parts.length <= 4 && parts[0] !== "demo") {
     [user, widget] = parts;
-    scene = parts[2] ?? q.get("scene");
-    time = parts[3] ?? q.get("time");
+    const [first, second] = hasOwnPainting(widget) ? [parts[3], parts[2]] : [parts[2], parts[3]];
+    scene = first ?? q.get("scene");
+    time = second ?? q.get("time");
   } else {
     return null;
   }
@@ -129,7 +130,8 @@ export function writeCard(c: Card, night = c.night): string {
     const query = [...c.params, ...(night ? [["time", "night"]] : [])].map(([k, v]) => `${k}=${enc(v)}`).join("&");
     return `${c.origin}/decorations/${enc(c.scene)}${query ? `?${query}` : ""}${c.hash}`;
   }
-  const path = night ? `/${c.scene}/night` : c.scene !== "forest" ? `/${c.scene}` : "";
+  const scene = hasOwnPainting(c.widget) ? "" : `/${c.scene}`;
+  const path = night ? `${scene}/night` : c.scene !== "forest" ? scene : "";
   const query = c.params.map(([k, v]) => `${k}=${enc(v)}`).join("&");
   return `${c.origin}/${enc(c.user)}/${c.widget}${path}${query ? `?${query}` : ""}${c.hash}`;
 }
@@ -186,6 +188,8 @@ const OLD_NAMES: Record<Widget, string[]> = {
   stats: ["Character Sheet"],
   languages: ["Spellbook"],
   streak: ["Campfire", "Brazier", "Hearth", "Lantern", "Fire Bowl"],
+  forest: [],
+  quests: [],
 };
 
 function isAutoAlt(alt: string, c: Card) {

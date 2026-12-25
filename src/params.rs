@@ -157,6 +157,11 @@ pub fn parse(widget: Widget, q: &HashMap<String, String>, scenes: &[&str]) -> Re
     } else if !valid_login(&user) {
         fail(format!("'{}' is not a GitHub login", clip(&user)));
     }
+    if widget.has_own_painting() {
+        // these choose between things such a card does not have; one drawing for every way to ask
+        let Look { scene, themed, langs, .. } = Look::default();
+        (look.scene, look.themed, look.langs) = (scene, themed, langs);
+    }
     match err {
         Some(message) => Err(ParamError { look, message }),
         None => Ok(Request { widget, user, look }),
@@ -208,6 +213,16 @@ mod tests {
             assert_eq!(ok(&[("user", "a"), ("movement", v)]).look.movement, on, "{v}");
         }
         assert_eq!(err(&[("user", "a"), ("movement", "fast")]).message, "Unknown movement 'fast' (use on or off)");
+    }
+
+    #[test]
+    fn a_card_with_its_own_painting_looks_the_same_in_every_scene() {
+        for w in [Widget::Quests, Widget::Forest] {
+            let of = |p: &[(&str, &str)]| parse(w, &q(p), &["castle", "forest"]).map(|r| r.look);
+            let plain = of(&[("user", "a"), ("time", "night")]).unwrap();
+            assert_eq!(of(&[("user", "a"), ("time", "night"), ("scene", "castle"), ("fire", "themed"), ("langs", "3")]).unwrap(), plain);
+            assert_eq!(of(&[("user", "a"), ("scene", "castel")]).unwrap_err().message, "Unknown scene 'castel'");
+        }
     }
 
     #[test]

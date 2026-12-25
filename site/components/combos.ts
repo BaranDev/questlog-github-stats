@@ -1,5 +1,5 @@
 // Every card combination the All cards page shows, shared with the snapshot list so scripts/snap_cards.py draws each one.
-import { DECORATIONS, THEMES, cardName, type Widget } from "./data";
+import { DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, cardName } from "./data";
 import { m } from "@/i18n";
 
 const c = m.catalog.combos;
@@ -37,8 +37,6 @@ const MESSAGES = [
   { kind: "error", label: c.messages.error },
 ];
 
-const WIDGETS: Widget[] = ["stats", "languages", "streak"];
-
 export function groups(scene: string): Group[] {
   return [
     { title: cardName("stats"), rows: [{ name: cardName("stats"), base: `/demo/stats?scene=${scene}`, h: 128 }] },
@@ -64,7 +62,7 @@ export function groups(scene: string): Group[] {
       title: c.movementTitle,
       note: c.movementNote,
       looks: LOOKS.filter((l) => !l.chunky),
-      rows: WIDGETS.map((w) => ({
+      rows: SCENE_WIDGETS.map((w) => ({
         name: c.movementRow(cardName(w)),
         base: `/demo/${w}?scene=${scene}&movement=on${w === "streak" ? "&streak=60" : ""}`,
         h: 128,
@@ -80,7 +78,7 @@ export const MESSAGE_GROUPS: Group[] = [
     title: c.messagesTitle,
     note: c.messagesNote,
     rows: MESSAGES.flatMap((msg) =>
-      WIDGETS.map((w) => ({
+      SCENE_WIDGETS.map((w) => ({
         name: c.messageRow(cardName(w), msg.label),
         base: `/demo/message?kind=${msg.kind}&widget=${w}&scene=${MESSAGE_SCENE}`,
         h: 128,
@@ -88,6 +86,12 @@ export const MESSAGE_GROUPS: Group[] = [
     ),
   },
 ];
+
+/** The cards with a painting of their own look the same in every scene. */
+export const OWN_GROUPS: Group[] = OWN_WIDGETS.flatMap((w) => [
+  { title: cardName(w), note: c.ownNotes[w], rows: [{ name: cardName(w), base: `/demo/${w}`, h: 128 }] },
+  { title: c.movementRow(cardName(w)), looks: LOOKS.filter((l) => !l.chunky), rows: [{ name: c.movementRow(cardName(w)), base: `/demo/${w}?movement=on`, h: 128 }] },
+]);
 
 export const DECORATION_GROUPS: Group[] = [
   {
@@ -109,6 +113,6 @@ export const address = (r: Row, l: Look) => join(r.base, `time=${l.time}${l.chun
 export const copyOf = (a: string) => `${a}&scale=2`;
 
 /** Every copy the page can show, for scripts/snap_cards.py. */
-export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...DECORATION_GROUPS, ...MESSAGE_GROUPS].flatMap((g) =>
+export const ALL_CARDS = [...THEMES.flatMap((t) => t.scenes).flatMap(groups), ...OWN_GROUPS, ...DECORATION_GROUPS, ...MESSAGE_GROUPS].flatMap((g) =>
   g.rows.flatMap((r) => looksOf(g).map((l) => copyOf(address(r, l)))),
 );

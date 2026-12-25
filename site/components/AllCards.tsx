@@ -7,14 +7,16 @@ import Pic from "./Pic";
 import Place from "./Place";
 import Preview, { PreviewHint, itemOf } from "./Preview";
 import { DECORATIONS, HOST, THEMES, sceneName, snap } from "./data";
-import { DECORATION_GROUPS, LOOKS, MESSAGE_GROUPS, address, copyOf, groups, looksOf, type Group, type Look } from "./combos";
+import { DECORATION_GROUPS, LOOKS, MESSAGE_GROUPS, OWN_GROUPS, address, copyOf, groups, looksOf, type Group, type Look } from "./combos";
 import s from "./AllCards.module.css";
 
 const A = m.allCards;
 /** What the page shows besides the scenes, and the picture on each one's button. */
 const deco = `/decorations/${DECORATIONS[0].name}?scale=2&animate=false`;
+const own = (l: Look) => copyOf(address(OWN_GROUPS[0].rows[0], l));
 const message = (l: Look) => copyOf(address(MESSAGE_GROUPS[0].rows[0], l));
 const EXTRAS = [
+  { id: "own", name: A.own, list: OWN_GROUPS, day: own(LOOKS[0]), night: own(LOOKS[2]) },
   { id: "decorations", name: A.decorations, list: DECORATION_GROUPS, day: deco, night: `${deco}&time=night` },
   { id: "messages", name: A.messages, list: MESSAGE_GROUPS, day: message(LOOKS[0]), night: message(LOOKS[2]) },
 ];

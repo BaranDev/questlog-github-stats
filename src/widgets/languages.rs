@@ -2,7 +2,7 @@
 use crate::canvas::Rgb;
 use crate::card::{Card, Ink};
 use crate::stats::UserStats;
-use crate::widgets::{CLOSEST, LEFT, Look, WIDE, head, step};
+use crate::widgets::{CLOSEST, LEFT, Look, TITLE_ROOM, WIDE, head, step};
 
 /// Language and its GitHub linguist color.
 pub const LANGS: &[(&str, Rgb)] = &[
@@ -55,7 +55,7 @@ pub fn color_of(name: &str) -> Rgb {
 }
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
-    let y = head(c, look, "Languages") + 2;
+    let y = head(c, look, "Languages", TITLE_ROOM) + 2;
     let list = y + 17;
     // a note takes the place of the last languages when both do not fit
     let notes = look.note.len() as i64;

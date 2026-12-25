@@ -92,6 +92,14 @@ impl<'a> Card<'a> {
         self.put(&m, x, y, ink, 1)
     }
 
+    /// The same in a color of its own, unless the address asks for one.
+    pub fn say_in(&mut self, s: &str, x: i64, y: i64, c: Rgb) -> i64 {
+        let m = self.letters.line(s, false);
+        let edge = self.edge();
+        stamp(&mut self.layer, &m, x, y, &[self.text_color.unwrap_or(c)], edge, 1);
+        m.w as i64
+    }
+
     /// The same, ending at `right`.
     pub fn say_right(&mut self, s: &str, right: i64, y: i64, ink: Ink, bold: bool) -> i64 {
         let m = self.letters.line(s, bold);
@@ -128,13 +136,18 @@ impl<'a> Card<'a> {
 
     pub fn icon(&mut self, name: &str, x: i64, y: i64) {
         let icon = &icons()[name];
+        self.shape(&icon.rows, &icon.colors, x, y, true);
+    }
+
+    /// Rows of letters, `a` for the first color and so on, `.` for nothing.
+    pub fn shape(&mut self, rows: &[&str], colors: &[Rgb], x: i64, y: i64, edged: bool) {
         let edge = self.edge();
-        let cells = || icon.rows.iter().enumerate().flat_map(|(r, row)| row.bytes().enumerate().map(move |(c, b)| (x + c as i64, y + r as i64, b))).filter(|&(_, _, b)| b != b'.');
-        for (px, py, _) in cells() {
+        let cells = || rows.iter().enumerate().flat_map(|(r, row)| row.bytes().enumerate().map(move |(c, b)| (x + c as i64, y + r as i64, b))).filter(|&(_, _, b)| b != b'.');
+        for (px, py, _) in cells().filter(|_| edged) {
             self.layer.fill_rect(px - 1, py - 1, px + 1, py + 1, edge);
         }
         for (px, py, b) in cells() {
-            self.layer.set(px, py, icon.colors[(b - b'a') as usize]);
+            self.layer.set(px, py, colors[(b - b'a') as usize]);
         }
     }
 

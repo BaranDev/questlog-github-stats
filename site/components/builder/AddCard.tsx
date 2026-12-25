@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { DECORATIONS, cardName, type Widget } from "../data";
-import { WIDGETS, decorationThumb, thumb } from "./cards";
+import { DECORATIONS, WIDGETS, cardName, type Widget } from "../data";
+import { decorationThumb, thumb } from "./cards";
 import { describe, sceneGroups } from "./CardOptions";
 import { CloseButton, SelectField } from "./ui";
 import { m } from "@/i18n";

@@ -6,13 +6,12 @@ import Pic from "../Pic";
 import Place from "../Place";
 import { LOGIN } from "../builder/cards";
 import { probe, type Status } from "../probe";
-import { DECORATIONS, DEMO_USER, HOST, SCENES, card, cardAlt, cardName, sceneName, snap, type Widget } from "../data";
+import { DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardName, hasOwnPainting, sceneName, snap, type Widget } from "../data";
 import { TAGS } from "../tags";
 import { m, rich } from "@/i18n";
 import s from "./home.module.css";
 
 const H = m.home;
-const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 const FIRES = [0, 3, 14, 60] as const;
 
 const banner = (name: string, title: string, night = false) =>
@@ -68,9 +67,10 @@ export default function Home() {
   const mine = login !== "" && status === "card";
   // someone's own cards use the very address their README will, so the server draws each of them once
   const src = (w: Widget, time: "day" | "night") =>
-    mine ? `/${login}/${w}/${scene}${time === "night" ? "/night" : ""}` : snap(card(w, scene, `${time === "night" ? "&time=night" : ""}&scale=2`));
+    mine ? `/${login}/${w}${hasOwnPainting(w) ? "" : `/${scene}`}${time === "night" ? "/night" : ""}` : snap(card(w, scene, `${time === "night" ? "&time=night" : ""}&scale=2`));
   const who = mine ? login : DEMO_USER;
-  const lines = WIDGETS.map((w) => `![${cardAlt(w)}](${HOST}/${LOGIN.test(name) ? name : "you"}/${w}/${scene})`).join("\n");
+  const line = (w: Widget) => `![${cardAlt(w)}](${HOST}/${LOGIN.test(name) ? name : "you"}/${w}${hasOwnPainting(w) ? "" : `/${scene}`})`;
+  const lines = SCENE_WIDGETS.map(line).join("\n");
 
   const copy = async () => {
     try {
@@ -119,7 +119,7 @@ export default function Home() {
 
         <section className={s.yours} id="yours" aria-labelledby="yours-title">
           <div className={s.stack}>
-            {WIDGETS.map((w) => (
+            {SCENE_WIDGETS.map((w) => (
               <Pic
                 key={w}
                 day={src(w, "day")}
@@ -164,7 +164,7 @@ export default function Home() {
             </button>
             <p>{rich(H.copy.where, TAGS)}</p>
             <dl className={s.rows}>
-              {WIDGETS.map((w) => (
+              {SCENE_WIDGETS.map((w) => (
                 <div key={w}>
                   <dt>{cardName(w)}</dt>
                   <dd>{rich(H.copy.about[w], TAGS)}</dd>
@@ -188,6 +188,24 @@ export default function Home() {
               );
             })}
           </ol>
+        </section>
+
+        <section aria-labelledby="own-title">
+          <h2 id="own-title">{H.own.title}</h2>
+          <p className={`lede ${s.under}`}>{H.own.lede}</p>
+          <div className={s.own}>
+            {OWN_WIDGETS.map((w) => (
+              <figure key={w}>
+                <Pic day={src(w, "day")} night={src(w, "night")} alt={H.own.alt(who, cardAlt(w).toLowerCase())} />
+                <figcaption>
+                  <strong>{H.own.cards[w].name}</strong> {H.own.cards[w].text}
+                  <pre className={`well ${s.lines}`}>
+                    <code>{line(w)}</code>
+                  </pre>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </section>
 
         <section aria-labelledby="banners-title">

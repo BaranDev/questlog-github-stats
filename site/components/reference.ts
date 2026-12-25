@@ -5,6 +5,9 @@ const STATS_KEYS = ["level", "commits", "prs", "repos", "stars", "issues", "revi
 /** The rows of the stats card: its name, its key and what it counts. */
 export const STATS_ROWS = STATS_KEYS.map((key) => [m.wiki.cards.statsRows[key].row, key, m.wiki.cards.statsRows[key].text]);
 
+/** How big a month's tree is on the forest card, by its share of the best month. */
+export const TREES = m.wiki.cards.trees;
+
 /** Each fire tier: a streak that shows it, its name and its range. */
 export const FIRES = [
   [0, m.wiki.fire.ashes.name, m.wiki.fire.ashes.range],

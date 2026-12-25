@@ -9,7 +9,7 @@ export const privacy = {
     ogImageAlt: "questlog, pixel art cards for your GitHub profile",
   },
   title: "Privacy",
-  updated: "Last updated on 24 December 2026.",
+  updated: "Last updated on 25 December 2026.",
   lede: "questlog draws pixel art cards from public GitHub data. This page says what it keeps, why, for how long, and how to have it removed.",
   sections: [
     {
@@ -23,7 +23,7 @@ export const privacy = {
       id: "kept",
       title: "What questlog keeps",
       body: [
-        "<strong>Public GitHub numbers.</strong> When a card for a login is asked for, questlog reads that login's public numbers from GitHub (commits, pull requests, issues, reviews, stars, followers, languages and contribution days) and saves them to draw the card. They are read again every 12 hours while the card is in use, and deleted after 30 days with no request.",
+        "<strong>Public GitHub numbers.</strong> When a card for a login is asked for, questlog reads that login's public numbers from GitHub (commits, pull requests, issues, reviews, stars, followers, languages and contribution days), and the names, main languages and last push dates of the public repositories it pushed to last. It saves them to draw the card. They are read again every 12 hours while the card is in use, and deleted after 30 days with no request.",
         "<strong>Who has used it.</strong> A list only the owner sees: each login a card was made for, the card addresses asked for, when they were first and last asked for, and whether the card sits in a README or was opened in a browser. Bots are left out. It shows how many people use questlog. Each entry is deleted 12 months after its last request.",
         "<strong>Decorations.</strong> For banners made without a login, only the banner's address is kept, with no name attached.",
         "<strong>Server logs.</strong> Each request's address, time and answer, the kind of client (such as a browser on Windows, or GitHub's image proxy), the country Cloudflare reports, and Cloudflare's request id. They help keep the service running and find faults. The log has a fixed size, so old lines are overwritten, usually within a few weeks.",

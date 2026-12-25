@@ -7,22 +7,24 @@ export const dynamic = "force-static";
 export function GET() {
   const text = `# questlog
 
-> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages and contribution streak, as images for a GitHub profile README. A card is one line of Markdown: no token, no GitHub Action, no setup.
+> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months and latest repositories, as images for a GitHub profile README. A card is one line of Markdown: no token, no GitHub Action, no setup.
 
 A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 
 - \`<login>\`: a GitHub login.
-- \`<card>\`: \`stats\` (level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (the top five languages by code) or \`streak\` (a fire that grows with the contribution streak).
-- \`<scene>\`: optional, \`forest\` by default. One of ${SCENES.map((s) => `\`${s}\``).join(", ")}.
+- \`<card>\`: \`stats\` (level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (the top five languages by code), \`streak\` (a fire that grows with the contribution streak), \`forest\` (the last twelve months as twelve trees) or \`quests\` (the three repositories pushed to last).
+- \`<scene>\`: optional, \`forest\` by default. The cards \`forest\` and \`quests\` have a painting of their own and take no scene: \`${HOST}/<login>/quests/<time>\`. One of ${SCENES.map((s) => `\`${s}\``).join(", ")}.
 - \`<time>\`: optional, \`day\` (default) or \`night\`.
 - Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. \`?movement=on\` makes the creatures in the scene walk around. The full reference lists them all. A wrong value draws an error card that names the mistake.
 
-To put all three cards in a README, for the login octocat:
+To put all five cards in a README, for the login octocat:
 
 \`\`\`md
 ![octocat's GitHub stats](${HOST}/octocat/stats/forest)
 ![octocat's top languages](${HOST}/octocat/languages/forest)
 ![octocat's GitHub streak](${HOST}/octocat/streak/forest)
+![octocat's contribution forest](${HOST}/octocat/forest)
+![octocat's recent repositories](${HOST}/octocat/quests)
 \`\`\`
 
 To show the night painting to readers in dark mode:

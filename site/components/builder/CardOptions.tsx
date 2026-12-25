@@ -2,8 +2,8 @@
 
 import { m } from "@/i18n";
 import { Check, ChevronLeft, ChevronRight, Moon, Sun, SunMoon, Trash2 } from "lucide-react";
-import { DECORATIONS, THEMES, cardName, decorationLabel, type Widget } from "../data";
-import { WIDGETS, decorationThumb, getParam, readPairs, sceneLabel, setParam, themeOf, thumb, writePairs, type Card, type Spot } from "./cards";
+import { DECORATIONS, THEMES, WIDGETS, cardName, decorationLabel, hasOwnPainting, type Widget } from "../data";
+import { decorationThumb, getParam, readPairs, sceneLabel, setParam, themeOf, thumb, writePairs, type Card, type Spot } from "./cards";
 import { CloseButton, ColorField, Field, Segmented, SelectField, Toggle } from "./ui";
 import s from "./builder.module.css";
 
@@ -15,6 +15,7 @@ const STATS_ROWS = (["level", "commits", "prs", "repos", "stars", "issues", "rev
   (k) => [k, tx.statsRows[k]],
 );
 const STREAK_ROWS = (["current", "best", "total", "days"] as const).map((k) => [k, tx.streakRows[k]]);
+const FOREST_ROWS = (["current", "best", "total"] as const).map((k) => [k, tx.streakRows[k]]);
 const VALUES_EXAMPLE: Record<Widget, string> = tx.valuesExample;
 /** Options that only mean something on one card, dropped when the card type changes. */
 const OWN: Record<string, Widget | "none"> = { fire: "streak", langs: "languages", labels: "none", values: "none", hide: "none" };
@@ -173,6 +174,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
   const fire = getParam(c, "fire") === "themed" ? "themed" : "classic";
   const theme = themeOf(c.scene);
   const name = cardName(c.widget);
+  const own = hasOwnPainting(c.widget);
 
   const set = (key: string, value: string, typing = true) => onChange(setParam(c, key, value), mode, typing);
   const setWidget = (w: Widget) => {
@@ -200,7 +202,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
     <div className={s.opts}>
       <Head
         name={name}
-        sub={tx.sub(sceneLabel(c.scene), time)}
+        sub={tx.sub(own ? tx.ownPainting : sceneLabel(c.scene), time)}
         index={index}
         count={count}
         onStep={onStep}
@@ -220,6 +222,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
         </div>
       </fieldset>
 
+      {!own && (
       <fieldset className={s.group}>
         <legend className={s.label}>{tx.scenesLikeThis}</legend>
         <div className={`${s.thumbs} ${s.c4}`}>
@@ -238,6 +241,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
           groups={sceneGroups}
         />
       </fieldset>
+      )}
 
       <Segmented<Time>
         label={tx.timeOfDay}
@@ -333,12 +337,12 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
               </div>
             </fieldset>
           )}
-          {c.widget === "streak" && (
+          {(c.widget === "streak" || c.widget === "forest") && (
             <fieldset className={s.group}>
               <legend className={s.label}>{tx.words}</legend>
               <p className={s.help}>{tx.wordsHelp}</p>
               <div className={s.rowsPlain}>
-                {STREAK_ROWS.map(([k, label]) => (
+                {(c.widget === "forest" ? FOREST_ROWS : STREAK_ROWS).map(([k, label]) => (
                   <Field key={k} label={label} value={labels.get(k) ?? ""} onChange={(v) => setLabel(k, v)} />
                 ))}
               </div>
@@ -362,12 +366,21 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
               />
             </>
           )}
+          {c.widget === "quests" && (
+            <Field
+              label={tx.hideRepos}
+              value={getParam(c, "hide")}
+              onChange={(v) => set("hide", v)}
+              maxLength={240}
+              help={tx.hideReposHelp}
+            />
+          )}
           <Field
             label={tx.replaceValues}
             value={getParam(c, "values")}
             onChange={(v) => set("values", v)}
             maxLength={240}
-            help={tx.replaceValuesHelp(VALUES_EXAMPLE[c.widget])}
+            help={c.widget === "quests" ? tx.replaceNamesHelp(VALUES_EXAMPLE.quests) : tx.replaceValuesHelp(VALUES_EXAMPLE[c.widget])}
           />
 
           <fieldset className={s.group}>
@@ -380,7 +393,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
           </fieldset>
 
           <Toggle checked={getParam(c, "animate") !== "false"} onChange={(on) => set("animate", on ? "" : "false", false)}>
-            {tx.animateWidget}
+            {own ? tx.animateOwn : tx.animateWidget}
           </Toggle>
           {getParam(c, "subtitle") && (
             <Toggle checked={getParam(c, "truncate") === "false"} onChange={(on) => set("truncate", on ? "false" : "", false)}>

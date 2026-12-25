@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0
+
+- **Two new cards**, each with a painting of its own by day and by night:
+  - **`/forest`**: your last twelve months as twelve trees. Each stands in the weather of its month, from snow through blossom to red leaves, and is as big as its contributions. The best month has a door, lanterns and an owl, a gardener waters this month, and your streak, best streak and total are at the top.
+  - **`/quests`**: the three repositories you pushed to last, as notices on a board at the edge of the woods, sealed in the color of their language. `hide=repository-name` leaves one out and the next one takes the place.
+  - They look the same whatever scene your other cards are in, so their address is short: `/octocat/forest`, `/octocat/quests/night`. Titles, words, colors, notes, `movement=on` and the other options work as on every card.
+- Both are in the profile builder, on All cards under "Forest and quests", in the wiki and on the front page.
+- Fixed: in the profile builder, Add a card took its scene from a banner when the README ended with one, and showed no pictures.
+- The [privacy page](https://questlog.cc/privacy) says that the names, languages and dates of the public repositories pushed to last are kept too.
+- For whoever runs an instance: it can ask GitHub as a GitHub App (`GITHUB_APP_ID`, `GITHUB_APP_KEY`, see [SELF-HOSTING.md](SELF-HOSTING.md)). With a token of your own, your own cards can miss contributions the token may not see.
+
 ## 2.1.0
 
 - **A newsletter.** Leave your email on the front page, under the builder, the cards, the wiki and the guides, or at [questlog.cc/newsletter](https://questlog.cc/newsletter), and hear about new versions, new scenes and a tip now and then, 1 to 3 times a month.

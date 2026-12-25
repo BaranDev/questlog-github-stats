@@ -8,7 +8,9 @@ use std::path::Path;
 use std::time::Instant;
 
 fn sample() -> UserStats {
-    serde_json::from_str(include_str!("fixtures/sample.json")).unwrap()
+    let mut s: UserStats = serde_json::from_str(include_str!("fixtures/sample.json")).unwrap();
+    s.recent.iter_mut().for_each(|r| r.days = r.pushed_at); // the sample says how many days ago
+    s
 }
 
 const ALL: [Widget; 3] = [Widget::Stats, Widget::Languages, Widget::Streak];
@@ -44,6 +46,56 @@ fn preview_every_scene() {
                 }
             }
             std::fs::write(out.join(format!("{scene}{suffix}.png")), sheet.scaled(2).to_png()).unwrap();
+        }
+    }
+}
+
+/// The cards with a painting of their own: a forest for every month a year can end with, and the quests of one person.
+#[test]
+#[ignore]
+fn preview_own_paintings() {
+    let a = Assets::embedded().unwrap();
+    let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/preview");
+    std::fs::create_dir_all(&out).unwrap();
+    let show = |w: Widget, look: &Look, s: &UserStats| widgets::render(&a, w, look, s).unwrap();
+    let mut custom = Look {
+        subtitle: Some("Full stack developer".into()),
+        note: vec!["Open to work, say hi on the forum!".into(), "Second line of the note that runs on and on".into()],
+        text_color: Some([0x99, 0xDD, 0xFF]),
+        ..Default::default()
+    };
+    custom.labels.insert("days".into(), "gün önce".into());
+    let mut cards = Vec::new();
+    for night in [false, true] {
+        for base in [Look::default(), custom.clone(), Look { movement: true, ..Default::default() }, Look { chunky: true, ..Default::default() }] {
+            cards.push(show(Widget::Quests, &Look { night, ..base }, &sample()).first());
+        }
+    }
+    for last in 1..=12u32 {
+        let counts = [38, 68, 525, 168, 229, 398, 82, 236, 611, 531, 0, 473];
+        let months = (0..12).map(|i| ((last + i) % 12 + 1, counts[(i as usize * 5 + last as usize) % 12])).collect();
+        let s = UserStats { months, ..sample() };
+        let base = if last % 4 == 0 { custom.clone() } else { Look::default() };
+        cards.push(show(Widget::Forest, &Look { night: last % 2 == 0, ..base }, &s).first());
+    }
+    for (name, part) in [("own-quests", &cards[..8]), ("own-forest", &cards[8..])] {
+        let mut sheet = Image::new(640, 128 * part.len().div_ceil(2));
+        for (i, card) in part.iter().enumerate() {
+            for (y, line) in card.px.chunks(320).enumerate() {
+                let at = (i / 2 * 128 + y) * 640 + i % 2 * 320;
+                sheet.px[at..at + 320].copy_from_slice(line);
+            }
+        }
+        std::fs::write(out.join(format!("{name}.png")), sheet.scaled(2).to_png()).unwrap();
+    }
+    for (name, movement) in [("standing", false), ("moving", true)] {
+        for w in [Widget::Quests, Widget::Forest] {
+            for round in ["first ask", "after that"] {
+                let t = Instant::now();
+                let file = show(w, &Look { movement, ..Default::default() }, &sample()).webp().unwrap();
+                println!("{:7} {name:9} {round:10} {:6.1} ms, {:4} KB", w.key(), t.elapsed().as_secs_f64() * 1e3, file.len() / 1024);
+                std::fs::write(out.join(format!("own-{}-{name}.webp", w.key())), file).unwrap();
+            }
         }
     }
 }

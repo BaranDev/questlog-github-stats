@@ -1,5 +1,7 @@
 //! The cards: one renderer per widget, plus message cards (placeholder and errors) over the same pictures.
+pub mod forest;
 pub mod languages;
+pub mod quests;
 pub mod stats;
 pub mod streak;
 
@@ -7,8 +9,9 @@ use crate::BoxError;
 use crate::canvas::{Image, Rgb};
 use crate::card::{Card, Ink, LAST_LINE, LINE};
 use crate::encode;
+use crate::dates::day_of;
 use crate::scene::{Assets, Backdrop, FRAME_MS, Shot};
-use crate::stats::UserStats;
+use crate::stats::{Recent, UserStats};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -23,19 +26,30 @@ pub enum Widget {
     Stats,
     Languages,
     Streak,
+    Quests,
+    Forest,
 }
 
 impl Widget {
+    pub const ALL: [Widget; 5] = [Widget::Stats, Widget::Languages, Widget::Streak, Widget::Quests, Widget::Forest];
+
+    /// Whether the card has a painting of its own instead of one for every scene.
+    pub fn has_own_painting(self) -> bool {
+        matches!(self, Widget::Quests | Widget::Forest)
+    }
+
     pub fn key(self) -> &'static str {
         match self {
             Widget::Stats => "stats",
             Widget::Languages => "languages",
             Widget::Streak => "streak",
+            Widget::Quests => "quests",
+            Widget::Forest => "forest",
         }
     }
 
     pub fn from_path(p: &str) -> Option<Widget> {
-        [Widget::Stats, Widget::Languages, Widget::Streak].into_iter().find(|w| w.key() == p)
+        Widget::ALL.into_iter().find(|w| w.key() == p)
     }
 }
 
@@ -106,15 +120,15 @@ impl Look {
     }
 }
 
-/// The title and the line under it; returns the row where the rest starts.
-fn head(c: &mut Card, look: &Look, title: &str) -> i64 {
+/// The title and the line under it, no wider than `room`; returns the row where the rest starts.
+fn head(c: &mut Card, look: &Look, title: &str, room: i64) -> i64 {
     let mut y = 7;
     if !look.hide.contains("title") {
-        c.title(look.title.as_deref().unwrap_or(title), LEFT, y, TITLE_ROOM);
+        c.title(look.title.as_deref().unwrap_or(title), LEFT, y, room);
         y += 22;
     }
     if let Some(sub) = &look.subtitle {
-        c.subtitle(sub, LEFT, y - 4, TITLE_ROOM, look.truncate);
+        c.subtitle(sub, LEFT, y - 4, room, look.truncate);
         y += 10;
     }
     y
@@ -130,7 +144,7 @@ const CLOSEST: i64 = 11;
 
 /// The stats a card shows, with everything else left empty. Cards are cached by this and drawn from it, so a refresh
 /// that changes nothing on a card keeps its drawing, and a field missing here shows up as 0 instead of as an old card.
-pub fn shown(w: Widget, s: UserStats) -> UserStats {
+pub fn shown(w: Widget, s: UserStats, now: u64) -> UserStats {
     match w {
         Widget::Languages => UserStats { languages: s.languages, ..Default::default() },
         Widget::Streak => UserStats {
@@ -145,8 +159,22 @@ pub fn shown(w: Widget, s: UserStats) -> UserStats {
             languages: Vec::new(),
             current_streak: 0,
             best_streak: 0,
+            months: Vec::new(),
+            recent: Vec::new(),
             fetched_at: 0,
             ..s
+        },
+        Widget::Quests => {
+            let days = |at: u64| (day_of(now) - day_of(at)).max(0) as u64;
+            let recent = s.recent.into_iter().map(|r| Recent { days: days(r.pushed_at), pushed_at: 0, ..r }).collect();
+            UserStats { recent, ..Default::default() }
+        }
+        Widget::Forest => UserStats {
+            months: s.months,
+            contributions: s.contributions,
+            current_streak: s.current_streak,
+            best_streak: s.best_streak,
+            ..Default::default()
         },
     }
 }
@@ -155,13 +183,22 @@ pub fn shown(w: Widget, s: UserStats) -> UserStats {
 pub struct Drawn {
     pub layer: Image,
     pub(crate) backdrop: Arc<Backdrop>,
+    /// What this person has standing in the picture, under the words.
+    pub(crate) planted: Option<forest::Planted>,
     pub(crate) animate: bool,
     pub(crate) scale: u8,
 }
 
 impl Drawn {
     pub fn first(&self) -> Image {
-        over(&self.backdrop.first, &self.layer)
+        self.finish(&self.backdrop.first)
+    }
+
+    fn finish(&self, picture: &Image) -> Image {
+        match &self.planted {
+            Some(p) => over(&p.stand_in(picture), &self.layer),
+            None => over(picture, &self.layer),
+        }
     }
 
     /// The finished card. Words that keep to calm ground need only the first frame made, the rest is shared by every
@@ -179,11 +216,12 @@ impl Drawn {
 
     /// Every frame with its words.
     pub fn frames(&self) -> Result<Vec<Image>, BoxError> {
-        Ok(self.backdrop.frames()?.iter().map(|f| over(f, &self.layer)).collect())
+        Ok(self.backdrop.frames()?.iter().map(|f| self.finish(f)).collect())
     }
 
     pub fn on_calm_ground(&self) -> bool {
-        !self.layer.px.iter().zip(&self.backdrop.moves).any(|(p, &moves)| moves && p[3] != 0)
+        // creatures walk in front of the trees, so those are never still
+        self.planted.is_none() && !self.layer.px.iter().zip(&self.backdrop.moves).any(|(p, &moves)| moves && p[3] != 0)
     }
 }
 
@@ -195,10 +233,7 @@ fn over(picture: &Image, words: &Image) -> Image {
 
 /// `words` drawn over `picture` of the look's scene; None for an unknown scene.
 fn draw(assets: &Assets, picture: &'static str, look: &Look, words: impl FnOnce(&mut Card)) -> Option<Drawn> {
-    let mut c = Card::new(&assets.letters, assets.scene(&look.scene)?);
-    (c.title_color, c.text_color, c.outline_color) = (look.title_color, look.text_color, look.outline_color);
-    words(&mut c);
-    let layer = c.layer;
+    let layer = layer(assets, look, words)?;
     let shot = Shot {
         scene: look.scene.clone(),
         picture,
@@ -207,7 +242,14 @@ fn draw(assets: &Assets, picture: &'static str, look: &Look, words: impl FnOnce(
         themed: look.themed,
         chunky: look.chunky,
     };
-    Some(Drawn { layer, backdrop: assets.backdrop(&shot)?, animate: look.animate, scale: look.scale })
+    Some(Drawn { layer, backdrop: assets.backdrop(&shot)?, planted: None, animate: look.animate, scale: look.scale })
+}
+
+fn layer(assets: &Assets, look: &Look, words: impl FnOnce(&mut Card)) -> Option<Image> {
+    let mut c = Card::new(&assets.letters, assets.scene(&look.scene)?);
+    (c.title_color, c.text_color, c.outline_color) = (look.title_color, look.text_color, look.outline_color);
+    words(&mut c);
+    Some(c.layer)
 }
 
 pub fn render(assets: &Assets, w: Widget, look: &Look, s: &UserStats) -> Option<Drawn> {
@@ -215,23 +257,31 @@ pub fn render(assets: &Assets, w: Widget, look: &Look, s: &UserStats) -> Option<
         Widget::Stats => draw(assets, "stats", look, |c| stats::render(c, look, s)),
         Widget::Languages => draw(assets, "languages", look, |c| languages::render(c, look, s)),
         Widget::Streak => draw(assets, streak::fire(s.current_streak), look, |c| streak::render(c, look, s)),
+        Widget::Quests => quests::draw(assets, look, quests::on_the_board(look, s).len(), |c| quests::render(c, look, s)),
+        Widget::Forest => forest::draw(assets, look, &s.months, |c| forest::render(c, look, s)),
     }
 }
 
 /// A sentence in place of the numbers.
 pub fn message(assets: &Assets, w: Widget, look: &Look, msg: &str) -> Option<Drawn> {
-    let (picture, title) = match w {
-        Widget::Stats => ("stats", "GitHub stats"),
-        Widget::Languages => ("languages", "Languages"),
-        Widget::Streak => ("streak-none", "Streak"),
-    };
     let look = &Look { subtitle: None, ..look.clone() };
-    draw(assets, picture, look, |c| {
-        let (x, y, w) = if w == Widget::Streak { streak::message_room(c, look, title) } else { (LEFT, head(c, look, title), WIDE) };
+    let say = |c: &mut Card, (x, y, w): (i64, i64, i64)| {
         let lines = c.letters.wrap(msg, w, ((LAST_LINE - y) / LINE + 1) as usize);
         c.lines(&lines, x, y, w, Ink::Text);
-    })
+    };
+    let under = |c: &mut Card, title: &str, room: i64| (LEFT, head(c, look, title, room), WIDE);
+    match w {
+        Widget::Stats => draw(assets, "stats", look, |c| { let at = under(c, "GitHub stats", TITLE_ROOM); say(c, at) }),
+        Widget::Languages => draw(assets, "languages", look, |c| { let at = under(c, "Languages", TITLE_ROOM); say(c, at) }),
+        Widget::Streak => draw(assets, "streak-none", look, |c| { let at = streak::message_room(c, look, "Streak"); say(c, at) }),
+        Widget::Quests => quests::draw(assets, look, 0, |c| { let at = under(c, quests::TITLE, TITLE_ROOM); say(c, at) }),
+        Widget::Forest => forest::draw(assets, look, &[], |c| { let (x, y, w) = under(c, forest::TITLE, forest::ROOM); say(c, (x, y, w + 60)) }),
+    }
 }
+
+/// When the sample was read.
+#[cfg(test)]
+const NOW: u64 = 1_798_000_000;
 
 #[cfg(test)]
 pub fn sample() -> UserStats {
@@ -257,6 +307,10 @@ pub fn sample() -> UserStats {
         ],
         current_streak: 4,
         best_streak: 13,
+        months: (1..=12).zip([38, 68, 525, 168, 229, 398, 82, 236, 611, 531, 0, 473]).collect(),
+        recent: [("questlog-github-stats", "Rust", 0), ("cevdetbaranoral-portfolio", "TypeScript", 1), ("claude-code-launcher", "Rust", 3), ("hello-world", "", 40)]
+            .map(|(name, language, days)| Recent { name: name.into(), language: language.into(), pushed_at: NOW - days * 86400, days })
+            .into(),
         fetched_at: 0,
     }
 }
@@ -271,7 +325,6 @@ mod tests {
     use super::*;
     use crate::scene::{OH, OW};
 
-    const ALL: [Widget; 3] = [Widget::Stats, Widget::Languages, Widget::Streak];
 
     /// Every label and value key a card reads.
     fn keys(w: Widget) -> (&'static [&'static str], &'static [&'static str]) {
@@ -283,6 +336,8 @@ mod tests {
             Widget::Stats => (STATS, STATS_VALUES),
             Widget::Languages => (&["typescript", "python", "css", "javascript", "html", "percent"], LANGS),
             Widget::Streak => (&["current", "best", "total", "days"], &["current", "best", "total", "goal"]),
+            Widget::Quests => (&["today", "yesterday", "days", "rust", "typescript"], &["1", "2", "3"]),
+            Widget::Forest => (&["current", "best", "total", "jan", "jun", "dec"], &["current", "best", "total", "jan", "jun", "dec"]),
         }
     }
 
@@ -297,7 +352,7 @@ mod tests {
 
     #[test]
     fn every_label_and_value_key_changes_the_card() {
-        for w in ALL {
+        for w in Widget::ALL {
             let base = words(w, &Look::default(), &sample());
             let (labels, values) = keys(w);
             for k in labels {
@@ -319,6 +374,7 @@ mod tests {
         for (w, all) in [
             (Widget::Stats, &["title", "level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"][..]),
             (Widget::Streak, &["title", "current", "best", "total", "goal"][..]),
+            (Widget::Forest, &["title", "current", "best", "total", "counts", "months"][..]),
         ] {
             let look = Look { hide: all.iter().map(|k| k.to_string()).collect(), ..Default::default() };
             assert!(drawn(&words(w, &look, &sample())).is_empty(), "{w:?}: nothing but the picture");
@@ -327,18 +383,20 @@ mod tests {
 
     #[test]
     fn a_card_needs_only_the_stats_it_shows() {
-        for w in ALL {
+        for w in Widget::ALL {
             let s = UserStats { fetched_at: 7, ..sample() };
-            assert_eq!(words(w, &Look::default(), &shown(w, s.clone())), words(w, &Look::default(), &s), "{w:?}");
-            assert_eq!(shown(w, s), shown(w, UserStats { fetched_at: 8, ..sample() }), "{w:?}: a refresh with the same numbers");
+            assert_eq!(words(w, &Look::default(), &shown(w, s.clone(), NOW)), words(w, &Look::default(), &s), "{w:?}");
+            assert_eq!(shown(w, s, NOW), shown(w, UserStats { fetched_at: 8, ..sample() }, NOW + 60), "{w:?}: a refresh with the same numbers");
         }
         let old = UserStats { name: String::new(), ..sample() };
-        assert_eq!(shown(Widget::Stats, old).name, "barandev", "saved before names were kept");
+        assert_eq!(shown(Widget::Stats, old, NOW).name, "barandev", "saved before names were kept");
+        let tomorrow = shown(Widget::Quests, sample(), NOW + 86400);
+        assert_eq!(tomorrow.recent.iter().map(|r| r.days).collect::<Vec<_>>(), [1, 2, 4, 41], "a day later every push is a day older");
     }
 
     #[test]
     fn hostile_text_stays_on_the_card() {
-        for w in ALL {
+        for w in Widget::ALL {
             let mut look = Look { title: Some("W".repeat(60)), subtitle: Some("漢".repeat(60)), note: vec!["W".repeat(60); 2], ..Default::default() };
             look.truncate = false;
             for k in keys(w).1 {
@@ -358,7 +416,7 @@ mod tests {
     fn a_note_finds_room_and_covers_nothing() {
         let note = vec!["Open to work, say hi".to_string(), "Second line of the note".into()];
         for scene in Assets::embedded().unwrap().scene_names() {
-            for w in ALL {
+            for w in Widget::ALL {
                 for subtitle in [None, Some("Full stack developer".to_string())] {
                     // two blank lines make the same room as the note
                     let look = Look { scene: scene.into(), subtitle, note: vec![" ".into(); 2], ..Default::default() };
@@ -379,7 +437,7 @@ mod tests {
         let (title, text, outline) = ([1, 2, 3], [4, 5, 6], [7, 8, 9]);
         let look = Look { title_color: Some(title), text_color: Some(text), outline_color: Some(outline), ..Default::default() };
         let a = Assets::embedded().unwrap();
-        for w in ALL {
+        for w in Widget::ALL {
             let has = |img: &Image, c: Rgb| img.px.iter().any(|p| p[..3] == c && p[3] > 0);
             let card = words(w, &look, &sample());
             assert!([title, text, outline].iter().all(|&c| has(&card, c)), "{w:?}");
@@ -393,6 +451,7 @@ mod tests {
     fn widget_paths() {
         assert_eq!(Widget::from_path("stats"), Some(Widget::Stats));
         assert_eq!(Widget::from_path("languages").map(Widget::key), Some("languages"));
+        assert!(Widget::ALL.iter().all(|&w| Widget::from_path(w.key()) == Some(w)));
         assert_eq!(Widget::from_path("trophies"), None);
     }
 
@@ -403,7 +462,8 @@ mod tests {
         let big = UserStats { name: "a-login-of-20-letters".into(), commits: 123_456, contributions: 1_234_567, level: 222, ..sample() };
         let mut wrong = Vec::new();
         for scene in a.scene_names() {
-            for w in ALL {
+            // the forest is drawn whole for everybody: its trees stand behind the creatures
+            for w in Widget::ALL.into_iter().filter(|&w| w != Widget::Forest) {
                 for (night, movement) in [(false, false), (true, true)] {
                     let look = Look { scene: scene.into(), night, movement, ..Default::default() };
                     let wait = message(&a, w, &look, "Getting your numbers, ready in about 10 s").unwrap();

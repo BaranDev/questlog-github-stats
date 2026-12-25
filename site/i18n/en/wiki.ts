@@ -1,14 +1,14 @@
 export const wiki = {
   meta: {
     title: "Wiki: GitHub stats card options, scenes and setup | questlog",
-    description: "How questlog works: the snippet, what every number means, fire tiers, all sixteen scenes, every option and the messages.",
+    description: "How questlog works: the snippet, the five cards, what every number means, fire tiers, all sixteen scenes, every option and the messages.",
     ogTitle: "questlog wiki",
     ogDescription: "Every card, option and scene of questlog.",
     ogImageAlt: "questlog wiki, in a royal library",
   },
   toc: {
     gettingStarted: "Getting started",
-    cards: "The three cards",
+    cards: "The five cards",
     fire: "Fire tiers",
     scenes: "Every scene",
     decorations: "Decorations",
@@ -20,7 +20,7 @@ export const wiki = {
   },
   skip: "Skip to content",
   title: "The questlog wiki",
-  lede: "questlog draws pixel art cards of your GitHub stats, top languages and streak as images for your README. Here is how the cards work, what every number means, every option and every scene, with live examples.",
+  lede: "questlog draws pixel art cards of your GitHub stats, top languages, streak, year and latest repositories as images for your README. Here is how the cards work, what every number means, every option and every scene, with live examples.",
   onThisPage: "On this page",
   lightTheme: "Light theme",
   darkTheme: "Dark theme",
@@ -38,7 +38,7 @@ export const wiki = {
     note: "Anywhere that renders HTML works the same way: a repository README, a wiki or your own site. Where only Markdown images are allowed, use <md/> and pick one time. Decorations switch the same way: put <code>?time=night</code> on the dark one (see <decorations>Decorations</decorations>).",
   },
   cards: {
-    title: "The three cards",
+    title: "The five cards",
     statsTitle: "Stats, /stats",
     statsAlt: "BaranDev's stats card in the castle scene",
     rowAndKey: "Row and key",
@@ -68,6 +68,24 @@ export const wiki = {
       "<strong>Current</strong>: days in a row with at least one contribution, up to today. A day without a contribution <em>yet</em> today does not break it.",
     fireBest: "<strong>Best</strong>: your longest run ever. Past 30 days, the small flames count toward reaching it.",
     fireTotal: "<strong>Total</strong>: all your contributions.",
+    forestTitle: "Forest, /forest",
+    forestAlt: "BaranDev's forest card",
+    forest:
+      "Your last twelve months as twelve trees, this month on the right. Each stands in the weather of its month, and is as big as its contributions, measured against your best month. The best month's tree is where somebody lives: it has a door, lanterns and an owl.",
+    treeAndShare: ["The tree", "Contributions that month"],
+    trees: [
+      ["A sign on empty ground", "none"],
+      ["A sapling", "up to 12% of the best month"],
+      ["A small tree", "up to 28%"],
+      ["A tree", "up to 52%"],
+      ["A large tree", "more than that"],
+      ["The largest, with a door", "the best month"],
+    ],
+    questsTitle: "Quests, /quests",
+    questsAlt: "BaranDev's quests card",
+    quests:
+      "The three public repositories you own and pushed to last, with their main language and when that was. Forks are left out, and so is your profile README's own repository. <code>hide=repository-name</code> leaves one out, and the next one takes the place.",
+    ownPainting: "These two have a painting of their own, by day and by night, so they take no scene: the address is <code>/you/forest</code> or <code>/you/forest/night</code>.",
   },
   fire: {
     title: "Fire tiers",
@@ -81,7 +99,7 @@ export const wiki = {
   },
   scenes: {
     title: "Every scene, every variation",
-    intro: "Sixteen scenes in four themes, each with all three cards by day and by night. Every image links to its full size.",
+    intro: "Sixteen scenes in four themes, each with the stats, languages and streak cards by day and by night. Every image links to its full size.",
     alt: (card: string, scene: string, time: string) => `${card}, ${scene}, ${time}`,
   },
   decorations: {
@@ -104,10 +122,10 @@ export const wiki = {
     default: "Default",
     rows: {
       user: { values: "your GitHub login", default: "required" },
-      scene: { values: "any of the sixteen scenes" },
+      scene: { values: "any of the sixteen scenes; /forest and /quests have their own painting" },
       movement: { values: "on, off: on makes the creatures in the scene walk, hop and fly around" },
       pixels: { values: "fine, chunky: chunky draws the painting in pixels twice as big; the text stays sharp" },
-      title: { values: "any text, up to 60 characters", default: "your login on /stats, Languages on /languages, none on /streak" },
+      title: { values: "any text, up to 60 characters", default: "your login on /stats, the card's name on the others, none on /streak" },
       subtitle: { values: "any text, up to 60 characters", default: "none" },
       labels: { values: "key:Text,key:Text, keys below", default: "Commits, PRs, Stars and so on" },
       valuesKey: { values: "key:Text,key:Text, keys below: drawn in place of the number", default: "your numbers" },
@@ -117,11 +135,11 @@ export const wiki = {
       outlineColor: { values: "hex, as above: the dark line around every letter", default: "dark brown" },
       fire: { values: "classic, themed: themed gives the fire the scene's own colors" },
       langs: { values: "3, 5: how many languages /languages lists" },
-      hide: { values: "a comma list of keys, or of languages on /languages; title hides the title", default: "nothing hidden" },
+      hide: { values: "a comma list of keys, of languages on /languages, or of repositories on /quests; title hides the title", default: "nothing hidden" },
       truncate: { values: "true, false: false draws a long subtitle whole instead of trimming it (it may run over the scene)" },
       scale: { values: "1 to 5: the image is 320 x 128 times this" },
     },
-    note: "Keys ignore capital letters. On /stats, <code>labels</code> and <code>values</code> both take <code>level</code>, <code>commits</code>, <code>prs</code>, <code>repos</code>, <code>stars</code>, <code>issues</code>, <code>reviews</code>, <code>followers</code>, <code>contributions</code>, and <code>values</code> also takes <code>goal</code> (the words over the XP bar). On /languages, both take any language name, such as <code>typescript</code>, <code>c%23</code> for C# or <code>c%2B%2B</code> for C++, and a value replaces that row's percent; <code>labels</code> also takes <code>percent</code> (the % sign) and <code>empty</code> (the text for an account with no languages). On /streak, both take <code>current</code>, <code>best</code>, <code>total</code>, <code>labels</code> also takes <code>days</code> and <code>values</code> also takes <code>goal</code> (the line about the next fire); a value replaces the whole value, days included. The stats and streak keys work for <code>hide</code> too. Up to 20 pairs per list; text that does not fit its place is trimmed. A note goes under the numbers. On /languages it can take the place of the last language when there is a subtitle too.",
+    note: "Keys ignore capital letters. On /stats, <code>labels</code> and <code>values</code> both take <code>level</code>, <code>commits</code>, <code>prs</code>, <code>repos</code>, <code>stars</code>, <code>issues</code>, <code>reviews</code>, <code>followers</code>, <code>contributions</code>, and <code>values</code> also takes <code>goal</code> (the words over the XP bar). On /languages, both take any language name, such as <code>typescript</code>, <code>c%23</code> for C# or <code>c%2B%2B</code> for C++, and a value replaces that row's percent; <code>labels</code> also takes <code>percent</code> (the % sign) and <code>empty</code> (the text for an account with no languages). On /streak, both take <code>current</code>, <code>best</code>, <code>total</code>, <code>labels</code> also takes <code>days</code> and <code>values</code> also takes <code>goal</code> (the line about the next fire); a value replaces the whole value, days included. On /forest, both take <code>current</code>, <code>best</code>, <code>total</code> and the months <code>jan</code> to <code>dec</code>, and <code>hide</code> takes the first three, <code>counts</code> (the numbers under the trees) and <code>months</code> (their names). On /quests, <code>labels</code> takes any language name, <code>today</code>, <code>yesterday</code>, <code>days</code>, <code>months</code> and <code>years</code> (the words after the number, such as days ago) and <code>empty</code> (the text for an account with no repositories), and <code>values</code> takes <code>1</code>, <code>2</code> and <code>3</code> to write something else in place of a repository's name. The stats and streak keys work for <code>hide</code> too. Up to 20 pairs per list; text that does not fit its place is trimmed. A note goes under the numbers. On /languages and /quests it can take the place of the last row when there is a subtitle too.",
     examples: {
       title: "Replaces the card's title.",
       subtitle: "A line of your own under the title.",
@@ -168,7 +186,7 @@ export const wiki = {
   },
   selfHosting: {
     title: "Hosting it yourself",
-    intro: "questlog is one Docker image. With your own token, your instance can count your private contributions too.",
+    intro: "questlog is one Docker image. With your own token, your instance can count your private contributions too. A GitHub App works as well.",
     env: "<code>.env</code> holds a GitHub token (the fine grained kind) that can read public repositories:",
     note: "The server listens on <code>PORT</code> (8080) and keeps its cache in <code>DATA_DIR</code> (<code>/data</code>). Then use your own host in the snippet.",
   },
@@ -184,7 +202,7 @@ export const wiki = {
       { q: "Can I use the cards outside GitHub?", a: "Yes. They are plain WebP images, so any page or README that shows images can show them." },
       {
         q: "Can I use a different scene on each card?",
-        a: "Yes, every card takes its own parameters. One scene for all three makes the profile read like one place.",
+        a: "Yes, every card takes its own parameters. One scene for all of them makes the profile read like one place. The forest and quests cards have a painting of their own and go with any scene.",
       },
       {
         q: "Is it free?",
