@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+
+- **Newsletter:** no more confirmation email. You are on the list as soon as you subscribe, and a welcome email says hello. Leaving still takes one click and deletes your address at once.
+
 ## 2.2.0
 
 - **Two new cards**, each with a painting of its own by day and by night:

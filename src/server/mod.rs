@@ -121,8 +121,8 @@ impl<F: Fetcher> App<F> {
 }
 
 /// The site's pages: /wiki is static/wiki.html, and /wiki/ redirects to it.
-const PAGES: [&str; 13] = [
-    "wiki", "builder", "status", "cards", "privacy", "newsletter", "newsletter/confirm", "newsletter/unsubscribe",
+const PAGES: [&str; 12] = [
+    "wiki", "builder", "status", "cards", "privacy", "newsletter", "newsletter/unsubscribe",
     "github-stats-card", "github-streak-card", "github-languages-card", "readme-banners", "github-profile-readme",
 ];
 
@@ -146,7 +146,6 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/admin/newsletter", get(newsletter::admin_newsletter::<F>))
         .route("/admin/newsletter/{what}", axum::routing::post(newsletter::admin_newsletter_do::<F>))
         .route("/api/newsletter/subscribe", axum::routing::post(newsletter::subscribe::<F>))
-        .route("/api/newsletter/confirm", axum::routing::post(newsletter::confirm::<F>))
         .route("/api/newsletter/unsubscribe", axum::routing::post(newsletter::unsubscribe::<F>))
         .route("/api/newsletter/unsubscribe/one-click", axum::routing::post(newsletter::one_click::<F>))
         .route("/letters/{file}", get(newsletter::letter_picture::<F>))
@@ -447,7 +446,6 @@ mod tests {
         assert_eq!(post("/api/newsletter/subscribe", r#"{"email":"ana@example.com","website":"x"}"#).await, (202, r#"{"ok":true}"#.into()));
         assert_eq!(post("/api/newsletter/subscribe", "nonsense").await.0, 400);
         assert_eq!(post("/api/newsletter/subscribe", &format!(r#"{{"email":"{}"}}"#, "a".repeat(9000))).await.0, 400);
-        assert_eq!(post("/api/newsletter/confirm", r#"{"key":"nope"}"#).await.0, 410);
         assert_eq!(post("/api/newsletter/unsubscribe", r#"{"key":"nope"}"#).await.0, 200);
         assert_eq!(post("/api/newsletter/unsubscribe/one-click?t=SECRETKEY", "List-Unsubscribe=One-Click").await.0, 200);
         assert_eq!(http.get(format!("{base}/api/newsletter/unsubscribe/one-click?t=x")).send().await.unwrap().status(), 405);
@@ -567,7 +565,7 @@ mod tests {
         }
         let sitemap = String::from_utf8(raw(&format!("{base}/sitemap.xml")).await.3).unwrap();
         for p in PAGES {
-            // the pages under /newsletter are for the buttons in the emails, not for a search engine
+            // the page under /newsletter is for the link in the emails, not for a search engine
             let listed = sitemap.contains(&format!("<loc>https://questlog.cc/{p}</loc>"));
             assert_eq!(listed, !p.contains('/'), "{p} in the sitemap");
         }

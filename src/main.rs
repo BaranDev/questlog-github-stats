@@ -41,7 +41,7 @@ async fn main() -> Result<(), questlog::BoxError> {
     let newsletter = Arc::new(Newsletter::open(std::path::Path::new(&data), &site, settings)?);
     tokio::spawn(newsletter.clone().run());
 
-    let (sweeper, unconfirmed) = (store.clone(), newsletter.clone());
+    let sweeper = store.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
         loop {
@@ -54,10 +54,6 @@ async fn main() -> Result<(), questlog::BoxError> {
             let n = sweeper.people.sweep(now_secs());
             if n > 0 {
                 questlog::info!("people", "hourly sweep forgot {n} people not seen for 12 months");
-            }
-            let n = unconfirmed.sweep(now_secs());
-            if n > 0 {
-                questlog::info!("news", "hourly sweep deleted {n} addresses nobody confirmed within 7 days");
             }
             if let Err(e) = sweeper.people.save() {
                 questlog::error!("people", "could not save the people list: {e}");
