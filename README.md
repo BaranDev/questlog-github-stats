@@ -1,13 +1,14 @@
 # questlog
 
-Pixel art cards for your GitHub profile: your stats, your top languages and your streak, each in a scene that is alive.
+Pixel art cards for your GitHub profile: your stats, your top languages, your streak, your year and what you work on, each in a scene that is alive.
 
 **[Build your profile](https://questlog.cc/builder)** · [All cards](https://questlog.cc/cards) · [Wiki](https://questlog.cc/wiki) · [Status](https://questlog.cc/status)
 
 https://github.com/user-attachments/assets/fdb6a5a2-136f-4d81-b978-d4f526b89959
 
-- **16 living scenes.** Most stats cards are one flat box in other colors. Here every card is a place, by day and by night, and your three cards match. Add `?movement=on` and the creatures walk, hop and fly around.
+- **16 living scenes.** Most stats cards are one flat box in other colors. Here every card is a place, by day and by night, and your cards match. Add `?movement=on` and the creatures walk, hop and fly around.
 - **A fire that lives on your streak.** Ashes at 0 days, a small flame from day 1, a steady one from day 7, a bonfire from day 30.
+- **A year you can walk through.** Twelve trees for twelve months, each in its own weather and as big as the month was.
 - **One line.** No token, no workflow, no server of your own to keep running.
 
 ## Use it
@@ -23,6 +24,8 @@ Put this in your README, with your login:
 | `/stats` | your level from lifetime contributions, commits, PRs, reviews, issues, stars, repos, followers and the total |
 | `/languages` | your top five languages by code, in one bar drawn to scale |
 | `/streak` | current and best streak, and how far the next fire is |
+| `/forest` | your last twelve months as twelve trees, with streak, best and total |
+| `/quests` | the three repositories you pushed to last, with language and day |
 
 The address is `/<login>/<card>/<scene>/<time>`, and the last two are optional: `/octocat/streak/forest-misty/night`. The [profile builder](https://questlog.cc/builder) writes it all for you, starting from the README you have.
 
@@ -50,6 +53,15 @@ These four follow your light or dark theme. Your cards can too:
 </picture>
 ```
 
+The forest and quests cards have a painting of their own that goes with any scene:
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://questlog.cc/cards?scene=own"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/year-night.webp"><img src="assets/readme/year.webp" alt="Forest card: twelve trees for twelve months"></picture></a><br><b>Forest</b><br><code>/octocat/forest</code></td>
+    <td width="50%" valign="top"><a href="https://questlog.cc/cards?scene=own"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/quests-night.webp"><img src="assets/readme/quests.webp" alt="Quests card: three repositories on a notice board"></picture></a><br><b>Quests</b><br><code>/octocat/quests</code></td>
+  </tr>
+</table>
+
 ## Make it yours
 
 Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](https://questlog.cc/wiki) shows each one in pictures.
@@ -61,7 +73,7 @@ Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](htt
 |---|---|---|
 | `scene`, `time` | a scene above; `day`, `night` (the long form of the address: `/stats?user=octocat&scene=castle`) | `forest`, `day` |
 | `movement` | `on`, `off`: the creatures in the scene walk, hop and fly around | `off` |
-| `title`, `subtitle` | any text | your login on `/stats`, `Languages` on `/languages`; no subtitle |
+| `title`, `subtitle` | any text | your login on `/stats`, the card's name on the others, none on `/streak`; no subtitle |
 | `labels` | `key:Text,key:Text`, e.g. `commits:Saves` | the usual words |
 | `values` | the same, e.g. `level:Archmage`; bars and the fire still follow your real numbers | your numbers |
 | `note` | up to 2 lines split by `\|`, e.g. `Open to work\|DMs open` | none |
@@ -79,6 +91,8 @@ Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](htt
 | `/stats` | `level`, `commits`, `prs`, `repos`, `stars`, `issues`, `reviews`, `followers`, `contributions`; `goal` (the words over the XP bar) in `values` and `hide` |
 | `/languages` | any language name, e.g. `typescript`, `c%23`, `c%2B%2B`; `percent` and `empty` in `labels` |
 | `/streak` | `current`, `best`, `total`; `days` in `labels`; `goal` in `values` and `hide` |
+| `/forest` | `current`, `best`, `total`; `jan` to `dec` in `labels` and `values`; `counts` and `months` in `hide` |
+| `/quests` | language names, `today`, `yesterday`, `days`, `months`, `years`, `empty` in `labels`; `1`, `2`, `3` in `values`; repository names in `hide` |
 
 Texts are up to 60 characters, `labels` and `values` up to 20 pairs. Text that does not fit is trimmed. An option that is not valid draws an error card that says so.
 

@@ -91,7 +91,7 @@ pub fn render(assets: &Assets, name: &str, o: &Options) -> Option<Drawn> {
         let tones = own.as_ref().map_or(Ink::Title.tones(), |c| &c[..]);
         stamp(&mut layer, &mask, x.max(4), y, tones, o.outline_color.unwrap_or(EDGE), drop);
     }
-    Some(Drawn { layer, backdrop: assets.banner(name, o.night, o.chunky)?, animate: o.animate, scale: o.scale })
+    Some(Drawn { layer, backdrop: assets.banner(name, o.night, o.chunky)?, planted: None, animate: o.animate, scale: o.scale })
 }
 
 /// The ground of the newsletter's mails (letters/layout.html), which a letter's picture melts into at its foot.
@@ -108,7 +108,7 @@ pub fn letter(assets: &Assets, picture: &str, title: &str) -> Option<Vec<u8>> {
         let mut c = crate::card::Card::new(&assets.letters, assets.scene(picture)?);
         c.title(title, 10, 8, OW as i64 - 20);
         let shot = Shot { scene: picture.into(), picture: "stats", night: true, movement: false, themed: false, chunky: false };
-        Drawn { layer: c.layer, backdrop: assets.backdrop(&shot)?, animate: true, scale: 2 }
+        Drawn { layer: c.layer, backdrop: assets.backdrop(&shot)?, planted: None, animate: true, scale: 2 }
     };
     let mut frames = drawn.frames().ok()?;
     // an 8 by 8 ordered pattern: each row nearer the foot lets more of the ground through

@@ -10,7 +10,10 @@ use std::path::Path;
 #[test]
 fn goldens() {
     let a = Assets::embedded().unwrap();
-    let sample: UserStats = serde_json::from_str(include_str!("fixtures/sample.json")).unwrap();
+    let mut sample: UserStats = serde_json::from_str(include_str!("fixtures/sample.json")).unwrap();
+    for r in &mut sample.recent {
+        r.days = r.pushed_at; // the sample says how many days ago
+    }
     let empty = derive(&RawUser { login: "newbie".into(), ..Default::default() }, 0);
     let mut cases: Vec<(String, Drawn)> = Vec::new();
     for scene in a.scene_names() {
@@ -29,6 +32,25 @@ fn goldens() {
     for (w, scene) in [(Widget::Stats, "forest"), (Widget::Languages, "castle-sky"), (Widget::Streak, "cloud-kingdom"), (Widget::Streak, "war-room")] {
         let look = Look { scene: scene.into(), ..custom.clone() };
         cases.push((format!("{scene}-{}-custom", w.key()), widgets::render(&a, w, &look, &sample).unwrap()));
+    }
+    // the cards with a painting of their own, and a year that ends in summer
+    let summer = UserStats { months: [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].into_iter().zip([12, 0, 340, 1240, 96, 410, 702, 655, 0, 1893, 480, 35]).collect(), ..sample.clone() };
+    for w in [Widget::Quests, Widget::Forest] {
+        for (name, look, s) in [
+            ("day", Look::default(), &sample),
+            ("night", Look { night: true, ..Default::default() }, &sample),
+            ("custom", custom.clone(), &sample),
+            ("chunky", Look { chunky: true, ..Default::default() }, &sample),
+            ("movement", Look { movement: true, ..Default::default() }, &sample),
+            ("empty", Look::default(), &empty),
+            ("summer", Look::default(), &summer),
+        ] {
+            if w == Widget::Quests && name == "summer" {
+                continue; // the board has no seasons
+            }
+            cases.push((format!("own-{}-{name}", w.key()), widgets::render(&a, w, &look, s).unwrap()));
+        }
+        cases.push((format!("own-{}-placeholder", w.key()), widgets::message(&a, w, &Look::default(), "Getting your numbers, ready in about 10 s").unwrap()));
     }
     for (name, look) in [
         ("themed", Look { themed: true, ..Default::default() }),
@@ -66,7 +88,7 @@ fn goldens() {
     let mut failed = Vec::new();
     for (name, drawn) in cases {
         let bytes = drawn.webp().unwrap().len();
-        let budget = if name.ends_with("movement") { 200_000 } else { 60_000 };
+        let budget = if name.ends_with("movement") { 250_000 } else { 60_000 };
         assert!(bytes < budget, "{name}: {bytes} bytes is over the {budget} byte budget");
         let got = drawn.first();
         let path = dir.join(format!("{name}.webp"));

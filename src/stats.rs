@@ -1,5 +1,5 @@
 //! Raw GitHub data → the numbers the cards show. Pure functions; fetching lives in github.rs.
-use crate::dates::day_of;
+use crate::dates::{civil_from_days, day_of, days_from_civil};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -11,6 +11,8 @@ pub struct RawUser {
     pub issues: u64,
     pub repo_count: u64,
     pub repos: Vec<RawRepo>,
+    /// The repos pushed to last, newest first.
+    pub recent: Vec<Recent>,
     pub years: Vec<RawYear>,
 }
 
@@ -25,6 +27,18 @@ pub struct RawYear {
     pub commits: u64,
     pub reviews: u64,
     pub days: Vec<(i64, u64)>,
+}
+
+/// A repo somebody works on.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Recent {
+    pub name: String,
+    /// Its main language, empty when GitHub names none.
+    pub language: String,
+    pub pushed_at: u64,
+    /// Whole days since the last push, set for the card (widgets::shown) and never saved.
+    #[serde(skip)]
+    pub days: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -46,6 +60,12 @@ pub struct UserStats {
     pub languages: Vec<(String, f64)>,
     pub current_streak: u32,
     pub best_streak: u32,
+    /// (month 1 to 12, contributions) for the twelve months up to this one, oldest first. Empty only in what versions
+    /// before 2.2 saved, which know nothing of `recent` either.
+    #[serde(default)]
+    pub months: Vec<(u32, u64)>,
+    #[serde(default)]
+    pub recent: Vec<Recent>,
     pub fetched_at: u64,
 }
 
@@ -90,6 +110,16 @@ pub fn streaks(days: &HashMap<i64, u64>, (earliest, latest): (i64, i64)) -> (u32
     (current, best)
 }
 
+/// Contributions in each of the twelve calendar months up to the one of day `today`, oldest first.
+pub fn months(days: &HashMap<i64, u64>, today: i64) -> Vec<(u32, u64)> {
+    let (y, m, _) = civil_from_days(today);
+    let now = y * 12 + i64::from(m) - 1; // months since the year 0
+    let start = |n: i64| days_from_civil(n.div_euclid(12), n.rem_euclid(12) as u32 + 1, 1);
+    (now - 11..=now)
+        .map(|n| (n.rem_euclid(12) as u32 + 1, (start(n)..start(n + 1)).filter_map(|d| days.get(&d)).sum()))
+        .collect()
+}
+
 /// Top languages by code size across repos, as (name, share of the total). Ties sort by name.
 pub fn languages(repos: &[RawRepo], top: usize) -> Vec<(String, f64)> {
     let mut sizes: HashMap<&str, u64> = HashMap::new();
@@ -125,6 +155,8 @@ pub fn derive(raw: &RawUser, now: u64) -> UserStats {
         languages: languages(&raw.repos, 10),
         current_streak,
         best_streak,
+        months: months(&days, day_of(now)),
+        recent: raw.recent.clone(),
         fetched_at: now,
     }
 }
@@ -174,6 +206,18 @@ mod tests {
     }
 
     #[test]
+    fn months_end_with_this_one() {
+        let days = by_day(&[
+            year(&[((2025, 1, 31), 9), ((2025, 2, 1), 1), ((2025, 12, 31), 4)]),
+            year(&[((2026, 1, 1), 2), ((2026, 1, 20), 3), ((2026, 1, 31), 5)]),
+        ]);
+        let m = months(&days, day(2026, 1, 20));
+        assert_eq!(m.iter().map(|&(m, _)| m).collect::<Vec<_>>(), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]);
+        assert_eq!((m[0].1, m[1].1, m[10].1, m[11].1), (1, 0, 4, 10), "last January is out, and days ahead of UTC count");
+        assert_eq!(months(&HashMap::new(), day(2024, 2, 29)).len(), 12);
+    }
+
+    #[test]
     fn levels() {
         assert_eq!(level(0), (1, 0.0));
         assert_eq!(level(49), (1, 0.98));
@@ -210,6 +254,7 @@ mod tests {
             login: "a".into(), followers: 3, prs: 4, issues: 5, repo_count: 2,
             repos: vec![RawRepo { stars: 7, languages: vec![("Rust".into(), 10)] }, RawRepo { stars: 1, languages: vec![] }],
             years: vec![y1, y2],
+            ..Default::default()
         };
         let s = derive(&raw, 99);
         assert_eq!((s.commits, s.reviews, s.contributions, s.stars, s.repos), (15, 2, 10, 8, 2));

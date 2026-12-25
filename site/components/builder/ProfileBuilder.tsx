@@ -19,7 +19,7 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { DECORATIONS, HOST, cardName, type Widget } from "../data";
+import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, type Widget } from "../data";
 import { HOSTS, autoAlt, findSpots, getParam, insertAt, kindName, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
 import Coach, { type CoachStep } from "./Coach";
 import { TEMPLATES, template, type TemplateKind } from "./templates";
@@ -634,7 +634,7 @@ export default function ProfileBuilder() {
   const done = [true, spots.length > 0, changed, copied];
   const now = copied ? -1 : done.findIndex((d) => !d);
   const state = (i: number) => (done[i] && i !== now ? "done" : i === now ? "now" : "next");
-  const lastScene = spots[spots.length - 1]?.card.scene ?? "forest";
+  const lastScene = spots.findLast((x) => SCENES.includes(x.card.scene) && !hasOwnPainting(x.card.widget))?.card.scene ?? "forest";
   const lastNight = !!spots[spots.length - 1]?.card.night && !spots[spots.length - 1]?.dark;
   const where =
     cursor.current === null || cursor.current >= text.trimEnd().length

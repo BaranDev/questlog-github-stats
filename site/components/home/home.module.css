@@ -190,6 +190,35 @@
   font-size: inherit;
 }
 
+/* the two cards with their own painting, side by side where there is room */
+.own {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.own figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  align-content: start;
+  margin: 0;
+}
+
+.own img {
+  display: block;
+  width: 100%;
+}
+
+.own strong {
+  display: block;
+  color: var(--title);
+}
+
+.own pre {
+  margin-top: 0.9rem;
+}
+
 /* label and value, in rows like on a card */
 .rows {
   margin: 0;

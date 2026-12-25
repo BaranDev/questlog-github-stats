@@ -1,6 +1,7 @@
 //! Embedded art and fonts. A scene is a folder of finished pictures, one for each card, by day and by night, standing
 //! or moving: their frames one under the other, words left out. Everything a card adds is drawn over them. The README
-//! banners in decorations/ are the same kind of picture.
+//! banners in decorations/ are the same kind of picture, and so are the paintings in own/, for the cards that look the
+//! same in every scene.
 use crate::BoxError;
 use crate::canvas::{Image, Rgb};
 use crate::encode::{self, Tail};
@@ -100,6 +101,17 @@ pub struct Shot {
     pub chunky: bool,
 }
 
+impl Shot {
+    fn ending(&self) -> &'static str {
+        match (self.night, self.movement) {
+            (false, false) => "",
+            (true, false) => "-night",
+            (false, true) => "-move",
+            (true, true) => "-night-move",
+        }
+    }
+}
+
 /// A picture without words, ready to be used by any number of cards: only the words differ from person to person, so
 /// the frames after the first are compressed once and shared.
 pub struct Backdrop {
@@ -160,6 +172,8 @@ pub struct Assets {
     pub scenes: HashMap<String, Scene>,
     pub decorations: HashMap<String, Decoration>,
     pub letters: Letters,
+    /// What art/own/ holds, by its path there without the ending: quests/board-night-move, forest/12, forest/trees-12.
+    own: HashMap<String, &'static [u8]>,
     backdrops: RwLock<HashMap<Shot, Arc<Backdrop>>>,
 }
 
@@ -228,14 +242,29 @@ impl Assets {
             scenes,
             decorations: decorations(files)?,
             letters: Letters::new(Font::from_bytes(TEXT_FONT, 8)?),
+            own: files.iter().filter_map(|(p, b)| Some((p.strip_prefix("own/")?.strip_suffix(".webp")?.to_string(), *b))).collect(),
             backdrops: RwLock::default(),
         })
     }
 
     pub fn backdrop(&self, shot: &Shot) -> Option<Arc<Backdrop>> {
         let scene = self.scene(&shot.scene)?;
-        let name = format!("{}{}{}", shot.picture, if shot.night { "-night" } else { "" }, if shot.movement { "-move" } else { "" });
+        let name = format!("{}{}", shot.picture, shot.ending());
         self.kept(shot, &name, || Backdrop::load(scene.files.get(&name).ok_or("missing")?, OH, shot.themed.then_some(scene.fire), shot.chunky))
+    }
+
+    /// The painting of a card that has its own, such as quests/board or forest/12.
+    pub fn own_backdrop(&self, painting: &str, night: bool, movement: bool, chunky: bool) -> Option<Arc<Backdrop>> {
+        let shot = Shot { scene: format!("own/{painting}"), picture: "own", night, movement, themed: false, chunky };
+        let name = format!("{painting}{}", shot.ending());
+        self.kept(&shot, &name, || Backdrop::load(self.own.get(&name).ok_or("missing")?, OH, None, chunky))
+    }
+
+    /// The pieces that go with such a painting, all in one picture.
+    pub fn own_pieces(&self, name: &str, night: bool) -> Option<Image> {
+        let name = format!("{name}{}", if night { "-night" } else { "" });
+        let load = || Image::decode(self.own.get(&name).ok_or("missing")?);
+        load().inspect_err(|e| crate::error!("art", "own/{name}: {e}")).ok()
     }
 
     /// The picture of a README banner.

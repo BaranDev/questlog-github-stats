@@ -2,8 +2,8 @@
 use super::*;
 use std::borrow::Cow;
 
-/// /<user>/<card>[/<scene>[/<time>]]: the same card as /<card>?user=..&scene=..&time=..; the path wins over the
-/// query, and every other option still goes in the query.
+/// /<user>/<card>[/<scene>[/<time>]], or /<user>/<card>[/<time>] for a card with its own painting: the same card as
+/// /<card>?user=..&scene=..&time=..; the path wins over the query, and every other option still goes in the query.
 pub(super) async fn card_at<F: Fetcher>(
     State(app): State<Arc<App<F>>>,
     Path(parts): Path<Vec<String>>,
@@ -16,7 +16,9 @@ pub(super) async fn card_at<F: Fetcher>(
         return (StatusCode::NOT_FOUND, "not found").into_response();
     };
     q.insert("user".into(), user);
-    for key in ["scene", "time"] {
+    // a card with its own painting has no scene to name: /octocat/forest/night
+    let own = Widget::from_path(&widget).is_some_and(Widget::has_own_painting);
+    for key in if own { ["time", "scene"] } else { ["scene", "time"] } {
         if let Some(v) = parts.next() {
             q.insert(key.into(), v);
         }
@@ -58,6 +60,10 @@ pub(super) async fn serve_card<F: Fetcher>(
         }
         if let Some(readme) = person_asking(&headers) {
             app.store.people.card(&req.user, &uri.to_string(), readme, now);
+        }
+        if w.has_own_painting() && stats.months.is_empty() {
+            app.queue.refresh(&req.user); // saved before 2.2, without the months and the repos
+            return message(&app, w, req.look, placeholder_text(10, false), "placeholder", ip).await;
         }
         return draw(&app, req, stats, fresh, ip).await;
     }
@@ -104,6 +110,9 @@ pub(super) async fn demo_card<F: Fetcher>(
         }
     }
     stats.login = DEMO_USER.into();
+    for r in &mut stats.recent {
+        r.pushed_at = now_secs().saturating_sub(r.pushed_at * 86400); // the sample says how many days ago
+    }
     render_card(&app, req, stats, DEMO, ip).await
 }
 
@@ -275,7 +284,7 @@ pub(super) async fn render_card<F: Fetcher>(
     cache: impl Into<Cow<'static, str>>,
     ip: Option<&str>,
 ) -> Response {
-    let stats = widgets::shown(req.widget, stats);
+    let stats = widgets::shown(req.widget, stats, now_secs());
     let key = cache::key(&["card", req.widget.key(), &look_key(&req.look), &format!("{stats:?}")]);
     let assets = app.assets.clone();
     let w = req.widget;

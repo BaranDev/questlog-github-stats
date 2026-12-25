@@ -5,21 +5,23 @@ import JsonLd, { faqPage } from "./JsonLd";
 import { PreviewLinks } from "./Preview";
 import { Code, Faq, Shot } from "./Doc";
 import { TAGS } from "./tags";
-import { DECORATIONS, SCENES, card, sceneName, snap, type Widget } from "./data";
+import { DECORATIONS, OWN_WIDGETS, SCENES, card, cardAlt, cardName, sceneName, snap, type Widget } from "./data";
 import { FIRES, STATS_ROWS } from "./reference";
 import { m, rich } from "@/i18n";
 import type { Block, Guide as GuideText } from "@/i18n/en/guides";
 import w from "@/app/wiki/wiki.module.css";
 
 const G = m.guides;
-const NAMES: Record<Widget, string> = {
+/** The cards that have a guide of their own. */
+type Guided = Exclude<Widget, (typeof OWN_WIDGETS)[number]>;
+const NAMES: Record<Guided, string> = {
   stats: G.list[0].link,
   streak: G.list[1].link,
   languages: G.list[2].link,
 };
 
 /** The place each kind of guide is in; its card at the top is of the same scene. */
-const TOP: Record<Widget, string> = { stats: "castle-sky", streak: "forest-moonlit", languages: "witch-cottage" };
+const TOP: Record<Guided, string> = { stats: "castle-sky", streak: "forest-moonlit", languages: "witch-cottage" };
 const PLACES: Record<string, string> = { "readme-banners": "rose-garden", "github-profile-readme": "observatory" };
 
 function Top({ guide }: { guide: GuideText }) {
@@ -43,12 +45,12 @@ function Top({ guide }: { guide: GuideText }) {
 }
 
 /** A demo card by day that turns to night for readers in dark mode. */
-function Themed({ widget, scene }: { widget: Widget; scene: string }) {
+function Themed({ widget, scene }: { widget: Guided; scene: string }) {
   const at = (time: string) => card(widget, scene, `&time=${time}${widget === "streak" ? "&fire=themed" : ""}`);
   return <Shot src={at("day")} dark={at("night")} alt={G.sceneAlt(NAMES[widget], sceneName(scene).toLowerCase())} />;
 }
 
-function Show({ show, widget = "stats" }: { show: NonNullable<Block["show"]>; widget?: Widget }) {
+function Show({ show, widget = "stats" }: { show: NonNullable<Block["show"]>; widget?: Guided }) {
   switch (show) {
     case "rows":
       return (
@@ -135,6 +137,12 @@ function Show({ show, widget = "stats" }: { show: NonNullable<Block["show"]>; wi
             <figure key={wd}>
               <Themed widget={wd} scene="forest" />
               <figcaption>{NAMES[wd]}</figcaption>
+            </figure>
+          ))}
+          {OWN_WIDGETS.map((wd) => (
+            <figure key={wd}>
+              <Shot src={card(wd, "")} dark={card(wd, "", "&time=night")} alt={cardAlt(wd)} />
+              <figcaption>{cardName(wd)}</figcaption>
             </figure>
           ))}
         </div>

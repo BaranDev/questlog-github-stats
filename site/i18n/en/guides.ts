@@ -365,7 +365,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       {
         id: "cards",
         title: "Add your stats, languages and streak",
-        p: ["Each card is one line, and all three come in the same 16 scenes: the <stats>stats card</stats>, the <languages>top languages card</languages> and the <streak>streak card</streak>. <banners>Banners</banners> head the sections."],
+        p: ["Each card is one line, and all three come in the same 16 scenes: the <stats>stats card</stats>, the <languages>top languages card</languages> and the <streak>streak card</streak>. Two more have a painting of their own: <code>/you/forest</code> draws your last twelve months as trees, and <code>/you/quests</code> hangs the repositories you pushed to last on a notice board. <banners>Banners</banners> head the sections."],
         show: "cards",
       },
       {

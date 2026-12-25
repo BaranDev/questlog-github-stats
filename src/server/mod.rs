@@ -94,7 +94,7 @@ impl<F: Fetcher> App<F> {
         newsletter: Arc<Newsletter>,
         cache: RenderCache,
     ) -> App<F> {
-        let shed = [Widget::Stats, Widget::Languages, Widget::Streak]
+        let shed = Widget::ALL
             .into_iter()
             .filter_map(|w| {
                 Some((w, widgets::message(&assets, w, &Look::default(), BUSY)?.webp().ok()?))
@@ -498,6 +498,23 @@ mod tests {
         assert_eq!((kind.as_str(), cache.as_str()), ("card", STALE), "a long lane keeps caches from asking again and again");
     }
 
+    #[tokio::test]
+    async fn cards_with_their_own_painting_wait_for_stats_saved_before_them() {
+        let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
+        let new = derive(&RawUser { login: "early".into(), ..Default::default() }, now_secs());
+        app.store.put(UserStats { months: vec![], ..new.clone() }).unwrap();
+        for w in ["forest", "quests"] {
+            let (kind, cache, _) = get(&format!("{base}/early/{w}"), &[]).await;
+            assert_eq!((kind.as_str(), cache.as_str()), ("placeholder", NO_CACHE), "{w}");
+        }
+        assert_eq!(app.queue.refresh_len(), 1, "asked for once, though the stats are fresh");
+        assert_eq!(get(&format!("{base}/early/stats"), &[]).await.0, "card", "the other cards have all they need");
+        app.store.put(new).unwrap();
+        for path in ["forest", "forest/night", "quests", "quests/night", "quests?animate=false", "forest?movement=on"] {
+            assert_eq!(get(&format!("{base}/early/{path}"), &[]).await.0, "card", "{path}");
+        }
+    }
+
     #[test]
     fn a_fresh_card_is_cached_until_its_refresh() {
         assert_eq!(ready(1000, 1000), "public, max-age=43200, stale-while-revalidate=86400");
@@ -606,7 +623,7 @@ mod tests {
     #[tokio::test]
     async fn demo_cards_use_the_sample_and_skip_the_store() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
-        for w in ["stats", "languages", "streak"] {
+        for w in ["stats", "languages", "streak", "forest", "quests"] {
             let (kind, cache, body) = get(&format!("{base}/demo/{w}?scale=2&animate=false&scene=castle&time=night"), &[]).await;
             assert_eq!((kind.as_str(), cache.as_str(), dims(&body)), ("card", DEMO, (640, 256)), "{w}");
         }

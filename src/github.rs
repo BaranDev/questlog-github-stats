@@ -4,7 +4,8 @@
 use crate::BoxError;
 use crate::dates::{civil_from_days, day_of, now_secs, parse_date, parse_utc};
 use crate::queue::{FetchError, Fetched, Fetcher, Quota};
-use crate::stats::{RawRepo, RawUser, RawYear, derive};
+use crate::stats::{RawRepo, RawUser, RawYear, Recent, derive};
+use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -34,6 +35,9 @@ const PROFILE: &str = "query($login: String!, $after: String) {
     repositories(first: 100, after: $after, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
       totalCount pageInfo { hasNextPage endCursor }
       nodes { stargazerCount languages(first: 10, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name } } } }
+    }
+    recent: repositories(first: 9, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, orderBy: {field: PUSHED_AT, direction: DESC}) {
+      nodes { name pushedAt primaryLanguage { name } }
     }
   }
 }";
@@ -162,6 +166,7 @@ impl<T: Transport> GitHub<T> {
             issues: count(&user["issues"]),
             repo_count: count(&user["repositories"]),
             repos,
+            recent: recent(&user, login),
             years: (first..=last).map(|y| years.remove(&y).unwrap_or_default()).collect(),
         };
         Ok((raw, quota))
@@ -190,6 +195,21 @@ fn repo(n: &Value) -> RawRepo {
     }
 }
 
+/// The repos pushed to last. The profile README's own repo is left out: a robot often pushes to it every day.
+fn recent(user: &Value, login: &str) -> Vec<Recent> {
+    let nodes = user["recent"]["nodes"].as_array().into_iter().flatten();
+    nodes
+        .filter_map(|n| {
+            Some(Recent {
+                name: n["name"].as_str().filter(|n| !n.eq_ignore_ascii_case(login))?.to_string(),
+                language: n["primaryLanguage"]["name"].as_str().unwrap_or("").to_string(),
+                pushed_at: parse_utc(n["pushedAt"].as_str()?)?,
+                days: 0,
+            })
+        })
+        .collect()
+}
+
 fn year(c: &Value) -> RawYear {
     let days = c["contributionCalendar"]["weeks"]
         .as_array()
@@ -213,19 +233,79 @@ fn quota(body: &Value) -> Option<Quota> {
     })
 }
 
-/// The real transport. The token goes only into the Authorization header and is never logged.
+const API: &str = "https://api.github.com";
+
+/// A GitHub App, which signs in with its private key and gets a token that lasts an hour. A person's own token is shown
+/// that person's contributions only as far as the token may see; an App is nobody, so everybody is counted alike.
+pub struct AppKey {
+    id: String,
+    key: EncodingKey,
+    alg: Algorithm,
+    api: String,
+    token: tokio::sync::Mutex<Option<(String, u64)>>, // and when it ends
+}
+
+impl AppKey {
+    /// `pem` as GitHub gives it, or in one line with \\n for its line breaks, the way an .env file can hold it.
+    pub fn new(id: String, pem: &str) -> Result<AppKey, BoxError> {
+        let key = EncodingKey::from_rsa_pem(pem.replace("\\n", "\n").as_bytes())?;
+        Ok(AppKey { id, key, alg: Algorithm::RS256, api: API.into(), token: Default::default() })
+    }
+
+    async fn token(&self, client: &reqwest::Client) -> Result<String, BoxError> {
+        let mut kept = self.token.lock().await;
+        let now = now_secs();
+        if let Some((token, _)) = kept.as_ref().filter(|(_, ends)| now + 300 < *ends) {
+            return Ok(token.clone());
+        }
+        // a minute back, in case this clock runs ahead of GitHub's; ten minutes is the longest it accepts
+        let claims = json!({"iat": now - 60, "exp": now + 540, "iss": self.id});
+        let jwt = encode(&Header::new(self.alg), &claims, &self.key)?;
+        let ask = |r: reqwest::RequestBuilder| async { r.bearer_auth(&jwt).send().await?.error_for_status()?.json::<Value>().await };
+        let places = ask(client.get(format!("{}/app/installations", self.api))).await?;
+        let place = places[0]["id"].as_u64().ok_or("the app is not installed on any account")?;
+        let t = ask(client.post(format!("{}/app/installations/{place}/access_tokens", self.api))).await?;
+        let (Some(token), Some(ends)) = (t["token"].as_str(), t["expires_at"].as_str().and_then(parse_utc)) else {
+            return Err("an answer without a token".into());
+        };
+        crate::info!("github", "signed in as the GitHub App, for {} min", ends.saturating_sub(now) / 60);
+        *kept = Some((token.to_string(), ends));
+        Ok(token.to_string())
+    }
+}
+
+/// The real transport. Tokens go only into the Authorization header and are never logged.
 pub struct Http {
     client: reqwest::Client,
-    token: String,
+    app: Option<AppKey>,
+    /// Used without an App, and when the App cannot sign in.
+    token: Option<String>,
 }
 
 impl Http {
-    pub fn new(token: String) -> Result<Http, BoxError> {
+    pub fn new(app: Option<AppKey>, token: Option<String>) -> Result<Http, BoxError> {
+        if app.is_none() && token.is_none() {
+            return Err("GITHUB_TOKEN is required, or GITHUB_APP_ID and GITHUB_APP_KEY".into());
+        }
         let client = reqwest::Client::builder()
             .user_agent("questlog-github-stats")
             .timeout(std::time::Duration::from_secs(20))
             .build()?;
-        Ok(Http { client, token })
+        Ok(Http { client, app, token })
+    }
+
+    async fn bearer(&self) -> Result<String, FetchError> {
+        let why = match &self.app {
+            Some(app) => match app.token(&self.client).await {
+                Ok(t) => return Ok(t),
+                Err(e) => e.to_string(),
+            },
+            None => String::new(),
+        };
+        if !why.is_empty() {
+            crate::error!("github", "the GitHub App could not sign in: {why}");
+        }
+        self.token.clone().ok_or_else(|| FetchError::Transient(format!("github app: {why}")))
     }
 }
 
@@ -234,8 +314,8 @@ impl Transport for Http {
         async move {
             let res = self
                 .client
-                .post("https://api.github.com/graphql")
-                .bearer_auth(&self.token)
+                .post(format!("{API}/graphql"))
+                .bearer_auth(self.bearer().await?)
                 .json(&body)
                 .send()
                 .await
@@ -246,6 +326,9 @@ impl Transport for Http {
                 return Err(FetchError::RateLimited { reset_at: reset.unwrap_or(now_secs() + 60) });
             }
             if !status.is_success() {
+                if let Some(app) = self.app.as_ref().filter(|_| status == 401) {
+                    *app.token.lock().await = None; // taken back before its hour was over
+                }
                 return Err(FetchError::Transient(format!("http {status}")));
             }
             res.json().await.map_err(|e| FetchError::Transient(e.to_string()))
@@ -283,6 +366,11 @@ mod tests {
     fn profile(after_next: bool, stars: u64) -> Value {
         json!({"data": {"rateLimit": {"remaining": 4999, "resetAt": "2026-10-11T12:00:00Z"}, "user": {
             "login": "OctoCat", "createdAt": format!("{}-03-01T00:00:00Z", this_year() - 1),
+            "recent": {"nodes": [
+                {"name": "octocat", "pushedAt": "2026-10-11T12:00:00Z", "primaryLanguage": null},
+                {"name": "Spoon-Knife", "pushedAt": "2026-10-10T12:00:00Z", "primaryLanguage": {"name": "HTML"}},
+                {"name": "empty", "pushedAt": null, "primaryLanguage": null},
+                {"name": "linguist", "pushedAt": "2026-10-01T00:00:00Z", "primaryLanguage": null}]},
             "followers": {"totalCount": 3}, "pullRequests": {"totalCount": 4}, "issues": {"totalCount": 5},
             "repositories": {"totalCount": 2, "pageInfo": {"hasNextPage": after_next, "endCursor": "c1"},
                 "nodes": [{"stargazerCount": stars, "languages": {"edges": [{"size": 10, "node": {"name": "Rust"}}]}}]}}}})
@@ -304,6 +392,8 @@ mod tests {
         assert_eq!(raw.repos.len(), 2, "both pages");
         assert_eq!((raw.followers, raw.prs, raw.issues, raw.repo_count), (3, 4, 5, 2));
         assert_eq!(raw.years.len(), 2);
+        let recent: Vec<_> = raw.recent.iter().map(|r| (r.name.as_str(), r.language.as_str())).collect();
+        assert_eq!(recent, [("Spoon-Knife", "HTML"), ("linguist", "")], "newest first, without the profile's own and those never pushed to");
         assert_eq!(quota.unwrap().remaining, 4990);
         let sent = script.1.lock().unwrap();
         assert_eq!(sent[1]["variables"]["after"], "c1", "second page asks after the cursor");
@@ -386,11 +476,65 @@ mod tests {
         }
     }
 
+    /// GitHub's two sign-in answers, from a server that counts how often it is asked.
+    async fn fake_github(ends_in: u64) -> (String, std::sync::Arc<Mutex<Vec<String>>>) {
+        use axum::{Json, Router, http::HeaderMap, routing::{get, post}};
+        let asked = std::sync::Arc::new(Mutex::new(Vec::new()));
+        let (a, b) = (asked.clone(), asked.clone());
+        let bearer = |h: &HeaderMap| h["authorization"].to_str().unwrap().to_string();
+        let r = Router::new()
+            .route("/app/installations", get(move |h: HeaderMap| async move { a.lock().unwrap().push(bearer(&h)); Json(json!([{"id": 77}])) }))
+            .route("/app/installations/77/access_tokens", post(move |h: HeaderMap| async move {
+                b.lock().unwrap().push(bearer(&h));
+                let (y, m, d) = civil_from_days(day_of(now_secs() + ends_in));
+                let s = (now_secs() + ends_in) % 86400;
+                let ends = format!("{y}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s / 60 % 60, s % 60);
+                Json(json!({"token": format!("t{}", b.lock().unwrap().len()), "expires_at": ends}))
+            }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let api = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, r).await.unwrap() });
+        (api, asked)
+    }
+
+    /// Signs with HS256, so the test needs no private key; GitHub's are RS256.
+    fn app(api: &str) -> AppKey {
+        AppKey { id: "Iv1".into(), key: EncodingKey::from_secret(b"secret").unwrap(), alg: Algorithm::HS256, api: api.into(), token: Default::default() }
+    }
+
+    #[tokio::test]
+    async fn an_app_signs_in_and_keeps_its_token_until_it_nearly_ends() {
+        let (api, asked) = fake_github(3600).await;
+        let http = Http::new(Some(app(&api)), None).unwrap();
+        assert_eq!((http.bearer().await.unwrap(), http.bearer().await.unwrap()), ("t2".into(), "t2".into()));
+        let jwt = asked.lock().unwrap()[1].strip_prefix("Bearer ").unwrap().to_string();
+        let mut v = jsonwebtoken::Validation::new(Algorithm::HS256);
+        v.set_issuer(&["Iv1"]);
+        let key = jsonwebtoken::DecodingKey::from_secret(b"secret").unwrap();
+        let c = jsonwebtoken::decode::<Value>(&jwt, &key, &v).unwrap().claims;
+        assert!(c["exp"].as_u64().unwrap() - c["iat"].as_u64().unwrap() <= 600, "GitHub accepts ten minutes at most");
+
+        let (api, asked) = fake_github(200).await;
+        let http = Http::new(Some(app(&api)), None).unwrap();
+        http.bearer().await.unwrap();
+        http.bearer().await.unwrap();
+        assert_eq!(asked.lock().unwrap().len(), 4, "a token about to end is replaced");
+    }
+
+    #[tokio::test]
+    async fn an_app_that_cannot_sign_in_leaves_the_token() {
+        let nowhere = "http://127.0.0.1:1";
+        assert_eq!(Http::new(Some(app(nowhere)), Some("own".into())).unwrap().bearer().await.unwrap(), "own");
+        assert!(matches!(Http::new(Some(app(nowhere)), None).unwrap().bearer().await, Err(FetchError::Transient(_))));
+        assert!(Http::new(None, None).is_err());
+        assert!(AppKey::new("1".into(), "not a key").is_err());
+    }
+
     /// Run by hand: `GITHUB_TOKEN=$(gh auth token) cargo test --lib github -- --ignored`
     #[tokio::test]
     #[ignore]
     async fn live_barandev() {
-        let g = GitHub::new(Http::new(std::env::var("GITHUB_TOKEN").unwrap()).unwrap());
+        let g = GitHub::new(Http::new(None, std::env::var("GITHUB_TOKEN").ok()).unwrap());
         let f = g.fetch("BaranDev").await.unwrap();
         eprintln!("{:?} quota {:?}", f.stats, f.quota.map(|q| q.remaining));
     }

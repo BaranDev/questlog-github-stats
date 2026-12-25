@@ -40,7 +40,7 @@ export const meta = {
   home: {
     title: "Pixel art GitHub stats cards for your README | questlog",
     description:
-      "Free pixel art cards for your GitHub profile README: your stats, top languages and streak in 16 painted scenes, day and night. One line, no token, no Action.",
+      "Free pixel art cards for your GitHub profile README: stats, languages and streak in 16 scenes, your year as a forest, your latest repos. One line, no token.",
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
     ogDescription: "Pixel art cards for your GitHub profile README: stats, languages and streak in 16 living scenes.",
@@ -124,6 +124,21 @@ export const home = {
     ],
     alt: (days: number) => `The fire at a streak of ${days} days`,
   },
+  own: {
+    title: "Two cards with a painting of their own",
+    lede: "They look the same whatever scene the others are in.",
+    cards: {
+      forest: {
+        name: "Your year as a forest",
+        text: "A tree for each of the last twelve months, in that month's weather. The busier the month, the bigger the tree, and somebody lives in the biggest one.",
+      },
+      quests: {
+        name: "What you are working on",
+        text: "The three repositories you pushed to last, on a notice board at the edge of the woods. Each is sealed in the color of its language.",
+      },
+    },
+    alt: (user: string, card: string) => `${user}'s ${card} card`,
+  },
   banners: {
     title: "Banners for the sections around them",
     lede: "Painted <banners>banners for your README</banners>. Write any title on them, or none.",
@@ -167,9 +182,9 @@ export const catalog = {
     "guild-hall": "Guild hall",
     observatory: "Observatory",
   },
-  cards: { stats: "Stats card", languages: "Languages card", streak: "Streak card" },
+  cards: { stats: "Stats card", languages: "Languages card", streak: "Streak card", forest: "Forest card", quests: "Quests card" },
   /** The same for a README, where the words stand alone. */
-  alts: { stats: "GitHub stats", languages: "Top languages", streak: "GitHub streak" },
+  alts: { stats: "GitHub stats", languages: "Top languages", streak: "GitHub streak", forest: "Contribution forest", quests: "Recent repositories" },
   decorations: {
     "reading-nook": "Reading nook",
     workbench: "Workbench",
@@ -207,6 +222,10 @@ export const catalog = {
     movementTitle: "Creatures move around",
     movementNote: "With movement=on the creatures walk, hop and fly in a loop of five seconds. Without it they stay where they are.",
     movementRow: (card: string) => `${card}, creatures moving`,
+    ownNotes: {
+      forest: "Twelve trees for the last twelve months, each in the weather of its month and as big as the month was. The best month has a door, lanterns and an owl.",
+      quests: "The three repositories you pushed to last, each a notice on the board, sealed in the color of its language.",
+    },
     messagesTitle: "Messages",
     messagesNote: "What a card shows instead of the stats while they are on the way or when something is wrong.",
     messageRow: (card: string, label: string) => `${card}: ${label}`,

@@ -1,7 +1,7 @@
 //! questlog: reads its settings from the environment, starts the fetch workers and the hourly cache sweep, and
 //! serves until SIGTERM or Ctrl-C.
 use questlog::dates::now_secs;
-use questlog::github::{GitHub, Http};
+use questlog::github::{AppKey, GitHub, Http};
 use questlog::newsletter::{Newsletter, Settings};
 use questlog::queue::{Queue, QueueConfig};
 use questlog::scene::Assets;
@@ -12,12 +12,17 @@ use std::time::Duration;
 
 #[tokio::main]
 async fn main() -> Result<(), questlog::BoxError> {
-    let token = std::env::var("GITHUB_TOKEN").map_err(|_| "GITHUB_TOKEN is required")?;
+    let set = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+    let token = set("GITHUB_TOKEN");
+    // an unreadable key leaves the token in charge, so a slip in .env does not take the cards down
+    let app = set("GITHUB_APP_ID").zip(set("GITHUB_APP_KEY")).and_then(|(id, pem)| {
+        AppKey::new(id, &pem).inspect_err(|e| questlog::error!("github", "GITHUB_APP_KEY cannot be read: {e}")).ok()
+    });
     let data = std::env::var("DATA_DIR").unwrap_or_else(|_| "/data".into());
     let port: u16 = std::env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(8080);
 
     let store = Arc::new(Store::open(&data)?);
-    let github = GitHub::new(Http::new(token)?).with_past_years(std::path::Path::new(&data).join("years"));
+    let github = GitHub::new(Http::new(app, token)?).with_past_years(std::path::Path::new(&data).join("years"));
     // NEW_LOGINS_PER_HOUR raises the cap on first-time logins for a busy day; GitHub's quota still pauses fetching
     let mut cfg = QueueConfig::default();
     if let Some(n) = std::env::var("NEW_LOGINS_PER_HOUR").ok().and_then(|v| v.parse().ok()) {

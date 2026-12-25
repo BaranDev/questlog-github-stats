@@ -5,9 +5,9 @@ import Newsletter from "@/components/Newsletter";
 import JsonLd, { faqPage } from "@/components/JsonLd";
 import { Code, Faq, Shot } from "@/components/Doc";
 import { TAGS } from "@/components/tags";
-import { FIRES, OPTIONS, STATS_ROWS } from "@/components/reference";
+import { FIRES, OPTIONS, STATS_ROWS, TREES } from "@/components/reference";
 import { PreviewLinks } from "@/components/Preview";
-import { THEMES, REPO, HOST, ogImages, card, cardName, DECORATIONS, sceneName, snap, type Widget } from "@/components/data";
+import { THEMES, REPO, HOST, ogImages, card, cardName, DECORATIONS, SCENE_WIDGETS, sceneName, snap, type Widget } from "@/components/data";
 import { m, rich } from "@/i18n";
 import w from "./wiki.module.css";
 
@@ -35,8 +35,6 @@ const TOC = [
   ["self-hosting", m.wiki.toc.selfHosting],
   ["faq", m.wiki.toc.faq],
 ];
-
-const WIDGETS: Widget[] = ["stats", "languages", "streak"];
 
 const SNIPPET = `![My GitHub stats](${HOST}/you/stats/forest)`;
 const PICTURE = `<picture>
@@ -166,6 +164,32 @@ export default function Wiki() {
                 <li>{rich(m.wiki.cards.fireBest, TAGS)}</li>
                 <li>{rich(m.wiki.cards.fireTotal, TAGS)}</li>
               </ul>
+
+              <h3>{m.wiki.cards.forestTitle}</h3>
+              <Shot src={card("forest", "")} dark={card("forest", "", "&time=night")} alt={m.wiki.cards.forestAlt} />
+              <p>{m.wiki.cards.forest}</p>
+              <table className={w.table}>
+                <thead>
+                  <tr>
+                    {m.wiki.cards.treeAndShare.map((t) => (
+                      <th key={t}>{t}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {TREES.map(([tree, share]) => (
+                    <tr key={tree}>
+                      <td>{tree}</td>
+                      <td>{share}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <h3>{m.wiki.cards.questsTitle}</h3>
+              <Shot src={card("quests", "")} dark={card("quests", "", "&time=night")} alt={m.wiki.cards.questsAlt} />
+              <p>{rich(m.wiki.cards.quests, TAGS)}</p>
+              <p className={w.note}>{rich(m.wiki.cards.ownPainting, TAGS)}</p>
             </section>
 
             <section id="fire" className={w.section}>
@@ -196,7 +220,7 @@ export default function Wiki() {
                         <span>{sceneName(scene)}</span>
                       </h4>
                       <div className={w.variations}>
-                        {WIDGETS.map((wd) =>
+                        {SCENE_WIDGETS.map((wd) =>
                           (["day", "night"] as const).map((time) => (
                             <Shot
                               key={wd + time}

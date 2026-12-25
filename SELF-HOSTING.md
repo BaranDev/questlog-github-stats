@@ -14,11 +14,22 @@ They live in `.env`; [.env.example](.env.example) lists them.
 | Setting | What it does |
 |---|---|
 | `GITHUB_TOKEN` | a fine-grained token that can read public repositories. With your own token, your instance can count your private contributions too |
+| `GITHUB_APP_ID`, `GITHUB_APP_KEY` | a GitHub App in place of the token, see below. With both, the token is what is left when the App cannot sign in |
 | `NEW_LOGINS_PER_HOUR` | how many logins are fetched for the first time each hour, 600 by default. Raise it for a busy day; GitHub's own limit still pauses fetching when it runs low |
 | `PORT`, `HOST` | where the server listens, `8080` on all addresses by default |
 | `DATA_DIR` | where it keeps its cache, `/data` by default |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS` | who may open the admin pages, see below |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_HOURLY_CAP`, `SITE_URL` | the newsletter, see below |
+
+## Asking GitHub as an App
+
+GitHub shows the owner of a fine-grained token only the contributions that token may see, so on an instance that runs on your own token your cards can count fewer contributions than your profile does. Everybody else's are right. A GitHub App is not a person, so it should count everybody the same way:
+
+1. On GitHub, open Settings, Developer settings, GitHub Apps, New GitHub App. Give it any name and homepage, untick Active under Webhook, leave every permission at No access and create it.
+2. Note the App ID, and press Generate a private key. A `.pem` file downloads.
+3. Press Install App and install it on your account, for one public repository of your choice.
+4. Put the ID in `GITHUB_APP_ID` and the key in `GITHUB_APP_KEY`, in one line with `\n` for its line breaks: `awk '{printf "%s\\n", $0}' the-key.pem`.
+5. Restart. The log says "signed in as the GitHub App" at the next fetch. Years that are over are kept for 30 days; delete `years/<login>.json` in `DATA_DIR` to count them again now.
 
 ## Watching it
 

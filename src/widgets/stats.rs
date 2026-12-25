@@ -2,7 +2,7 @@
 use crate::card::{Card, Ink, XP};
 use crate::fmt::{compact, grouped};
 use crate::stats::{UserStats, to_next_level};
-use crate::widgets::{CLOSEST, LEFT, Look, WIDE, head, step};
+use crate::widgets::{CLOSEST, LEFT, Look, TITLE_ROOM, WIDE, head, step};
 
 /// From the left column to the right one.
 const COLUMN: i64 = 69;
@@ -10,7 +10,7 @@ const COLUMN: i64 = 69;
 const WHOLE: u64 = 9_999;
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
-    let mut y = head(c, look, &s.name);
+    let mut y = head(c, look, &s.name, TITLE_ROOM);
     let shown = |k: &str| !look.hide.contains(k);
     if shown("level") {
         level(c, look, s, y);

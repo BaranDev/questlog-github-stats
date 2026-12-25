@@ -160,8 +160,7 @@ export const builder = {
     projects: "Projects",
     contact: "Get In Touch",
     banner: "Banner",
-    alt: (login: string, widget: string) =>
-      `${login}'s ${widget === "stats" ? "GitHub stats" : widget === "languages" ? "Top languages" : "GitHub streak"}`,
+    alt: (login: string, card: string) => `${login}'s ${card}`,
     intro: (name: string) => `# Hi, I'm ${name}\n\nA line or two about you: what you build, what you're learning, how to reach you.`,
     introOther: "## A heading for your page\n\nA line or two about it.",
     skillsText: "- The languages and tools you use most",
@@ -173,7 +172,7 @@ export const builder = {
     title: "Add a card",
     close: "Close",
     scene: "Scene",
-    sceneHelp: "Every card comes in every scene. You can change it later.",
+    sceneHelp: "For the stats, languages and streak cards. You can change it later.",
     pickCard: "Pick a card",
     add: "Add",
     orDecoration: "Or a decoration",
