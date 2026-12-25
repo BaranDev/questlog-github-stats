@@ -32,7 +32,7 @@ export default function AddCard({
     <div className={s.opts}>
       <div className={s.optsHead}>
         <div>
-          <h3 className={`display ${s.optsName}`}>{m.builder.addCard.title}</h3>
+          <h2 className={`display ${s.optsName}`}>{m.builder.addCard.title}</h2>
           <p className={s.optsSub}>{where}</p>
         </div>
         <CloseButton onClick={onClose} label={m.builder.addCard.close} />

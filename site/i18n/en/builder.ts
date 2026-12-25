@@ -6,6 +6,13 @@ export const builder = {
     ledeOther: "Write your text here, add cards and see how they look. Follow the four steps, then paste it into your page.",
     ledeProfile: "Write your GitHub profile README here and see it the way GitHub will show it. Follow the four steps.",
     howItWorks: "How does this work?",
+    tourAsk: {
+      title: "Save your changes first?",
+      text: "This starts a short tour and closes the card you are changing. Some of its changes are not in the preview yet and would be lost.",
+      save: "Save and start the tour",
+      drop: "Start without saving",
+      cancel: "Keep changing the card",
+    },
     changeLogin: "Change login",
     change: "Change",
     addCard: "Add a card",
@@ -97,7 +104,7 @@ export const builder = {
       },
       card: {
         title: "This is your card",
-        body: "Click it, or any card in the preview, to change it: its scene, day or night, its words and its pixel style.",
+        body: "Click it, or any card in the preview, to change it: its scene, day or night, its words and its pixel style. What you type shows here when you press Update preview or Done.",
       },
       pixels: {
         title: "One style for every card",

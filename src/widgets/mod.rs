@@ -4,6 +4,7 @@ pub mod languages;
 pub mod quests;
 pub mod stats;
 pub mod streak;
+pub mod visitors;
 
 use crate::BoxError;
 use crate::canvas::{Image, Rgb};
@@ -28,10 +29,12 @@ pub enum Widget {
     Streak,
     Quests,
     Forest,
+    Visitors,
 }
 
 impl Widget {
-    pub const ALL: [Widget; 5] = [Widget::Stats, Widget::Languages, Widget::Streak, Widget::Quests, Widget::Forest];
+    pub const ALL: [Widget; 6] =
+        [Widget::Stats, Widget::Languages, Widget::Streak, Widget::Quests, Widget::Forest, Widget::Visitors];
 
     /// Whether the card has a painting of its own instead of one for every scene.
     pub fn has_own_painting(self) -> bool {
@@ -45,6 +48,7 @@ impl Widget {
             Widget::Streak => "streak",
             Widget::Quests => "quests",
             Widget::Forest => "forest",
+            Widget::Visitors => "visitors",
         }
     }
 
@@ -162,6 +166,8 @@ pub fn shown(w: Widget, s: UserStats, now: u64) -> UserStats {
             months: Vec::new(),
             recent: Vec::new(),
             fetched_at: 0,
+            visits: 0,
+            visits_since: 0,
             ..s
         },
         Widget::Quests => {
@@ -176,6 +182,7 @@ pub fn shown(w: Widget, s: UserStats, now: u64) -> UserStats {
             best_streak: s.best_streak,
             ..Default::default()
         },
+        Widget::Visitors => UserStats { visits: s.visits, visits_since: s.visits_since, ..Default::default() },
     }
 }
 
@@ -259,6 +266,7 @@ pub fn render(assets: &Assets, w: Widget, look: &Look, s: &UserStats) -> Option<
         Widget::Streak => draw(assets, streak::fire(s.current_streak), look, |c| streak::render(c, look, s)),
         Widget::Quests => quests::draw(assets, look, quests::on_the_board(look, s).len(), |c| quests::render(c, look, s)),
         Widget::Forest => forest::draw(assets, look, &s.months, |c| forest::render(c, look, s)),
+        Widget::Visitors => draw(assets, "stats", look, |c| visitors::render(c, look, s)),
     }
 }
 
@@ -276,6 +284,7 @@ pub fn message(assets: &Assets, w: Widget, look: &Look, msg: &str) -> Option<Dra
         Widget::Streak => draw(assets, "streak-none", look, |c| { let at = streak::message_room(c, look, "Streak"); say(c, at) }),
         Widget::Quests => quests::draw(assets, look, 0, |c| { let at = under(c, quests::TITLE, TITLE_ROOM); say(c, at) }),
         Widget::Forest => forest::draw(assets, look, &[], |c| { let (x, y, w) = under(c, forest::TITLE, forest::ROOM); say(c, (x, y, w + 60)) }),
+        Widget::Visitors => draw(assets, "stats", look, |c| { let at = under(c, visitors::TITLE, TITLE_ROOM); say(c, at) }),
     }
 }
 
@@ -311,6 +320,8 @@ pub fn sample() -> UserStats {
         recent: [("questlog-github-stats", "Rust", 0), ("cevdetbaranoral-portfolio", "TypeScript", 1), ("claude-code-launcher", "Rust", 3), ("hello-world", "", 40)]
             .map(|(name, language, days)| Recent { name: name.into(), language: language.into(), pushed_at: NOW - days * 86400, days })
             .into(),
+        visits: 1248,
+        visits_since: NOW - 40 * 86400,
         fetched_at: 0,
     }
 }
@@ -338,6 +349,7 @@ mod tests {
             Widget::Streak => (&["current", "best", "total", "days"], &["current", "best", "total", "goal"]),
             Widget::Quests => (&["today", "yesterday", "days", "rust", "typescript"], &["1", "2", "3"]),
             Widget::Forest => (&["current", "best", "total", "jan", "jun", "dec"], &["current", "best", "total", "jan", "jun", "dec"]),
+            Widget::Visitors => (&["visits", "since"], &["visits"]),
         }
     }
 
@@ -375,6 +387,7 @@ mod tests {
             (Widget::Stats, &["title", "level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"][..]),
             (Widget::Streak, &["title", "current", "best", "total", "goal"][..]),
             (Widget::Forest, &["title", "current", "best", "total", "counts", "months"][..]),
+            (Widget::Visitors, &["title", "visits", "since"][..]),
         ] {
             let look = Look { hide: all.iter().map(|k| k.to_string()).collect(), ..Default::default() };
             assert!(drawn(&words(w, &look, &sample())).is_empty(), "{w:?}: nothing but the picture");
@@ -459,7 +472,7 @@ mod tests {
     #[test]
     fn everyday_cards_stand_on_calm_ground() {
         let a = Assets::embedded().unwrap();
-        let big = UserStats { name: "a-login-of-20-letters".into(), commits: 123_456, contributions: 1_234_567, level: 222, ..sample() };
+        let big = UserStats { name: "a-login-of-20-letters".into(), commits: 123_456, contributions: 1_234_567, level: 222, visits: 123_456_789, ..sample() };
         let mut wrong = Vec::new();
         for scene in a.scene_names() {
             // the forest is drawn whole for everybody: its trees stand behind the creatures

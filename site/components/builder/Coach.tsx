@@ -5,8 +5,8 @@ import { m } from "@/i18n";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import s from "./builder.module.css";
 
-/** One step of the tour: what to point at (a CSS selector; the first visible match), which phone tab shows it, and
- * what to say. */
+/** One step of the tour: what to point at (a CSS selector; the first visible match), which pane it is in, and what
+ * to say. */
 export type CoachStep = {
   target?: string;
   tab?: "write" | "preview";
@@ -32,6 +32,8 @@ export default function Coach({
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const card = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(280);
+  useLayoutEffect(() => setTall(card.current!.offsetHeight));
   const step = steps[i];
   const last = i === steps.length - 1;
 
@@ -44,7 +46,7 @@ export default function Coach({
   // show the step's tab on a phone, bring the target into view, then follow it while the page moves
   useLayoutEffect(() => {
     if (step.tab) onTab(step.tab);
-  }, [step.tab, onTab]);
+  }, [i, step.tab, onTab]);
   useEffect(() => {
     let frame = 0;
     const measure = () => {
@@ -81,15 +83,18 @@ export default function Coach({
     return () => window.removeEventListener("keydown", key);
   }, [last, onDone]);
 
-  // the card sits below the target when there is room, above it otherwise, and centered when there is no target
+  // the card sits below the target when there is room, above it when there is room there, at the bottom of the screen
+  // when there is neither, and centered when there is no target
   const vw = typeof window === "undefined" ? 1024 : window.innerWidth;
   const vh = typeof window === "undefined" ? 768 : window.innerHeight;
   const w = Math.min(360, vw - 32);
   let pos: React.CSSProperties = { left: (vw - w) / 2, top: vh / 2, transform: "translateY(-50%)", width: w };
   if (rect) {
     const left = Math.min(Math.max(16, rect.left + rect.width / 2 - w / 2), vw - w - 16);
-    const below = rect.bottom + PAD + 12;
-    pos = vh - below > 220 ? { left, top: below, width: w } : { left, bottom: vh - rect.top + PAD + 12, width: w };
+    const gap = PAD + 12;
+    const above = rect.top - gap - tall;
+    const lowest = vh - tall - 16;
+    pos = { left, top: rect.bottom + gap <= lowest || above < 16 ? Math.max(16, Math.min(rect.bottom + gap, lowest)) : above, width: w };
   }
 
   return (

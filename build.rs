@@ -5,9 +5,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::{env, fs, path::Path};
 
 /// Code no card is drawn from: a change here keeps the saved cards. Anything not listed counts as drawing code.
-const NOT_DRAWING: [&str; 10] = [
+const NOT_DRAWING: [&str; 11] = [
     "src/server", "src/main.rs", "src/cache.rs", "src/queue.rs", "src/github.rs", "src/store.rs", "src/people.rs", "src/log.rs",
-    "src/letter.rs", "src/newsletter.rs",
+    "src/letter.rs", "src/newsletter.rs", "src/visits.rs",
 ];
 
 fn hash_tree(dir: &Path, h: &mut DefaultHasher) {

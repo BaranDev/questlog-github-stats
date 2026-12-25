@@ -3,6 +3,7 @@
 use crate::BoxError;
 use crate::people::People;
 use crate::stats::UserStats;
+use crate::visits::Counter;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -15,6 +16,7 @@ pub struct Store {
     dir: PathBuf,
     mem: Mutex<Mem>,
     pub people: People,
+    pub visits: Counter,
 }
 
 #[derive(Default)]
@@ -44,7 +46,8 @@ impl Store {
             paths.filter_map(|p| p.file_stem()?.to_str().map(str::to_string)).collect()
         };
         let people = People::open(&dir, saved, crate::dates::now_secs());
-        Ok(Store { dir, mem: Mutex::new(Mem { touched, ..Default::default() }), people })
+        let visits = Counter::open(&dir);
+        Ok(Store { dir, mem: Mutex::new(Mem { touched, ..Default::default() }), people, visits })
     }
 
     fn path(&self, login: &str) -> PathBuf {
@@ -118,6 +121,7 @@ impl Store {
         m.touched.remove(login);
         drop(m);
         self.people.remove(login);
+        self.visits.forget(login);
     }
 
     /// (users in memory, logins remembered as not on GitHub), for the admin page.

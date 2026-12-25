@@ -8,6 +8,9 @@ The cards are the ones the built pages point at (static/*.html) plus the builder
     python scripts/snap_cards.py http://127.0.0.1:8080        # a local server of the same build
     npm run build                                             # embed the new copies
 
+When only new cards were added and nothing about the drawing changed, `--missing` after the address asks for the ones
+without a file and keeps the rest.
+
 The files are the server's own answers, byte for byte. Copies nothing points at any more are deleted, and
 components/snapped.json gets a new version so browsers and Cloudflare fetch the new files.
 """
@@ -63,11 +66,13 @@ def fetch(base: str, url: str) -> bytes:
 def main():
     base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8080").rstrip("/")
     names = sorted(wanted())
+    keep = "--missing" in sys.argv
+    get = lambda n: (OUT / f"{n}.webp").read_bytes() if keep and (OUT / f"{n}.webp").exists() else fetch(base, url_of(n))
     OUT.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha1()
     # the server draws two cards at a time; a local one has no budget per visitor
     with ThreadPoolExecutor(2) as pool:
-        for i, (name, data) in enumerate(zip(names, pool.map(lambda n: fetch(base, url_of(n)), names)), 1):
+        for i, (name, data) in enumerate(zip(names, pool.map(get, names)), 1):
             (OUT / f"{name}.webp").write_bytes(data)
             digest.update(name.encode() + data)
             if i % 100 == 0:

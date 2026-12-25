@@ -169,6 +169,10 @@ pre code {
   text-shadow: 0 0.07em 0 var(--ink);
 }
 
+.nav .gh-mark {
+  filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
+}
+
 /* A plate with stepped corners. The edge is a shadow, so it lies outside the box. */
 .btn {
   --plate: var(--gold);
@@ -578,4 +582,26 @@ img[src*="/streak"] {
 
 .place-low .place-in {
   padding-bottom: 0.75rem;
+}
+
+/* Windows high contrast: the browser drops backgrounds and shadows, so edges and picked choices are drawn as lines */
+@media (forced-colors: active) {
+  * {
+    -webkit-text-stroke: 0 !important;
+  }
+
+  .btn,
+  .well,
+  textarea,
+  input:not([type="radio"], [type="checkbox"], [type="range"]) {
+    border: 1px solid ButtonText;
+  }
+
+  [aria-pressed="true"],
+  [aria-checked="true"],
+  [aria-selected="true"],
+  input:checked + :is(span, img) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }

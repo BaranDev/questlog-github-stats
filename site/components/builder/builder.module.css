@@ -321,6 +321,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-bottom: 6rem;
 }
 
 .themeSwitch {
@@ -342,10 +343,10 @@
   cursor: pointer;
 }
 
+/* the same weight as the others: bold is wider and pushed the row onto two lines */
 .themeSwitch button[aria-checked="true"] {
   background: var(--gold);
   color: var(--ink);
-  font-weight: 700;
 }
 
 .banner {
@@ -664,6 +665,7 @@
 }
 
 .opts {
+  container: opts / inline-size;
   display: grid;
   gap: 1.15rem;
   --y: 1.1rem;
@@ -997,7 +999,6 @@
 .seg input:checked + span {
   background: var(--gold);
   color: var(--ink);
-  font-weight: 700;
 }
 
 .seg input:focus-visible + span {
@@ -1117,12 +1118,14 @@
 }
 
 .colors {
+  container-type: inline-size;
   display: grid;
   gap: 0.6rem;
 }
 
 .color {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.5rem;
 }
@@ -1131,23 +1134,142 @@
   flex: 1;
 }
 
-.color input[type="color"] {
+.colorBtn {
   flex: none;
   width: 3.6rem;
   height: 3.6rem;
-  padding: 0.25rem;
+  padding: 0.35rem;
   border: 1px solid var(--line);
   background: var(--well);
   cursor: pointer;
 }
 
-/* empty: the scene's own color, drawn as a crossed-out swatch instead of black */
-.color input[type="color"][data-empty]::-webkit-color-swatch {
-  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--line) 50%, transparent calc(50% + 1px)) !important;
+.colorBtn[aria-expanded="true"] {
+  border-color: var(--gold);
 }
 
-.color input[type="color"][data-empty]::-moz-color-swatch {
-  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--line) 50%, transparent calc(50% + 1px)) !important;
+.colorBtn span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* empty: the scene's own color, drawn as a crossed-out swatch instead of black */
+.colorBtn span[data-empty] {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--line) 50%, transparent calc(50% + 1px));
+}
+
+/* under its field at the field's full width, so it fits a wide pane and a phone sheet alike */
+.picker {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 0.9rem;
+  background: var(--well);
+}
+
+.pickerMix {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.pickerArea {
+  position: relative;
+  height: 9rem;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent),
+    var(--hue);
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.pickerMark {
+  position: absolute;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid #fff;
+  outline: 2px solid #000;
+  transform: translate(-50%, -50%);
+}
+
+.pickerMark:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--gold);
+}
+
+.pickerHue {
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  appearance: none;
+  cursor: pointer;
+}
+
+.pickerHue:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.pickerHue::-webkit-slider-thumb {
+  width: 0.8rem;
+  height: 2.1rem;
+  border: 3px solid #fff;
+  outline: 2px solid #000;
+  background: transparent;
+  appearance: none;
+}
+
+.pickerHue::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 0.8rem;
+  height: 2.1rem;
+  border: 3px solid #fff;
+  border-radius: 0;
+  outline: 2px solid #000;
+  background: transparent;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.45rem;
+}
+
+@container (min-width: 30rem) {
+  .picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .swatches {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.swatch {
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.swatch[aria-pressed="true"] {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.swatch:focus-visible {
+  outline: 3px solid var(--title);
+  outline-offset: 2px;
 }
 
 .optsFoot {
@@ -1156,14 +1278,45 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-top: 1rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--x)) -1.4rem;
+  padding: 0.85rem var(--x);
   border-top: 1px solid var(--line);
+  background: var(--opts-ground, var(--raise));
+}
+
+.optsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.optsEnd [aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .remove {
   --plate: var(--raise);
   --plate-ink: var(--bad);
   --plate-shade: var(--ground);
+}
+
+/* too narrow for every label in one row: the bin keeps its name for screen readers and as a tooltip */
+@container opts (max-width: 540px) {
+  .optsFoot:has(.optsEnd > :nth-child(2)) .remove span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+@container opts (max-width: 330px) {
+  .remove span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }
 
 .remove:hover {
@@ -1239,6 +1392,7 @@
 
 /* Dialogs: centered on wide screens, a sheet from the bottom on phones */
 .sheet {
+  --opts-ground: var(--ground);
   width: min(100% - 2rem, 38rem);
   max-height: min(100% - 2rem, 52rem);
   padding: 0;
@@ -1247,6 +1401,8 @@
   background: var(--ground);
   color: var(--text);
   overscroll-behavior: contain;
+  /* what gets the focus is not left under the sticky head and foot */
+  scroll-padding: 6rem 0;
 }
 
 .sheetWide {
@@ -1727,6 +1883,8 @@
   gap: 0.6rem;
   padding: 1.1rem 1.2rem 1rem;
   border: var(--px) solid var(--ink);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
   background: var(--ground);
   color: var(--text);
   pointer-events: auto;
@@ -1858,5 +2016,22 @@
 @media (max-width: 520px) {
   .purpose {
     grid-template-columns: 1fr;
+  }
+}
+
+/* a color picker without its colors is no use: they stay in Windows high contrast */
+@media (forced-colors: active) {
+  .colorBtn span,
+  .pickerArea,
+  .pickerMark,
+  .pickerHue,
+  .swatch {
+    forced-color-adjust: none;
+  }
+
+  .ff,
+  .pane,
+  .sheet {
+    border: 1px solid CanvasText;
   }
 }

@@ -66,6 +66,11 @@ pub struct UserStats {
     pub months: Vec<(u32, u64)>,
     #[serde(default)]
     pub recent: Vec<Recent>,
+    /// How often the visitors card was shown and since when, set for the card (server::cards) and never saved.
+    #[serde(default, skip_serializing)]
+    pub visits: u64,
+    #[serde(default, skip_serializing)]
+    pub visits_since: u64,
     pub fetched_at: u64,
 }
 
@@ -156,6 +161,8 @@ pub fn derive(raw: &RawUser, now: u64) -> UserStats {
         current_streak,
         best_streak,
         months: months(&days, day_of(now)),
+        visits: 0,
+        visits_since: 0,
         recent: raw.recent.clone(),
         fetched_at: now,
     }

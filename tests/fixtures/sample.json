@@ -4,4 +4,4 @@
  "months": [[1, 38], [2, 68], [3, 525], [4, 168], [5, 229], [6, 398], [7, 82], [8, 236], [9, 611], [10, 531], [11, 0], [12, 473]],
  "recent": [{"name": "questlog-github-stats", "language": "Rust", "pushed_at": 0}, {"name": "cevdetbaranoral-portfolio", "language": "TypeScript", "pushed_at": 1},
   {"name": "claude-code-launcher", "language": "Rust", "pushed_at": 3}],
- "current_streak": 4, "best_streak": 13, "fetched_at": 0}
+ "current_streak": 4, "best_streak": 13, "visits": 1248, "visits_since": 1790000000, "fetched_at": 0}

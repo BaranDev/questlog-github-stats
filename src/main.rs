@@ -55,6 +55,10 @@ async fn main() -> Result<(), questlog::BoxError> {
             if n > 0 {
                 questlog::info!("people", "hourly sweep forgot {n} people not seen for 12 months");
             }
+            sweeper.visits.sweep(now_secs());
+            if let Err(e) = sweeper.visits.save() {
+                questlog::error!("visits", "could not save the visitor counts: {e}");
+            }
             if let Err(e) = sweeper.people.save() {
                 questlog::error!("people", "could not save the people list: {e}");
             }
@@ -99,6 +103,9 @@ async fn main() -> Result<(), questlog::BoxError> {
     );
     let service = router(app).into_make_service_with_connect_info::<std::net::SocketAddr>();
     axum::serve(listener, service).with_graceful_shutdown(shutdown()).await?;
+    if let Err(e) = people.visits.save() {
+        questlog::error!("visits", "could not save the visitor counts at shutdown: {e}");
+    }
     if let Err(e) = people.people.save() {
         questlog::error!("people", "could not save the people list at shutdown: {e}");
     }

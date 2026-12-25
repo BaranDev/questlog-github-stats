@@ -52,6 +52,15 @@ fn goldens() {
         }
         cases.push((format!("own-{}-placeholder", w.key()), widgets::message(&a, w, &Look::default(), "Getting your numbers, ready in about 10 s").unwrap()));
     }
+    for (name, scene, look, visits) in [
+        ("day", "forest", Look::default(), 1248),
+        ("night", "castle-aurora", Look { night: true, ..Default::default() }, 1),
+        ("custom", "witch-cottage", custom.clone(), 1_234_567),
+        ("empty", "observatory", Look::default(), 0),
+    ] {
+        let s = UserStats { visits, visits_since: if visits > 0 { sample.visits_since } else { 0 }, ..sample.clone() };
+        cases.push((format!("visitors-{name}"), widgets::render(&a, Widget::Visitors, &Look { scene: scene.into(), ..look }, &s).unwrap()));
+    }
     for (name, look) in [
         ("themed", Look { themed: true, ..Default::default() }),
         ("chunky", Look { chunky: true, ..Default::default() }),

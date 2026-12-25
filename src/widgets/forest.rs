@@ -11,7 +11,7 @@ pub const TITLE: &str = "Contribution Forest";
 /// Room for the title and the line under it.
 pub const ROOM: i64 = 230;
 
-const NAMES: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+pub(super) const NAMES: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PLACES: usize = 12;
 /// The middle of the first tree, and from one tree to the next.
 const FIRST: i64 = 17;

@@ -165,6 +165,10 @@ export default function Wiki() {
                 <li>{rich(m.wiki.cards.fireTotal, TAGS)}</li>
               </ul>
 
+              <h3>{m.wiki.cards.visitorsTitle}</h3>
+              <Shot src="/demo/visitors?scene=war-room" alt={m.wiki.cards.visitorsAlt} />
+              <p>{m.wiki.cards.visitors}</p>
+
               <h3>{m.wiki.cards.forestTitle}</h3>
               <Shot src={card("forest", "")} dark={card("forest", "", "&time=night")} alt={m.wiki.cards.forestAlt} />
               <p>{m.wiki.cards.forest}</p>

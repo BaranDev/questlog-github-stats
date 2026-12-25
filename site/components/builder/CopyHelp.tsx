@@ -54,6 +54,8 @@ export function AnywhereHelp({ copied, onCopy, onClose }: { copied: boolean; onC
 
 export default function CopyHelp({ login, copied, onCopy, onClose }: { login: string; copied: boolean; onCopy: () => void; onClose: () => void }) {
   const repo = `https://github.com/${login}/${login}`;
+  // GitHub only edits a file on a branch, not at HEAD, and sends master on to main where that is the default
+  const file = `${repo}/blob/master/README.md`;
   return (
     <div className={s.howto}>
       <div className={s.optsHead}>
@@ -103,7 +105,7 @@ export default function CopyHelp({ login, copied, onCopy, onClose }: { login: st
             {rich(tx.steps.edit, {
               b: (c) => <b>{c}</b>,
               file: (c) => (
-                <a href={`${repo}/blob/HEAD/README.md`} target="_blank" rel="noopener noreferrer">
+                <a href={file} target="_blank" rel="noopener noreferrer">
                   {c}
                   <ExternalLink aria-hidden="true" />
                 </a>

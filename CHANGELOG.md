@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0
+
+- **A new card, `/visitors`**: how often your README was looked at, and since when, in all sixteen scenes. It goes up by one each time the card is loaded, so it counts looks, not people. Bots and the previews on this site do not count, and nothing is kept about who looked: only the number and its first and last day. The [privacy page](https://questlog.cc/privacy) says so too.
+- **Profile builder**
+  - A color picker of its own, with ready colors, that works the same in every browser and on every screen, from a phone to a wide monitor. The system's picker on Windows did not always pass its color on.
+  - Words and colors you type show in the preview when you press Update preview, Enter or Done, not at every key.
+  - The tour always starts at its first tip and closes an open card first. It asks before it does when that card has changes the preview does not show yet, and every tip points at its button again.
+  - The buttons under a card's options stay in view, and the row above the preview stays one row whatever you pick.
+  - "Open the file" under Where do I paste this? opens your README on its branch, so GitHub's pencil works.
+- **Accessibility:** the site can be used in Windows high contrast mode, long code lines scroll with the keyboard, headings are in order, and what has the focus is never under a sticky bar.
+
+## 2.2.3
+
+- For whoever runs an instance: the newsletter on the admin page is one line until you open it, and emails are written and sent in a window of their own.
+
 ## 2.2.2
 
 - For whoever runs an instance: the admin page lists who reads the newsletter, with the address, the day they joined, the page they came from and the emails they were sent. The [privacy page](https://questlog.cc/privacy#newsletter) says so too. Each one can be deleted there.

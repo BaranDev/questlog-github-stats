@@ -21,6 +21,7 @@ pub mod stats;
 pub mod store;
 pub mod text;
 pub mod vp8l;
+pub mod visits;
 pub mod widgets;
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
