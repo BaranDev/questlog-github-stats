@@ -1398,7 +1398,7 @@ dependencies = [
 
 [[package]]
 name = "questlog"
-version = "2.2.1"
+version = "2.2.2"
 dependencies = [
  "axum",
  "getrandom 0.4.3",

@@ -8,13 +8,16 @@ import s from "./NewsletterAdmin.module.css";
 
 const A = m.newsletterAdmin;
 const DRAFT = "questlog-letter";
+/** Up to this many readers the list needs no search. */
+const FEW = 8;
 
 type Letter = { subject: string; preview: string; picture: string; title: string; text: string; button: string; link: string };
 type Kind = "version" | "news" | "welcome";
 type Issue = { id: number; letter: Letter; sent: number; failed: number; done: number | null; paused: string | null };
+type Reader = { email: string; place: string; since: number; mails: { at: number; subject: string }[] };
 /** What /admin/newsletter answers. */
 type State = {
-  list: { open: boolean; from: string | null; readers: number; places: Record<string, number>; issues: Issue[] };
+  list: { open: boolean; from: string | null; readers: Reader[]; places: Record<string, number>; issues: Issue[] };
   pictures: string[];
   letters: Record<Kind, Letter>;
 };
@@ -38,7 +41,7 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
   const [busy, setBusy] = useState("");
   const [said, setSaid] = useState<{ text: string; bad?: boolean } | null>(null);
   const [sure, setSure] = useState(false);
-  const [gone, setGone] = useState("");
+  const [find, setFind] = useState("");
 
   const load = () =>
     fetch("/admin/newsletter", { cache: "no-store" })
@@ -113,6 +116,7 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
       )}
     </label>
   );
+  const shown = list.readers.filter((r) => r.email.toLowerCase().includes(find.trim().toLowerCase()));
   const places = Object.entries(list.places).sort((a, b) => b[1] - a[1]);
 
   return (
@@ -123,14 +127,30 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
       </header>
       <div className={h.counts}>
         <p className={h.value}>
-          {list.readers}
-          <span className={h.of}> {A.readers(list.readers)}</span>
+          {list.readers.length}
+          <span className={h.of}> {A.readers(list.readers.length)}</span>
         </p>
       </div>
       <div className={h.notes}>
         {places.length > 0 && <p>{A.places(places.map(([k, n]) => `${k} ${n}`).join(", "))}</p>}
         {failed && <p className={h.warn}>{A.failed}</p>}
+        {list.readers.length === 0 && <p>{A.nobody}</p>}
       </div>
+      {list.readers.length > FEW && (
+        <label className={h.search}>
+          <span className="visually-hidden">{A.find}</span>
+          <input type="search" autoComplete="off" placeholder={A.find} value={find} onChange={(e) => setFind(e.target.value)} />
+        </label>
+      )}
+      {shown.length > 0 ? (
+        <ul className={s.readers} aria-label={A.list} tabIndex={0}>
+          {shown.map((r) => (
+            <ReaderRow key={r.email} r={r} reload={load} />
+          ))}
+        </ul>
+      ) : (
+        find && <p className={h.notes}>{A.noMatch(find.trim())}</p>
+      )}
 
       <div className={h.tools} role="group" aria-label={A.start}>
         {(["version", "news", "welcome"] as const).map((k) => (
@@ -184,7 +204,7 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
 
       {sure ? (
         <div className={h.confirm} role="group">
-          <p>{A.ask(letter.subject, list.readers)}</p>
+          <p>{A.ask(letter.subject, list.readers.length)}</p>
           <div className={h.tools}>
             <button
               type="button"
@@ -211,8 +231,8 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
             {busy === "test" ? A.testing : A.test}
           </button>
           {mine && (
-            <button type="button" className="btn" disabled={!list.open || !look || !!look.problem || !list.readers || busy !== ""} onClick={() => setSure(true)}>
-              {A.send(list.readers)}
+            <button type="button" className="btn" disabled={!list.open || !look || !!look.problem || !list.readers.length || busy !== ""} onClick={() => setSure(true)}>
+              {A.send(list.readers.length)}
             </button>
           )}
         </div>
@@ -243,22 +263,71 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
           </li>
         ))}
       </ul>
-
-      <form
-        className={`${h.tools} ${h.search}`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (gone.trim()) act("remove", { email: gone.trim() }, (v) => (v.removed ? A.removed : A.notFound));
-        }}
-      >
-        <label className={s.gone}>
-          {A.remove} <span className={h.peak}>{A.removeHint}</span>
-          <input type="email" autoComplete="off" value={gone} onChange={(e) => setGone(e.target.value)} />
-        </label>
-        <button type="submit" className={`${h.toggle} ${s.low}`} disabled={busy !== ""}>
-          {A.removeButton}
-        </button>
-      </form>
     </section>
+  );
+}
+
+const when = (secs: number) => new Date(secs * 1000).toISOString().slice(0, 16).replace("T", " ");
+
+/** One address on the list, the emails it was sent, and the button that takes it off. */
+function ReaderRow({ r, reload }: { r: Reader; reload: () => Promise<void> }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const remove = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await ask("remove", { email: r.email });
+      await reload();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
+  return (
+    <li>
+      <div className={s.reader}>
+        <strong>{r.email}</strong>
+        <span className={h.peak}>{A.since(when(r.since), r.place)}</span>
+        {!sure && (
+          <button type="button" className={h.toggle} aria-label={A.removeOne(r.email)} onClick={() => setSure(true)}>
+            {A.remove}
+          </button>
+        )}
+      </div>
+      {r.mails.length > 0 ? (
+        <details className={h.made}>
+          <summary>{A.mails(r.mails.length)}</summary>
+          <ul className={s.mails}>
+            {[...r.mails].reverse().map((e, i) => (
+              <li key={i}>
+                {e.subject} <span className={h.peak}>{A.mailAt(when(e.at))}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <span className={h.peak}>{A.noMails}</span>
+      )}
+      {sure && (
+        <div className={h.confirm} role="group" aria-label={A.removeOne(r.email)}>
+          <p>{A.removeAsk(r.email)}</p>
+          <div className={h.tools}>
+            <button type="button" className={`${h.toggle} ${h.danger}`} onClick={remove} disabled={busy}>
+              {busy ? A.removing : A.removeYes}
+            </button>
+            <button type="button" className={h.toggle} onClick={() => setSure(false)} disabled={busy}>
+              {A.cancel}
+            </button>
+          </div>
+          {failed && (
+            <p className={h.warn} role="alert">
+              {A.wrong}
+            </p>
+          )}
+        </div>
+      )}
+    </li>
   );
 }

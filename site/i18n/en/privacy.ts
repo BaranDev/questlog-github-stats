@@ -35,7 +35,7 @@ export const privacy = {
       id: "newsletter",
       title: "The newsletter",
       body: [
-        "Only if you sign up for it. questlog then keeps your email address, the page you signed up on, when you signed up, which version of the sign-up text you saw, and which newsletter you got last. No name, no GitHub login and no IP address is kept with it.",
+        "Only if you sign up for it. questlog then keeps your email address, the page you signed up on, when you signed up, which version of the sign-up text you saw, and which emails questlog sent you and when. No name, no GitHub login and no IP address is kept with it, and only the owner sees the list.",
         "You are on the list as soon as you sign up. You get a welcome email, then news about questlog, 1 to 3 emails a month, until you leave. If somebody else typed your address, the welcome email is how you find out. You can unsubscribe with one click in any email, and your address is deleted at once. Backup copies of the list are gone within 7 days.",
         "The emails do not track opens or clicks. The picture in them is loaded from questlog.cc, so the server log shows that somebody's mail program asked for it, but not who.",
         "This rests on your consent (Article 6(1)(a) of the GDPR), and unsubscribing takes it back. You can also write to <mail>contact@cevdetbaran.com</mail>.",

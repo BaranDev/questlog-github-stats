@@ -103,6 +103,16 @@ struct Reader {
     asked: u64,
     /// The newest letter they got, or that went out before they came.
     got: u64,
+    /// Every mail they were sent, oldest first. Kept since 2.2.2.
+    #[serde(default)]
+    mails: Vec<Sent>,
+}
+
+/// A mail the mail server took for a reader.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Sent {
+    pub at: u64,
+    pub subject: String,
 }
 
 /// A letter sent to everyone, or on its way.
@@ -125,12 +135,32 @@ struct List {
     issues: Vec<Issue>,
 }
 
+/// Someone on the list, as the admin page shows them.
+#[derive(Serialize)]
+pub struct Row {
+    pub email: String,
+    /// The page they signed up on.
+    pub place: String,
+    pub since: u64,
+    pub mails: Vec<Sent>,
+}
+
+impl List {
+    /// Remembers that a reader was sent a letter, unless they left meanwhile.
+    fn note(&mut self, id: &str, letter: &Letter) {
+        if let Some(r) = self.readers.get_mut(id) {
+            r.mails.push(Sent { at: now_secs(), subject: letter.subject.clone() });
+        }
+    }
+}
+
 /// What the admin page shows.
 #[derive(Serialize)]
 pub struct Overview {
     pub open: bool,
     pub from: Option<String>,
-    pub readers: usize,
+    /// Newest first.
+    pub readers: Vec<Row>,
     pub places: BTreeMap<String, usize>,
     /// Newest first.
     pub issues: Vec<Issue>,
@@ -298,7 +328,15 @@ impl Newsletter {
         let new = self.change(|l| {
             let got = l.issues.iter().map(|i| i.id).max().unwrap_or(0);
             let Entry::Vacant(free) = l.readers.entry(id.clone()) else { return false };
-            free.insert(Reader { email: email.into(), key: new_key(), from: place.into(), consent: CONSENT.into(), asked: now, got });
+            free.insert(Reader {
+                email: email.into(),
+                key: new_key(),
+                from: place.into(),
+                consent: CONSENT.into(),
+                asked: now,
+                got,
+                mails: Vec::new(),
+            });
             true
         });
         if new {
@@ -340,10 +378,13 @@ impl Newsletter {
         for r in l.readers.values() {
             *places.entry(r.from.clone()).or_default() += 1;
         }
+        let row = |r: &Reader| Row { email: r.email.clone(), place: r.from.clone(), since: r.asked, mails: r.mails.clone() };
+        let mut readers: Vec<Row> = l.readers.values().map(row).collect();
+        readers.sort_by_key(|r| std::cmp::Reverse(r.since));
         Overview {
             open: self.post.is_some(),
             from: self.post.as_ref().map(|p| p.from.to_string()),
-            readers: l.readers.len(),
+            readers,
             places,
             issues: l.issues.iter().rev().cloned().collect(),
         }
@@ -443,8 +484,10 @@ impl Newsletter {
     async fn greet(&self, id: &str) {
         // gone meanwhile: nothing to send
         let Some(r) = self.list.lock().unwrap().readers.get(id).cloned() else { return };
-        if let Err(e) = self.mail(&r.email, &r.key, &Letter::welcome()).await {
-            crate::warn!("news", "a greeting was not sent: {}", hide(&e.to_string(), &r.email));
+        let letter = Letter::welcome();
+        match self.mail(&r.email, &r.key, &letter).await {
+            Ok(()) => self.change(|l| l.note(id, &letter)),
+            Err(e) => crate::warn!("news", "a greeting was not sent: {}", hide(&e.to_string(), &r.email)),
         }
     }
 
@@ -471,6 +514,7 @@ impl Newsletter {
             let Err(e) = result else {
                 i.sent += 1;
                 self.failures.store(0, Relaxed);
+                l.note(&id, &letter);
                 return;
             };
             let why = hide(&e.to_string(), &reader.email);
@@ -592,6 +636,12 @@ mod tests {
         }
     }
 
+    /// What a reader was sent, as the admin page shows it.
+    fn subjects(n: &Newsletter, email: &str) -> Vec<String> {
+        let row = n.overview().readers.into_iter().find(|r| r.email == email).unwrap();
+        row.mails.into_iter().map(|m| m.subject).collect()
+    }
+
     fn letter() -> Letter {
         Letter { subject: "News".into(), text: "Something new.".into(), ..Default::default() }
     }
@@ -602,11 +652,13 @@ mod tests {
         let dir = dir("news-trip");
         let n = open(&dir, port);
         n.subscribe(" Ana@Example.com ", "home", Some("1.2.3.4"), 1000).unwrap();
-        assert_eq!((n.overview().readers, n.overview().places["home"]), (1, 1), "on the list at once");
+        let row = n.overview().readers.remove(0);
+        assert_eq!((row.email.as_str(), row.place.as_str(), row.since), ("Ana@Example.com", "home", 1000), "on the list at once");
         until("the greeting", || inbox.lock().unwrap().len() == 1).await;
         let (to, mail) = inbox.lock().unwrap()[0].clone();
         let k = key(&n, "ana@example.com");
         assert_eq!(to, "Ana@Example.com");
+        until("it is noted", || subjects(&n, "Ana@Example.com") == ["Welcome to questlog"]).await;
         assert!(mail.contains("Subject: Welcome to questlog") && mail.contains(&format!("https://questlog.cc/newsletter/unsubscribe#t={k}")), "{mail}");
         assert!(mail.contains(&format!("List-Unsubscribe: <https://questlog.cc/api/newsletter/unsubscribe/one-click?t={k}>\r\n")), "{mail}");
         assert!(mail.contains("List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n") && mail.contains("@questlog.test>"));
@@ -643,13 +695,13 @@ mod tests {
         assert_eq!(n.subscribe("p9@example.com", "home", Some("2001:db8:1:2:ffff::1"), 1000), Err(Refused::TooMany), "one network");
         until("the greetings", || inbox_has(7)).await;
         tokio::time::sleep(Duration::from_millis(100)).await;
-        assert!(inbox_has(7) && n.overview().readers == 7, "asked again: on the list once, greeted once");
+        assert!(inbox_has(7) && n.overview().readers.len() == 7, "asked again: on the list once, greeted once");
 
         // the hour's share for sign-ups is half of the cap; past it nobody is added without a greeting
         let few = Newsletter::open(&dir("news-few"), "https://questlog.cc", Some(Settings { per_hour: 4, ..settings(port) })).unwrap();
         let ask = |e: &str| few.subscribe(e, "home", None, 1000);
         assert_eq!([ask("a@example.com"), ask("b@example.com"), ask("c@example.com")], [Ok(()), Ok(()), Err(Refused::TooMany)]);
-        assert_eq!((ask("a@example.com"), few.overview().readers), (Err(Refused::TooMany), 2), "the same answer for a reader");
+        assert_eq!((ask("a@example.com"), few.overview().readers.len()), (Err(Refused::TooMany), 2), "the same answer for a reader");
 
         let closed = Newsletter::open(&dir("news-closed"), "https://questlog.cc", None).unwrap();
         assert_eq!(closed.subscribe("ana@example.com", "home", None, 1000), Err(Refused::Closed));
@@ -674,6 +726,7 @@ mod tests {
         until("the letter is out", || n.overview().issues[0].done.is_some()).await;
         let issue = n.overview().issues[0].clone();
         assert_eq!((issue.sent, issue.failed), (30, 1));
+        assert!(all.iter().all(|e| subjects(&n, e) == ["News"]) && subjects(&n, "gone@example.com").is_empty(), "kept over a restart");
         let mut got: Vec<String> = inbox.lock().unwrap().iter().map(|(to, _)| to.clone()).collect();
         got.sort();
         let mut want = all.clone();
@@ -681,7 +734,8 @@ mod tests {
         assert_eq!(got, want);
 
         // someone new does not get the old letter, and the next one reaches them too
-        join(&n, &["late@example.com"]);
+        n.subscribe("late@example.com", "home", None, 1500).unwrap();
+        assert_eq!(n.overview().readers[0].email, "late@example.com", "the newest is first");
         assert_eq!(n.send(letter(), 2000), Ok(32));
         until("the next letter is out", || n.overview().issues[0].done.is_some()).await;
         assert_eq!(n.overview().issues[0].sent, 31);
