@@ -161,7 +161,6 @@ pub struct Overview {
     pub from: Option<String>,
     /// Newest first.
     pub readers: Vec<Row>,
-    pub places: BTreeMap<String, usize>,
     /// Newest first.
     pub issues: Vec<Issue>,
 }
@@ -374,10 +373,6 @@ impl Newsletter {
 
     pub fn overview(&self) -> Overview {
         let l = self.list.lock().unwrap();
-        let mut places = BTreeMap::new();
-        for r in l.readers.values() {
-            *places.entry(r.from.clone()).or_default() += 1;
-        }
         let row = |r: &Reader| Row { email: r.email.clone(), place: r.from.clone(), since: r.asked, mails: r.mails.clone() };
         let mut readers: Vec<Row> = l.readers.values().map(row).collect();
         readers.sort_by_key(|r| std::cmp::Reverse(r.since));
@@ -385,7 +380,6 @@ impl Newsletter {
             open: self.post.is_some(),
             from: self.post.as_ref().map(|p| p.from.to_string()),
             readers,
-            places,
             issues: l.issues.iter().rev().cloned().collect(),
         }
     }

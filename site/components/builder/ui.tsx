@@ -212,12 +212,14 @@ export function Sheet({
   label,
   children,
   wide = false,
+  className = "",
 }: {
   open: boolean;
   onClose: () => void;
   label: string;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -229,7 +231,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className={`${s.sheet} ${wide ? s.sheetWide : ""}`}
+      className={`${s.sheet} ${wide ? s.sheetWide : ""} ${className}`}
       aria-label={label}
       onClose={onClose}
       onCancel={(e) => {

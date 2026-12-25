@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.3
+
+- For whoever runs an instance: the newsletter on the admin page is one line until you open it, and emails are written and sent in a window of their own.
+
 ## 2.2.2
 
 - For whoever runs an instance: the admin page lists who reads the newsletter, with the address, the day they joined, the page they came from and the emails they were sent. The [privacy page](https://questlog.cc/privacy#newsletter) says so too. Each one can be deleted there.
