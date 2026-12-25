@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- For whoever runs an instance: the admin page lists who reads the newsletter, with the address, the day they joined, the page they came from and the emails they were sent. The [privacy page](https://questlog.cc/privacy#newsletter) says so too. Each one can be deleted there.
+
 ## 2.2.1
 
 - **Newsletter:** no more confirmation email. You are on the list as soon as you subscribe, and a welcome email says hello. Leaving still takes one click and deletes your address at once.
