@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
-import { KeyPage } from "@/components/Newsletter";
+import { Unsubscribe } from "@/components/Newsletter";
 import Place from "@/components/Place";
 import { m } from "@/i18n";
 
@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <>
       <Place scene="forest" art="/static/post" title={m.newsletter.page.title} />
-      <KeyPage what="unsubscribe" />
+      <Unsubscribe />
       <Footer />
     </>
   );

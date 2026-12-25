@@ -41,9 +41,9 @@ The server writes one plain line per request and per background event to stderr 
 
 ## Newsletter
 
-With the `MAIL_*` settings the form on the pages is open. An address counts once its owner presses the button in the first email; until then it is kept for 7 days. Every email has an unsubscribe link and the headers mail programs use for their own (RFC 8058), and unsubscribing deletes the address. The list lives in `newsletter.json` in `DATA_DIR`.
+With the `MAIL_*` settings the form on the pages is open. An address is on the list as soon as it signs up, and gets a welcome email. At most half of `MAIL_HOURLY_CAP` can sign up in an hour. Every email has an unsubscribe link and the headers mail programs use for their own (RFC 8058), and unsubscribing deletes the address. The list lives in `newsletter.json` in `DATA_DIR`.
 
-Write and send on `/admin/status`: pick a letter to start from, change the words, send yourself a test, then send it to everyone. A letter uses half of `MAIL_HOURLY_CAP`, so 100 readers take an hour at the default 200, and goes on after a restart where it was. It stops by itself when the mail server refuses several addresses in a row. The words of the emails that send themselves are in `letters/`.
+Write and send on `/admin/status`: pick a letter to start from, change the words, send yourself a test, then send it to everyone. A letter uses half of `MAIL_HOURLY_CAP`, so 100 readers take an hour at the default 200, and goes on after a restart where it was. It stops by itself when the mail server refuses several addresses in a row. The words of the welcome email are in `letters/`.
 
 The mail server can be a provider's, or your own in the same Docker network: give `MAIL_HOST` its container name and `MAIL_PORT` its port, and leave the username and password out. Either way the domain in `MAIL_FROM` needs SPF, DKIM and DMARC records that name the server that sends, or the emails land in spam.
 

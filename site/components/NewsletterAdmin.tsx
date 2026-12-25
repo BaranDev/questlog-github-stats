@@ -10,11 +10,11 @@ const A = m.newsletterAdmin;
 const DRAFT = "questlog-letter";
 
 type Letter = { subject: string; preview: string; picture: string; title: string; text: string; button: string; link: string };
-type Kind = "version" | "news" | "welcome" | "confirm";
+type Kind = "version" | "news" | "welcome";
 type Issue = { id: number; letter: Letter; sent: number; failed: number; done: number | null; paused: string | null };
 /** What /admin/newsletter answers. */
 type State = {
-  list: { open: boolean; from: string | null; confirmed: number; waiting: number; places: Record<string, number>; issues: Issue[] };
+  list: { open: boolean; from: string | null; readers: number; places: Record<string, number>; issues: Issue[] };
   pictures: string[];
   letters: Record<Kind, Letter>;
 };
@@ -123,12 +123,8 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
       </header>
       <div className={h.counts}>
         <p className={h.value}>
-          {list.confirmed}
-          <span className={h.of}> {A.readers(list.confirmed)}</span>
-        </p>
-        <p className={h.value}>
-          {list.waiting}
-          <span className={h.of}> {A.waiting(list.waiting)}</span>
+          {list.readers}
+          <span className={h.of}> {A.readers(list.readers)}</span>
         </p>
       </div>
       <div className={h.notes}>
@@ -137,7 +133,7 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
       </div>
 
       <div className={h.tools} role="group" aria-label={A.start}>
-        {(["version", "news", "welcome", "confirm"] as const).map((k) => (
+        {(["version", "news", "welcome"] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -188,7 +184,7 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
 
       {sure ? (
         <div className={h.confirm} role="group">
-          <p>{A.ask(letter.subject, list.confirmed)}</p>
+          <p>{A.ask(letter.subject, list.readers)}</p>
           <div className={h.tools}>
             <button
               type="button"
@@ -215,8 +211,8 @@ export default function NewsletterAdmin({ stamp }: { stamp: number }) {
             {busy === "test" ? A.testing : A.test}
           </button>
           {mine && (
-            <button type="button" className="btn" disabled={!list.open || !look || !!look.problem || !list.confirmed || busy !== ""} onClick={() => setSure(true)}>
-              {A.send(list.confirmed)}
+            <button type="button" className="btn" disabled={!list.open || !look || !!look.problem || !list.readers || busy !== ""} onClick={() => setSure(true)}>
+              {A.send(list.readers)}
             </button>
           )}
         </div>

@@ -1,6 +1,6 @@
-//! The newsletter: who gets it, and sending it. An address counts only after its owner pressed the button in the
-//! confirmation mail, and leaving deletes it. Kept in newsletter.json with no IP and no name. Sent over SMTP with the
-//! MAIL_* settings; without them nobody can sign up, but everybody can still leave.
+//! The newsletter: who gets it, and sending it. An address is on the list as soon as it signs up, and leaving deletes
+//! it. Kept in newsletter.json with no IP and no name. Sent over SMTP with the MAIL_* settings; without them nobody can
+//! sign up, but everybody can still leave.
 use crate::BoxError;
 use crate::cache::IpBudget;
 use crate::dates::now_secs;
@@ -10,7 +10,7 @@ use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashSet, btree_map::Entry};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
@@ -18,12 +18,8 @@ use std::time::Duration;
 use tokio::sync::{Notify, mpsc};
 use tokio::time::Instant;
 
-/// The version of the sign-up line people agreed to. Change it when those words change.
-const CONSENT: &str = "2026-12-24";
-/// An address nobody confirmed is deleted after this long, and its link with it.
-const CONFIRM_WITHIN: u64 = 7 * 86400;
-/// Asked for again sooner than this, the same address gets no second mail.
-const AGAIN_AFTER: u64 = 600;
+/// The version of the sign-up people agreed to. Change it when its words or its steps change.
+const CONSENT: &str = "2026-12-25";
 const HOUR: Duration = Duration::from_secs(3600);
 /// Sign-ups one network may make in an hour, and mails one mailbox may be sent by signing up.
 const PER_NETWORK: usize = 5;
@@ -99,15 +95,12 @@ struct Post {
 struct Reader {
     /// As typed; the list is keyed by the address in lower case.
     email: String,
-    /// Opens the confirm and unsubscribe links. Works until the entry is deleted.
+    /// Opens the unsubscribe link. Works until the entry is deleted.
     key: String,
     /// The page they signed up on.
     from: String,
     consent: String,
     asked: u64,
-    /// When the last confirmation mail went out.
-    mailed: u64,
-    confirmed: Option<u64>,
     /// The newest letter they got, or that went out before they came.
     got: u64,
 }
@@ -132,19 +125,12 @@ struct List {
     issues: Vec<Issue>,
 }
 
-/// A mail nobody has to wait for: it goes out after the page got its answer.
-enum Out {
-    Confirm(String),
-    Welcome(String),
-}
-
 /// What the admin page shows.
 #[derive(Serialize)]
 pub struct Overview {
     pub open: bool,
     pub from: Option<String>,
-    pub confirmed: usize,
-    pub waiting: usize,
+    pub readers: usize,
     pub places: BTreeMap<String, usize>,
     /// Newest first.
     pub issues: Vec<Issue>,
@@ -173,9 +159,10 @@ pub struct Newsletter {
     networks: IpBudget,
     mailboxes: IpBudget,
     signups: IpBudget,
-    out: mpsc::Sender<Out>,
+    /// New readers to greet, after the page got its answer.
+    out: mpsc::Sender<String>,
     /// Taken by `run`.
-    waiting: Mutex<Option<mpsc::Receiver<Out>>>,
+    waiting: Mutex<Option<mpsc::Receiver<String>>>,
     /// Addresses that failed once for the letter on its way: they go last, once more.
     retry: Mutex<HashSet<String>>,
     /// Refusals since the last mail that went through.
@@ -238,12 +225,6 @@ fn network(ip: &str) -> String {
     }
 }
 
-/// `a***@example.com`: enough to recognize, not enough to learn.
-fn masked(email: &str) -> String {
-    let (name, domain) = email.rsplit_once('@').unwrap_or((email, ""));
-    format!("{}***@{domain}", name.chars().next().unwrap_or('*'))
-}
-
 impl Newsletter {
     /// Loads `<dir>/newsletter.json`. An unreadable list is an error: starting over would mail nobody and lose who left.
     pub fn open(dir: &Path, site: &str, settings: Option<Settings>) -> Result<Newsletter, BoxError> {
@@ -291,8 +272,8 @@ impl Newsletter {
         t
     }
 
-    /// Asks an address to confirm itself. The answer is the same for a new, a waiting and a confirmed address, so
-    /// nobody can find out who reads the newsletter.
+    /// Puts an address on the list and greets it. The answer is the same for a new address and one already on the list,
+    /// so nobody can find out who reads the newsletter.
     pub fn subscribe(&self, email: &str, place: &str, ip: Option<&str>, now: u64) -> Result<(), Refused> {
         if self.post.is_none() {
             return Err(Refused::Closed);
@@ -309,58 +290,24 @@ impl Newsletter {
         if !self.mailboxes.take(&mailbox(&id)) {
             return Err(Refused::TooMany);
         }
-        let settled = |r: &Reader| r.confirmed.is_some() || now < r.mailed + AGAIN_AFTER;
-        if self.list.lock().unwrap().readers.get(&id).is_some_and(settled) {
-            return Ok(());
-        }
         if !self.signups.take("") {
-            crate::warn!("news", "a confirmation mail was not sent: the hour's share of mails for sign-ups is used up");
-            return Ok(());
+            crate::warn!("news", "a sign-up was turned away: the hour's share of mails for sign-ups is used up");
+            return Err(Refused::TooMany);
         }
         let place = if WHERE.contains(&place) { place } else { "other" };
-        self.change(|l| {
-            let new = || Reader {
-                email: email.into(),
-                key: new_key(),
-                from: place.into(),
-                consent: CONSENT.into(),
-                asked: now,
-                mailed: now,
-                confirmed: None,
-                got: 0,
-            };
-            l.readers.entry(id.clone()).or_insert_with(new).mailed = now;
+        let new = self.change(|l| {
+            let got = l.issues.iter().map(|i| i.id).max().unwrap_or(0);
+            let Entry::Vacant(free) = l.readers.entry(id.clone()) else { return false };
+            free.insert(Reader { email: email.into(), key: new_key(), from: place.into(), consent: CONSENT.into(), asked: now, got });
+            true
         });
-        self.queue(Out::Confirm(id));
-        Ok(())
-    }
-
-    fn queue(&self, mail: Out) {
-        if self.out.try_send(mail).is_err() {
-            crate::warn!("news", "a mail was dropped: too many are waiting");
-        }
-    }
-
-    /// The masked address when `key` belongs to a waiting or already confirmed one. The first time also greets them.
-    pub fn confirm(&self, key: &str, now: u64) -> Option<String> {
-        if !self.known(|r| r.key == key) {
-            return None;
-        }
-        let (id, email, first) = self.change(|l| {
-            let newest = l.issues.iter().map(|i| i.id).max().unwrap_or(0);
-            let (id, r) = l.readers.iter_mut().find(|(_, r)| r.key == key)?;
-            let first = r.confirmed.is_none();
-            if first {
-                r.confirmed = Some(now);
-                r.got = newest;
+        if new {
+            crate::info!("news", "a new reader signed up");
+            if self.out.try_send(id).is_err() {
+                crate::warn!("news", "a greeting was dropped: too many are waiting");
             }
-            Some((id.clone(), r.email.clone(), first))
-        })?;
-        if first {
-            crate::info!("news", "a new reader confirmed");
-            self.queue(Out::Welcome(id));
         }
-        Some(masked(&email))
+        Ok(())
     }
 
     /// Deletes the address `key` belongs to. True when there was one.
@@ -387,31 +334,16 @@ impl Newsletter {
         self.list.lock().unwrap().readers.values().any(who)
     }
 
-    /// Deletes addresses nobody confirmed in time. Returns how many.
-    pub fn sweep(&self, now: u64) -> usize {
-        let old = |r: &Reader| r.confirmed.is_none() && now.saturating_sub(r.asked) > CONFIRM_WITHIN;
-        if !self.known(old) {
-            return 0;
-        }
-        self.change(|l| {
-            let before = l.readers.len();
-            l.readers.retain(|_, r| !old(r));
-            before - l.readers.len()
-        })
-    }
-
     pub fn overview(&self) -> Overview {
         let l = self.list.lock().unwrap();
         let mut places = BTreeMap::new();
-        for r in l.readers.values().filter(|r| r.confirmed.is_some()) {
+        for r in l.readers.values() {
             *places.entry(r.from.clone()).or_default() += 1;
         }
-        let confirmed = places.values().sum();
         Overview {
             open: self.post.is_some(),
             from: self.post.as_ref().map(|p| p.from.to_string()),
-            confirmed,
-            waiting: l.readers.len() - confirmed,
+            readers: l.readers.len(),
             places,
             issues: l.issues.iter().rev().cloned().collect(),
         }
@@ -422,7 +354,7 @@ impl Newsletter {
         letter.mail(&self.site, &self.unsubscribe_link("")).html
     }
 
-    /// Starts sending a letter to everyone who confirmed. Returns how many that is.
+    /// Starts sending a letter to everyone on the list. Returns how many that is.
     pub fn send(&self, letter: Letter, now: u64) -> Result<usize, &'static str> {
         if self.post.is_none() {
             return Err("Mail is not set up on this server.");
@@ -434,9 +366,9 @@ impl Newsletter {
             if l.issues.iter().any(|i| i.done.is_none()) {
                 return Err("Another letter is still on its way.");
             }
-            let n = l.readers.values().filter(|r| r.confirmed.is_some()).count();
+            let n = l.readers.len();
             if n == 0 {
-                return Err("Nobody has confirmed yet, so there is nobody to send it to.");
+                return Err("Nobody has signed up yet, so there is nobody to send it to.");
             }
             let id = now.max(l.issues.last().map_or(0, |i| i.id + 1));
             l.issues.push(Issue { id, letter, sent: 0, failed: 0, done: None, paused: None });
@@ -498,7 +430,7 @@ impl Newsletter {
             let on_its_way = self.list.lock().unwrap().issues.iter().any(|i| i.done.is_none() && i.paused.is_none());
             tokio::select! {
                 biased;
-                Some(mail) = waiting.recv() => self.signup(mail).await,
+                Some(id) = waiting.recv() => self.greet(&id).await,
                 () = self.wake.notified() => {}
                 () = tokio::time::sleep_until(next), if on_its_way => {
                     self.next_reader().await;
@@ -508,20 +440,11 @@ impl Newsletter {
         }
     }
 
-    async fn signup(&self, mail: Out) {
-        let (Out::Confirm(id) | Out::Welcome(id)) = &mail;
+    async fn greet(&self, id: &str) {
         // gone meanwhile: nothing to send
         let Some(r) = self.list.lock().unwrap().readers.get(id).cloned() else { return };
-        let letter = match mail {
-            Out::Confirm(_) => Letter::confirm(format!("{}/newsletter/confirm#t={}", self.site, r.key)),
-            Out::Welcome(_) => Letter::welcome(),
-        };
-        if let Err(e) = self.mail(&r.email, &r.key, &letter).await {
-            crate::warn!("news", "\"{}\" was not sent: {}", letter.subject, hide(&e.to_string(), &r.email));
-            if r.confirmed.is_none() {
-                // they may ask again at once
-                self.change(|l| l.readers.get_mut(id).map(|r| r.mailed = 0));
-            }
+        if let Err(e) = self.mail(&r.email, &r.key, &Letter::welcome()).await {
+            crate::warn!("news", "a greeting was not sent: {}", hide(&e.to_string(), &r.email));
         }
     }
 
@@ -531,7 +454,7 @@ impl Newsletter {
         let step = self.change(|l| {
             let retry = self.retry.lock().unwrap();
             let issue = l.issues.iter_mut().find(|i| i.done.is_none() && i.paused.is_none())?;
-            let mut left = l.readers.iter_mut().filter(|(_, r)| r.confirmed.is_some() && r.got < issue.id).collect::<Vec<_>>();
+            let mut left = l.readers.iter_mut().filter(|(_, r)| r.got < issue.id).collect::<Vec<_>>();
             left.sort_by_key(|(id, _)| retry.contains(*id));
             let Some((id, r)) = left.into_iter().next() else {
                 issue.done = Some(now_secs());
@@ -666,7 +589,6 @@ mod tests {
     fn join(n: &Newsletter, emails: &[&str]) {
         for e in emails {
             n.subscribe(e, "home", None, 1000).unwrap();
-            n.confirm(&key(n, e), 1000).unwrap();
         }
     }
 
@@ -675,29 +597,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn someone_signs_up_confirms_is_greeted_and_leaves() {
+    async fn someone_signs_up_is_greeted_and_leaves() {
         let (port, inbox) = server("nobody").await;
         let dir = dir("news-trip");
         let n = open(&dir, port);
         n.subscribe(" Ana@Example.com ", "home", Some("1.2.3.4"), 1000).unwrap();
-        until("the confirmation mail", || inbox.lock().unwrap().len() == 1).await;
+        assert_eq!((n.overview().readers, n.overview().places["home"]), (1, 1), "on the list at once");
+        until("the greeting", || inbox.lock().unwrap().len() == 1).await;
         let (to, mail) = inbox.lock().unwrap()[0].clone();
         let k = key(&n, "ana@example.com");
         assert_eq!(to, "Ana@Example.com");
-        assert!(mail.contains(&format!("https://questlog.cc/newsletter/confirm#t={k}")), "{mail}");
+        assert!(mail.contains("Subject: Welcome to questlog") && mail.contains(&format!("https://questlog.cc/newsletter/unsubscribe#t={k}")), "{mail}");
         assert!(mail.contains(&format!("List-Unsubscribe: <https://questlog.cc/api/newsletter/unsubscribe/one-click?t={k}>\r\n")), "{mail}");
         assert!(mail.contains("List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n") && mail.contains("@questlog.test>"));
-        assert_eq!(n.overview().waiting, 1);
-
-        assert_eq!(n.confirm("nope", 1100), None);
-        assert_eq!(n.confirm(&k, 1100).as_deref(), Some("A***@Example.com"));
-        assert_eq!(n.confirm(&k, 1200).as_deref(), Some("A***@Example.com"), "a second press is no error");
-        until("the greeting", || inbox.lock().unwrap().len() == 2).await;
-        assert!(inbox.lock().unwrap()[1].1.contains("Subject: Welcome to questlog"));
         n.subscribe("ana@example.com", "home", None, 9000).unwrap();
         tokio::time::sleep(Duration::from_millis(100)).await;
-        assert_eq!(inbox.lock().unwrap().len(), 2, "a reader is not asked again, nor greeted twice");
-        assert_eq!((n.overview().confirmed, n.overview().places["home"]), (1, 1));
+        assert_eq!((inbox.lock().unwrap().len(), key(&n, "ana@example.com")), (1, k.clone()), "a reader is not greeted twice");
 
         assert!(!n.unsubscribe("nope") && !n.unsubscribe(""));
         assert!(n.unsubscribe(&k) && !n.unsubscribe(&k));
@@ -714,6 +629,7 @@ mod tests {
     async fn sign_ups_are_checked_and_limited() {
         let (port, inbox) = server("nobody").await;
         let n = open(&dir("news-limits"), port);
+        let inbox_has = |n: usize| inbox.lock().unwrap().len() == n;
         for bad in ["", "ana", "ana@localhost", "a b@example.com", "ana@example.com\r\nBcc: x@example.com", "ana@exa\u{0}mple.com"] {
             assert_eq!(n.subscribe(bad, "home", None, 1000), Err(Refused::BadAddress), "{bad:?}");
         }
@@ -725,24 +641,18 @@ mod tests {
             n.subscribe(&format!("p{i}@example.com"), "home", Some(&format!("2001:db8:1:2::{i}")), 1000).unwrap();
         }
         assert_eq!(n.subscribe("p9@example.com", "home", Some("2001:db8:1:2:ffff::1"), 1000), Err(Refused::TooMany), "one network");
-        until("the mails", || inbox.lock().unwrap().len() == 7).await;
+        until("the greetings", || inbox_has(7)).await;
         tokio::time::sleep(Duration::from_millis(100)).await;
-        assert_eq!(inbox.lock().unwrap().len(), 7, "asked again within ten minutes: no second mail");
+        assert!(inbox_has(7) && n.overview().readers == 7, "asked again: on the list once, greeted once");
+
+        // the hour's share for sign-ups is half of the cap; past it nobody is added without a greeting
+        let few = Newsletter::open(&dir("news-few"), "https://questlog.cc", Some(Settings { per_hour: 4, ..settings(port) })).unwrap();
+        let ask = |e: &str| few.subscribe(e, "home", None, 1000);
+        assert_eq!([ask("a@example.com"), ask("b@example.com"), ask("c@example.com")], [Ok(()), Ok(()), Err(Refused::TooMany)]);
+        assert_eq!((ask("a@example.com"), few.overview().readers), (Err(Refused::TooMany), 2), "the same answer for a reader");
 
         let closed = Newsletter::open(&dir("news-closed"), "https://questlog.cc", None).unwrap();
         assert_eq!(closed.subscribe("ana@example.com", "home", None, 1000), Err(Refused::Closed));
-    }
-
-    #[tokio::test]
-    async fn an_address_nobody_confirms_is_deleted_after_a_week() {
-        let (port, _) = server("nobody").await;
-        let n = open(&dir("news-sweep"), port);
-        join(&n, &["in@example.com"]);
-        n.subscribe("out@example.com", "home", None, 1000).unwrap();
-        n.subscribe("out@example.com", "home", None, 1000 + CONFIRM_WITHIN).unwrap(); // asking again does not extend it
-        assert_eq!(n.sweep(1000 + CONFIRM_WITHIN), 0);
-        assert_eq!(n.sweep(1001 + CONFIRM_WITHIN), 1);
-        assert_eq!((n.overview().confirmed, n.overview().waiting), (1, 0));
     }
 
     #[tokio::test]
@@ -753,7 +663,6 @@ mod tests {
         {
             let n = Arc::new(Newsletter::open(&dir, "https://questlog.cc", Some(settings(port))).unwrap());
             join(&n, &all.iter().map(String::as_str).chain(["gone@example.com"]).collect::<Vec<_>>());
-            n.subscribe("waiting@example.com", "home", None, 1000).unwrap();
             assert_eq!(n.send(Letter::version(), 2000), Err("Some parts in {{ }} are still to be filled in."));
             assert_eq!(n.send(letter(), 2000), Ok(31));
             assert_eq!(n.send(letter(), 2001), Err("Another letter is still on its way."));

@@ -11,7 +11,7 @@ const LOOKS_RIGHT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The page a form is on, kept with the address so the admin page can show where readers come from. */
 type Where = "home" | "builder" | "cards" | "wiki" | "guide" | "newsletter";
 
-/** The sign-up form. The address counts only once the button in the confirmation email is pressed. */
+/** The sign-up form. The address is on the list at once, and gets a welcome email. */
 export function SignUp({ place }: { place: Where }) {
   const id = useId();
   const [email, setEmail] = useState("");
@@ -132,29 +132,26 @@ function PostOffice({ className }: { className: string }) {
   );
 }
 
-/** What the buttons in the emails open: one more button, because mail scanners open every link in an email and must not
- * confirm or unsubscribe anyone. The key is behind the # of the address, which no server ever sees. */
-export function KeyPage({ what }: { what: "confirm" | "unsubscribe" }) {
-  const W = N[what];
+/** What the unsubscribe link in the emails opens: a button, because mail scanners open every link in an email and must not
+ * unsubscribe anyone. The key is behind the # of the address, which no server ever sees. */
+export function Unsubscribe() {
+  const W = N.unsubscribe;
   const [key, setKey] = useState<string | null>(null);
-  const [state, setState] = useState<"" | "working" | "done" | "gone">("");
-  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"" | "working" | "done">("");
   const [wrong, setWrong] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => setKey(new URLSearchParams(location.hash.slice(1)).get("t") ?? ""), []);
   useEffect(() => {
-    if (state === "done" || state === "gone") title.current?.focus();
+    if (state === "done") title.current?.focus();
   }, [state]);
 
   const press = async () => {
     setWrong("");
     setState("working");
     try {
-      const r = await fetch(`/api/newsletter/${what}`, { method: "POST", body: JSON.stringify({ key }) });
-      if (r.status === 410) return setState("gone");
+      const r = await fetch("/api/newsletter/unsubscribe", { method: "POST", body: JSON.stringify({ key }) });
       if (!r.ok) throw new Error(String(r.status));
-      setEmail((await r.json()).email ?? "");
       history.replaceState(null, "", location.pathname);
       setState("done");
     } catch {
@@ -162,7 +159,6 @@ export function KeyPage({ what }: { what: "confirm" | "unsubscribe" }) {
       setWrong(F.failed);
     }
   };
-  const again = { again: (c?: React.ReactNode) => <a href="/newsletter">{c}</a> };
 
   return (
     <main id="top" className={`page ${s.key}`}>
@@ -170,9 +166,7 @@ export function KeyPage({ what }: { what: "confirm" | "unsubscribe" }) {
         {state === "done" ? W.doneTitle : W.title}
       </h2>
       {state === "done" ? (
-        <p className="lede">{typeof W.done === "string" ? rich(W.done, again) : W.done(email)}</p>
-      ) : state === "gone" ? (
-        <p className="lede">{rich(N.confirm.gone, again)}</p>
+        <p className="lede">{rich(W.done, { again: (c) => <a href="/newsletter">{c}</a> })}</p>
       ) : key === "" ? (
         <p className="lede">{N.noKey}</p>
       ) : (

@@ -12,7 +12,7 @@ const PAGES: [path: string, updated: string][] = [
   ["/cards", "2026-12-25"],
   ["/wiki", "2026-12-25"],
   ...m.guides.list.map((g): [string, string] => [`/${g.slug}`, g.slug === "github-profile-readme" ? "2026-12-25" : "2026-12-23"]),
-  ["/newsletter", "2026-12-24"],
+  ["/newsletter", "2026-12-25"],
   ["/status", "2026-10-28"],
   ["/privacy", "2026-12-25"],
 ];

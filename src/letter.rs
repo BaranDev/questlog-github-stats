@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 
 const LAYOUT: &str = include_str!("../letters/layout.html");
-const CONFIRM: &str = include_str!("../letters/confirm.md");
 const WELCOME: &str = include_str!("../letters/welcome.md");
 const VERSION: &str = include_str!("../letters/version.md");
 const NEWS: &str = include_str!("../letters/news.md");
@@ -55,12 +54,7 @@ impl Letter {
         l
     }
 
-    /// Asks a new address to confirm itself, at `link`.
-    pub fn confirm(link: String) -> Letter {
-        Letter { link, ..Letter::parse(CONFIRM) }
-    }
-
-    /// Greets someone who just confirmed.
+    /// Greets someone who just signed up.
     pub fn welcome() -> Letter {
         Letter::parse(WELCOME)
     }
@@ -257,8 +251,7 @@ mod tests {
 
     #[test]
     fn every_letter_ends_with_the_unsubscribe_link() {
-        let link = "https://questlog.cc/newsletter/confirm#t=KEY".to_string();
-        for l in [Letter::confirm(link), Letter::welcome(), Letter::version(), Letter::news(), Letter::default()] {
+        for l in [Letter::welcome(), Letter::version(), Letter::news(), Letter::default()] {
             let m = l.mail("https://questlog.cc", OFF);
             let link = m.html.find(&format!("href=\"{OFF}\"")).unwrap_or_else(|| panic!("{}: no link", l.subject));
             assert!(m.html[link..].contains(">Click to unsubscribe</a>") && !m.html[link..].contains("<img"), "{}", l.subject);
@@ -268,8 +261,7 @@ mod tests {
     }
 
     #[test]
-    fn the_letters_that_send_themselves_are_finished_and_the_others_say_what_is_missing() {
-        assert_eq!(Letter::confirm("https://questlog.cc/".into()).problem(), None);
+    fn the_letter_that_sends_itself_is_finished_and_the_others_say_what_is_missing() {
         assert_eq!(Letter::welcome().problem(), None);
         for l in [Letter::version(), Letter::news()] {
             assert_eq!(l.problem(), Some("Some parts in {{ }} are still to be filled in."));

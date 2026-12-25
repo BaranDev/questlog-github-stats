@@ -1,4 +1,4 @@
-// The newsletter: the sign-up form under most pages, its own page, and the pages the emails' buttons lead to. The words
+// The newsletter: the sign-up form under most pages, its own page, and the page the emails' unsubscribe link leads to. The words
 // of the emails themselves are in letters/.
 
 export const newsletter = {
@@ -22,9 +22,9 @@ export const newsletter = {
     invalid: "That does not look like an email address. Check it for typos, like name@example.com.",
     offline: "No connection to questlog. Check your internet and try again.",
     failed: "That did not work. Try again in a minute.",
-    sentTitle: "One click left",
-    sent: "We sent an email to <b></b>. Press the button in it and you are on the list.",
-    spam: "Nothing there after a few minutes? Look in your spam folder.",
+    sentTitle: "You are on the list",
+    sent: "questlog news now goes to <b></b>. A welcome email is on its way.",
+    spam: "Nothing there after a few minutes? Look in your spam folder, and check the address above for typos.",
     another: "Use another address",
   },
   page: {
@@ -37,14 +37,6 @@ export const newsletter = {
       ["Leaving", "Any time, with one click in any email. Your address is deleted at once."],
     ] as [string, string][],
   },
-  confirm: {
-    title: "Confirm your email",
-    lede: "One click and you are on the list for questlog news.",
-    button: "Yes, send me questlog news",
-    doneTitle: "You are on the list",
-    done: (email: string) => `Thanks for confirming ${email}. A welcome email is on its way.`,
-    gone: "This link has expired, or you unsubscribed. <again>Subscribe again</again> to get a new one.",
-  },
   unsubscribe: {
     title: "Unsubscribe",
     lede: "One click and your address is deleted. No more questlog news.",
@@ -53,7 +45,7 @@ export const newsletter = {
     done: "Your address is deleted. Changed your mind? You can <again>subscribe again</again> any time.",
   },
   working: "One moment",
-  noKey: "This link is not complete. Open it again from the button in the email.",
+  noKey: "This link is not complete. Open it again from the email.",
   home: "Back to questlog",
 };
 
@@ -64,12 +56,11 @@ export const newsletterAdmin = {
   open: (from: string) => `Sends as ${from}`,
   closed: "Closed: no MAIL settings on this server, so nobody can sign up",
   readers: (n: number) => (n === 1 ? "reader" : "readers"),
-  waiting: (n: number) => `${n === 1 ? "address has" : "addresses have"} not confirmed yet`,
   places: (list: string) => `Signed up on: ${list}.`,
   failed: "The newsletter did not load. It tries again with the next check.",
   start: "Start from",
   kinds: { version: "New version", news: "News" },
-  auto: { confirm: "Confirmation (sends itself)", welcome: "Welcome (sends itself)" },
+  auto: { welcome: "Welcome (sends itself)" },
   autoNote: "This one goes out by itself. Its words are in <code>letters/</code>, and change with the next deploy.",
   fields: {
     subject: "Subject",

@@ -1,4 +1,4 @@
-//! The newsletter's addresses: signing up, confirming and leaving (/api/newsletter), the pictures of its letters, and
+//! The newsletter's addresses: signing up and leaving (/api/newsletter), the pictures of its letters, and
 //! the admin page's part, where letters are written and sent.
 use super::admin::{admin_email, change_allowed, private};
 use super::*;
@@ -45,7 +45,7 @@ pub(super) async fn subscribe<F: Fetcher>(State(app): State<Arc<App<F>>>, header
         Err(Refused::BadAddress) => {
             wrong(StatusCode::BAD_REQUEST, Some("email"), "That does not look like an email address. Check it for typos, like name@example.com.")
         }
-        Err(Refused::TooMany) => wrong(StatusCode::TOO_MANY_REQUESTS, None, "That was a lot of tries. Try again in an hour."),
+        Err(Refused::TooMany) => wrong(StatusCode::TOO_MANY_REQUESTS, None, "Too many sign-ups right now. Try again in an hour."),
     }
 }
 
@@ -57,13 +57,6 @@ struct Key {
 
 fn key_of(body: &Bytes) -> String {
     serde_json::from_slice::<Key>(body).unwrap_or_default().key
-}
-
-pub(super) async fn confirm<F: Fetcher>(State(app): State<Arc<App<F>>>, body: Bytes) -> Response {
-    match app.newsletter.confirm(&key_of(&body), now_secs()) {
-        Some(email) => answer(StatusCode::OK, json!({"ok": true, "email": email})),
-        None => wrong(StatusCode::GONE, None, "This link has expired."),
-    }
 }
 
 /// Always the same answer, so a guessed key learns nothing.
@@ -126,7 +119,6 @@ pub(super) async fn admin_newsletter<F: Fetcher>(State(app): State<Arc<App<F>>>,
                 "version": Letter::version(),
                 "news": Letter::news(),
                 "welcome": Letter::welcome(),
-                "confirm": Letter::confirm("https://questlog.cc/newsletter/confirm".into()),
             },
         }))
         .into_response(),
