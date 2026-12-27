@@ -11,6 +11,8 @@ export const LINKS = {
   languages: "/github-languages-card",
   banners: "/readme-banners",
   readme: "/github-profile-readme",
+  fix: "/github-readme-stats-not-working",
+  selfhosting: "https://github.com/BaranDev/questlog-github-stats/blob/main/SELF-HOSTING.md",
   new: "https://github.com/new",
   outage: "https://github.com/anuraghazra/github-readme-stats/issues/4737",
   extended: "https://github.com/stats-organization/github-stats-extended",

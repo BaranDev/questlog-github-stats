@@ -1052,6 +1052,14 @@
   outline-offset: 3px;
 }
 
+.markAll {
+  justify-self: start;
+}
+
+.help:empty {
+  display: none;
+}
+
 .more {
   border-top: 1px solid var(--line);
 }

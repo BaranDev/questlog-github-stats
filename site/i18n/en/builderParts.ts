@@ -101,6 +101,9 @@ export const builderParts = {
     replaceValuesHelp: (example: string) =>
       `Shows your own words instead of a number; the bar and the fire still follow your real numbers. Example: ${example}`,
     movement: "Creatures move around",
+    mark: "Show questlog.cc on the card",
+    markHelp: "Small, in a free corner, so whoever likes your card can find where to make one. Switch it off if you want only your card.",
+    markAll: (on: boolean) => (on ? "Show it on all my cards" : "Take it off all my cards"),
     animateWidget: "Animate the flames and sparkles",
     animateOwn: "Animate the creatures and lights",
     showSubtitleWhole: "Show a long subtitle whole (it may run over the scene)",

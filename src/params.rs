@@ -114,6 +114,11 @@ pub fn parse(widget: Widget, q: &HashMap<String, String>, scenes: &[&str]) -> Re
         Some("on") | Some("true") | Some("1") => look.movement = true,
         Some(v) => fail(format!("Unknown movement '{}' (use on or off)", clip(v))),
     }
+    match q.get("mark").map(String::as_str) {
+        None | Some("on") | Some("true") | Some("1") => {}
+        Some("off") | Some("false") | Some("0") => look.mark = false,
+        Some(v) => fail(format!("Unknown mark '{}' (use on or off)", clip(v))),
+    }
     match q.get("scale").map(String::as_str) {
         None => {}
         Some(v) => match v.parse::<u8>() {
@@ -204,6 +209,15 @@ mod tests {
         assert!(ok(&[("user", "a"), ("pixels", "chunky")]).look.chunky);
         assert!(!ok(&[("user", "a"), ("pixels", "fine")]).look.chunky);
         assert!(err(&[("user", "a"), ("pixels", "big")]).message.starts_with("Unknown pixels 'big'"));
+    }
+
+    #[test]
+    fn mark_switch() {
+        assert!(ok(&[("user", "a")]).look.mark, "shown unless asked not to");
+        for (v, on) in [("on", true), ("true", true), ("1", true), ("off", false), ("false", false), ("0", false)] {
+            assert_eq!(ok(&[("user", "a"), ("mark", v)]).look.mark, on, "{v}");
+        }
+        assert_eq!(err(&[("user", "a"), ("mark", "no")]).message, "Unknown mark 'no' (use on or off)");
     }
 
     #[test]

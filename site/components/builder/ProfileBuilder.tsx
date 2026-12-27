@@ -22,7 +22,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, type Widget } from "../data";
-import { HOSTS, autoAlt, findSpots, getParam, insertAt, kindName, linkAll, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
+import { HOSTS, autoAlt, findSpots, getParam, hasMark, insertAt, kindName, linkAll, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
 import { rivals, swapCards } from "./swap";
 import Coach, { type CoachStep } from "./Coach";
 import { TEMPLATES, template, type TemplateKind } from "./templates";
@@ -494,15 +494,21 @@ export default function ProfileBuilder() {
   /** Every card to one pixel style; each card can still be changed on its own afterwards (the chooser then says Mixed). */
   const setPixels = (to: "fine" | "chunky") => {
     if (!spots.length || pixels === to) return;
+    setAll(spots, "pixels", to === "chunky" ? "chunky" : "", m.builder.profile.pixelsSet(to));
+  };
+  /** One option on all of these cards, with a way back. */
+  const setAll = (which: Spot[], key: string, value: string, said: string) => {
     let next = text;
-    for (const sp of [...spots].reverse()) {
+    for (const sp of [...which].reverse()) {
       const mode: Mode = sp.kind === "picture" && sp.dark ? "auto" : "single";
-      next = replaceSpot(next, sp, setParam(sp.card, "pixels", to === "chunky" ? "chunky" : ""), mode);
+      next = replaceSpot(next, sp, setParam(sp.card, key, value), mode);
     }
     edit(next, { now: true });
     setChanged(true);
-    say(m.builder.profile.pixelsSet(to), { undo: true });
+    say(said, { undo: true });
   };
+  /** The cards with numbers on them, which carry the mark; decorations do not. */
+  const marked = spots.filter((sp) => sp.card.widget !== "decorations");
 
   const onLogin = (p: Profile, next: string | null, start: Start) => {
     const old = profile?.login;
@@ -569,6 +575,8 @@ export default function ProfileBuilder() {
       params: w === "streak" ? [["fire", "themed"]] : [],
       hash: "",
     };
+    // whoever switched the mark off everywhere does not want it back on the next card
+    if (marked.length && marked.every((sp) => !hasMark(sp.card))) card.params.push(["mark", "off"]);
     const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode, "", false, false, env.origin));
     edit(r.text, { now: true });
     cursor.current = r.end;
@@ -762,6 +770,11 @@ export default function ProfileBuilder() {
       onStep={step}
       onDraw={narrow ? undefined : draw}
       behind={unseen}
+      onMarkAll={
+        marked.some((sp) => hasMark(sp.card) !== hasMark(spot.card))
+          ? (on) => setAll(marked, "mark", on ? "" : "off", m.builder.profile.markSet(on))
+          : undefined
+      }
     />
   );
 

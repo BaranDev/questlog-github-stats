@@ -50,10 +50,12 @@ The first visit says "Getting your numbers" for a few seconds while your stats a
 These four follow your light or dark theme. Your cards can too:
 
 ```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://questlog.cc/octocat/stats/forest/night">
-  <img alt="My stats" src="https://questlog.cc/octocat/stats/forest">
-</picture>
+<a href="https://questlog.cc">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://questlog.cc/octocat/stats/forest/night">
+    <img alt="My stats" src="https://questlog.cc/octocat/stats/forest">
+  </picture>
+</a>
 ```
 
 The forest and quests cards have a painting of their own that goes with any scene:
@@ -67,7 +69,7 @@ The forest and quests cards have a painting of their own that goes with any scen
 
 ## Make it yours
 
-Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](https://questlog.cc/wiki) shows each one in pictures.
+Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](https://questlog.cc/wiki) shows each one in pictures. `?mark=off` takes the small questlog.cc off a card; you do not owe a credit on your own profile.
 
 <details>
 <summary><b>All options</b></summary>
@@ -76,6 +78,7 @@ Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](htt
 |---|---|---|
 | `scene`, `time` | a scene above; `day`, `night` (the long form of the address: `/stats?user=octocat&scene=castle`) | `forest`, `day` |
 | `movement` | `on`, `off`: the creatures in the scene walk, hop and fly around | `off` |
+| `mark` | `on`, `off`: the small questlog.cc in a corner of the card | `on` |
 | `title`, `subtitle` | any text | your login on `/stats`, the card's name on the others, none on `/streak`; no subtitle |
 | `labels` | `key:Text,key:Text`, e.g. `commits:Saves` | the usual words |
 | `values` | the same, e.g. `level:Archmage`; bars and the fire still follow your real numbers | your numbers |
@@ -120,4 +123,4 @@ They take `title`, `title_color`, `outline_color`, `truncate`, `animate`, `scale
 
 ## License
 
-**Code:** [MIT](LICENSE). **Art:** © Cevdet Baran Oral, [CC BY-NC 4.0](ART-LICENSE.md): free on your own profile with no credit line; commercial use needs permission from contact@cevdetbaran.com. **Fonts:** [their own licenses](fonts/README.md). **Music in the film:** "The Fall of Arcana" by Matthew Pablo, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+**Code:** [MIT](LICENSE). **Art:** © Cevdet Baran Oral, [CC BY-NC 4.0](ART-LICENSE.md): free on your own profile with no credit line, and in videos, streams and articles about questlog, also when they earn money; other commercial use needs permission from contact@cevdetbaran.com. **Fonts:** [their own licenses](fonts/README.md). **Music in the film:** "The Fall of Arcana" by Matthew Pablo, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

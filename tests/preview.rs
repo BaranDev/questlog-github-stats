@@ -143,7 +143,7 @@ fn every_picture_survives_the_encoder() {
                 for (i, scene) in part.iter().enumerate() {
                     for picture in questlog::scene::PICTURES {
                         for (night, movement) in [(false, false), (true, false), (false, true), (true, true)] {
-                            let shot = questlog::scene::Shot { scene: scene.to_string(), picture, night, movement, themed: night, chunky: i % 2 == 1 };
+                            let shot = questlog::scene::Shot { scene: scene.to_string(), picture, night, movement, themed: night, chunky: i % 2 == 1, mark: Some((270, 117)) };
                             let b = a.backdrop(&shot).unwrap();
                             for scale in if movement { vec![2] } else { vec![1, 3, 5] } {
                                 let file = questlog::encode::card(&b.first, Some(&*b.tail(scale).unwrap()), scale).unwrap();

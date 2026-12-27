@@ -39,7 +39,7 @@ pub(super) async fn art<F: Fetcher>(State(app): State<Arc<App<F>>>, Path((scene,
     let name = file.strip_suffix(".webp").unwrap_or("");
     let day = name.strip_suffix("-night").unwrap_or(name);
     let picture = crate::scene::PICTURES.into_iter().find(|&p| p == day);
-    let shot = picture.map(|picture| Shot { scene, picture, night: name != day, movement: false, themed: false, chunky: false });
+    let shot = picture.map(|picture| Shot { scene, picture, night: name != day, movement: false, themed: false, chunky: false, mark: None });
     match shot.and_then(|s| app.assets.backdrop(&s)).and_then(|b| crate::encode::still(&b.first).ok()) {
         Some(bytes) => ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, ASSET)], bytes).into_response(),
         None => (StatusCode::NOT_FOUND, "not found").into_response(),

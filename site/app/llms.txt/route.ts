@@ -15,7 +15,7 @@ A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 - \`<card>\`: \`stats\` (level, commits, PRs, repos, stars, issues, reviews, followers, contributions), \`languages\` (the top five languages by code), \`streak\` (a fire that grows with the contribution streak), \`visitors\` (how often the card was loaded, counted from its first look), \`forest\` (the last twelve months as twelve trees) or \`quests\` (the three repositories pushed to last).
 - \`<scene>\`: optional, \`forest\` by default. The cards \`forest\` and \`quests\` have a painting of their own and take no scene: \`${HOST}/<login>/quests/<time>\`. One of ${SCENES.map((s) => `\`${s}\``).join(", ")}.
 - \`<time>\`: optional, \`day\` (default) or \`night\`.
-- Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. \`?movement=on\` makes the creatures in the scene walk around. The full reference lists them all. A wrong value draws an error card that names the mistake.
+- Other options go after a \`?\`, such as \`?title=My%20Journey&hide=prs,stars\`. \`?movement=on\` makes the creatures in the scene walk around. \`?mark=off\` takes the small questlog.cc off the card. The full reference lists them all. A wrong value draws an error card that names the mistake.
 
 To put all six cards in a README, for the login octocat:
 
@@ -61,7 +61,7 @@ ${m.guides.list.map((g) => `- [${g.link}](${HOST}/${g.slug}): ${g.meta.descripti
 - [Status](${HOST}/status): whether the service is up; as JSON at ${HOST}/health
 - [Newsletter](${HOST}/newsletter): new versions by email, 1 to 3 times a month
 - [Privacy](${HOST}/privacy): what questlog keeps and how to have it removed
-- [License of the art](${REPO}/blob/main/ART-LICENSE.md): CC BY-NC 4.0, free on your own profile with no credit line; commercial use needs permission. The code is MIT.
+- [License of the art](${REPO}/blob/main/ART-LICENSE.md): CC BY-NC 4.0, free on your own profile with no credit line, and in videos, streams and articles about questlog, also when they earn money; other commercial use needs permission. The code is MIT.
 `;
   return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }

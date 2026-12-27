@@ -4,8 +4,9 @@
 //! same in every scene.
 use crate::BoxError;
 use crate::canvas::{Image, Rgb};
+use crate::card::EDGE;
 use crate::encode::{self, Tail};
-use crate::letters::Letters;
+use crate::letters::{Letters, Mask, stamp};
 use crate::text::Font;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -24,6 +25,9 @@ pub const FRAME_MS: u16 = 110;
 pub const PICTURES: [&str; 6] = ["stats", "languages", "streak-none", "streak-small", "streak-steady", "streak-bonfire"];
 /// The four colors every flame is painted in, for fire=themed to replace.
 const FLAME: [Rgb; 4] = [[176, 58, 28], [226, 114, 34], [246, 192, 64], [255, 240, 180]];
+/// Where a card comes from, for whoever sees it without its link; mark=off leaves it out.
+const MARK: &str = "questlog.cc";
+pub(crate) const MARK_INK: Rgb = [0xD6, 0xC2, 0x98];
 /// Backdrops kept ready. One takes about 0.2 MB, and its tails 0.02 to 0.1 MB.
 const KEPT: usize = 400;
 
@@ -69,12 +73,21 @@ pub struct Block {
     pub w: i64,
 }
 
+/// Where the mark stands on each card: its left edge and the top row of its capitals, on calm ground nobody walks over.
+#[derive(Clone, Copy, Debug, Deserialize)]
+struct Marks {
+    stats: (i64, i64),
+    languages: (i64, i64),
+    streak: (i64, i64),
+}
+
 #[derive(Clone, Debug, Deserialize)]
 struct SceneFile {
     streak: Block,
     /// How far right the rows of the stats and the languages card may run before they reach the fire.
     stats: i64,
     languages: i64,
+    mark: Marks,
     /// The scene's own fire, dark to bright.
     fire: [String; 4],
 }
@@ -84,8 +97,20 @@ pub struct Scene {
     pub streak: Block,
     pub stats_right: i64,
     pub languages_right: i64,
+    mark: Marks,
     fire: [Rgb; 4],
     files: HashMap<String, &'static [u8]>,
+}
+
+impl Scene {
+    /// Where the mark stands on this picture, one of PICTURES.
+    pub fn mark(&self, picture: &str) -> (i64, i64) {
+        match picture {
+            "stats" => self.mark.stats,
+            "languages" => self.mark.languages,
+            _ => self.mark.streak,
+        }
+    }
 }
 
 /// Which picture of a scene, and how it is shown.
@@ -99,6 +124,8 @@ pub struct Shot {
     pub movement: bool,
     pub themed: bool,
     pub chunky: bool,
+    /// Where the mark stands, if it is shown.
+    pub mark: Option<(i64, i64)>,
 }
 
 impl Shot {
@@ -121,12 +148,13 @@ pub struct Backdrop {
     source: &'static [u8],
     recolor: Option<[Rgb; 4]>,
     chunky: bool,
+    mark: Option<Mark>,
     tails: Mutex<HashMap<u8, Arc<Tail>>>,
 }
 
 impl Backdrop {
-    fn load(source: &'static [u8], h: usize, recolor: Option<[Rgb; 4]>, chunky: bool) -> Result<Backdrop, BoxError> {
-        let mut b = Backdrop { first: Image::new(OW, h), moves: vec![false; OW * h], source, recolor, chunky, tails: Mutex::default() };
+    fn load(source: &'static [u8], h: usize, recolor: Option<[Rgb; 4]>, chunky: bool, mark: Option<Mark>) -> Result<Backdrop, BoxError> {
+        let mut b = Backdrop { first: Image::new(OW, h), moves: vec![false; OW * h], source, recolor, chunky, mark, tails: Mutex::default() };
         let mut frames = b.frames()?;
         for f in &frames[1..] {
             for (m, (a, c)) in b.moves.iter_mut().zip(frames[0].px.iter().zip(&f.px)) {
@@ -153,7 +181,11 @@ impl Backdrop {
                     Some(to) => f.map_colors(|c| FLAME.iter().position(|&q| q == c).map_or(c, |i| to[i])),
                     None => f,
                 };
-                if self.chunky { f.chunky() } else { f }
+                let mut f = if self.chunky { f.chunky() } else { f };
+                if let Some(mark) = &self.mark {
+                    mark.draw(&mut f);
+                }
+                f
             })
             .collect())
     }
@@ -165,6 +197,18 @@ impl Backdrop {
         }
         let t = Arc::new(encode::tail(&self.frames()?, scale, FRAME_MS)?);
         Ok(self.tails.lock().expect("tails").entry(scale).or_insert(t).clone())
+    }
+}
+
+/// The mark, ready to be drawn: like the cards' words, but dimmer.
+pub struct Mark {
+    mask: Mask,
+    at: (i64, i64),
+}
+
+impl Mark {
+    pub fn draw(&self, img: &mut Image) {
+        stamp(img, &self.mask, self.at.0, self.at.1, &[MARK_INK], EDGE, 0);
     }
 }
 
@@ -223,6 +267,7 @@ impl Assets {
                 streak: sf.streak,
                 stats_right: sf.stats,
                 languages_right: sf.languages,
+                mark: sf.mark,
                 fire,
                 files: files
                     .iter()
@@ -250,14 +295,19 @@ impl Assets {
     pub fn backdrop(&self, shot: &Shot) -> Option<Arc<Backdrop>> {
         let scene = self.scene(&shot.scene)?;
         let name = format!("{}{}", shot.picture, shot.ending());
-        self.kept(shot, &name, || Backdrop::load(scene.files.get(&name).ok_or("missing")?, OH, shot.themed.then_some(scene.fire), shot.chunky))
+        self.kept(shot, &name, || Backdrop::load(scene.files.get(&name).ok_or("missing")?, OH, shot.themed.then_some(scene.fire), shot.chunky, self.mark(shot.mark)))
+    }
+
+    /// The mark at this place, if it is shown.
+    pub fn mark(&self, at: Option<(i64, i64)>) -> Option<Mark> {
+        at.map(|at| Mark { mask: self.letters.line(MARK, false), at })
     }
 
     /// The painting of a card that has its own, such as quests/board or forest/12.
-    pub fn own_backdrop(&self, painting: &str, night: bool, movement: bool, chunky: bool) -> Option<Arc<Backdrop>> {
-        let shot = Shot { scene: format!("own/{painting}"), picture: "own", night, movement, themed: false, chunky };
+    pub fn own_backdrop(&self, painting: &str, night: bool, movement: bool, chunky: bool, mark: Option<(i64, i64)>) -> Option<Arc<Backdrop>> {
+        let shot = Shot { scene: format!("own/{painting}"), picture: "own", night, movement, themed: false, chunky, mark };
         let name = format!("{painting}{}", shot.ending());
-        self.kept(&shot, &name, || Backdrop::load(self.own.get(&name).ok_or("missing")?, OH, None, chunky))
+        self.kept(&shot, &name, || Backdrop::load(self.own.get(&name).ok_or("missing")?, OH, None, chunky, self.mark(mark)))
     }
 
     /// The pieces that go with such a painting, all in one picture.
@@ -270,8 +320,8 @@ impl Assets {
     /// The picture of a README banner.
     pub fn banner(&self, name: &str, night: bool, chunky: bool) -> Option<Arc<Backdrop>> {
         let d = self.decorations.get(name)?;
-        let shot = Shot { scene: format!("decorations/{name}"), picture: "banner", night, movement: false, themed: false, chunky };
-        self.kept(&shot, if night { "night" } else { "day" }, || Backdrop::load(if night { d.night } else { d.day }, d.height, None, chunky))
+        let shot = Shot { scene: format!("decorations/{name}"), picture: "banner", night, movement: false, themed: false, chunky, mark: None };
+        self.kept(&shot, if night { "night" } else { "day" }, || Backdrop::load(if night { d.night } else { d.day }, d.height, None, chunky, None))
     }
 
     /// `shot` as it was unpacked before, else as `load` unpacks it now.
@@ -303,7 +353,7 @@ mod tests {
     use super::*;
 
     fn shot(scene: &str, picture: &'static str) -> Shot {
-        Shot { scene: scene.into(), picture, night: false, movement: false, themed: false, chunky: false }
+        Shot { scene: scene.into(), picture, night: false, movement: false, themed: false, chunky: false, mark: None }
     }
 
     fn leak(img: &Image) -> &'static [u8] {
@@ -316,7 +366,7 @@ mod tests {
         for (i, c) in frames.iter().enumerate() {
             img.fill_rect(0, (i * OH) as i64, OW as i64, ((i + 1) * OH) as i64 - 1, *c);
         }
-        let json = r##"{"streak":{"x":4,"y":4,"w":132},"stats":153,"languages":118,"fire":["#010101","#020202","#030303","#040404"]}"##;
+        let json = r##"{"streak":{"x":4,"y":4,"w":132},"stats":153,"languages":118,"mark":{"stats":[270,117],"languages":[270,117],"streak":[270,117]},"fire":["#010101","#020202","#030303","#040404"]}"##;
         let mut files: Vec<(String, &'static [u8])> = vec![("t/scene.json".into(), json.as_bytes())];
         for p in PICTURES {
             files.extend(["", "-night", "-move", "-night-move"].map(|end| (format!("t/{p}{end}.webp"), leak(&img))));

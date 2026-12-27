@@ -62,6 +62,7 @@ export const builder = {
     whereEnd: "It goes at the end of your README.",
     whereCursor: "It goes where your cursor is in the text.",
     tourSkipped: "Tour skipped. How does this work? at the top shows it again.",
+    markSet: (on: boolean) => (on ? "questlog.cc is on every card." : "questlog.cc is off every card."),
     pixelsSet: (to: "fine" | "chunky") => `Every card now uses ${to} pixels.`,
     loadedReadme: "Loaded your README from GitHub. Your cards go in next to it.",
     removed: (name: string) => `Removed: ${name}.`,

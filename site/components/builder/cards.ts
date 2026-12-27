@@ -153,6 +153,9 @@ export function getParam(c: Card, key: string) {
   return c.params.find(([k]) => k === key)?.[1] ?? "";
 }
 
+/** Whether the card has its small questlog.cc. */
+export const hasMark = (c: Card) => !["off", "false", "0"].includes(getParam(c, "mark"));
+
 /** The card with one option set, or removed when empty. A new option goes last. */
 export function setParam(c: Card, key: string, value: string): Card {
   const v = value.trim() === "" ? "" : value;

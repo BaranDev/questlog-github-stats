@@ -18,6 +18,9 @@ const SECOND: i64 = 11;
 const APART: i64 = 30;
 const CLOSEST: i64 = 23;
 
+/// Where the mark stands, in the grass under the board.
+const MARK: (i64, i64) = (270, 117);
+
 const BALL: [&str; 8] = ["..abba..", ".bccbba.", "acbbbbba", "bbbbbbba", "abbbbbba", "abbbbbaa", ".abbbaa.", "..aaaa.."];
 const SEAL: [&str; 11] = [
     "...aa...", ".abccba.", ".bdcccb.", "acccccba", "abccccba", ".bcccbb.", ".aeeeea.", "..eeee..", "..eeee..", "..eeee..", "....ee..",
@@ -44,7 +47,7 @@ pub fn draw(assets: &Assets, look: &Look, notices: usize, words: impl FnOnce(&mu
         }
         words(c);
     })?;
-    let backdrop = assets.own_backdrop("quests/board", look.night, look.movement && look.animate, look.chunky)?;
+    let backdrop = assets.own_backdrop("quests/board", look.night, look.movement && look.animate, look.chunky, look.mark.then_some(MARK))?;
     Some(Drawn { layer, backdrop, planted: None, animate: look.animate, scale: look.scale })
 }
 

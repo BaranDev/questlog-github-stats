@@ -2,5 +2,6 @@
   "streak": {"x": 4, "y": 4, "w": 132},
   "stats": 153,
   "languages": 118,
+  "mark": {"stats": [270, 1], "languages": [192, 1], "streak": [192, 1]},
   "fire": ["#2c38a4", "#4c7ae8", "#9ac2ff", "#eef6ff"]
 }

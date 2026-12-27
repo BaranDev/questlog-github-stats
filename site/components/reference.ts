@@ -23,6 +23,7 @@ export const OPTIONS = [
   ["time", "day, night", "day"],
   ["movement", m.wiki.options.rows.movement.values, "off"],
   ["pixels", m.wiki.options.rows.pixels.values, "fine"],
+  ["mark", m.wiki.options.rows.mark.values, "on"],
   ["title", m.wiki.options.rows.title.values, m.wiki.options.rows.title.default],
   ["subtitle", m.wiki.options.rows.subtitle.values, m.wiki.options.rows.subtitle.default],
   ["labels", m.wiki.options.rows.labels.values, m.wiki.options.rows.labels.default],

@@ -21,6 +21,8 @@ export function GET() {
     markdown(W.gettingStarted.paste),
     `\`\`\`md\n${cardLine("My GitHub stats", `${HOST}/you/stats/forest`)}\n\`\`\``,
     markdown(W.gettingStarted.address),
+    `### ${W.gettingStarted.brokenTitle}`,
+    markdown(W.gettingStarted.broken),
     `### ${W.gettingStarted.nightTitle}`,
     markdown(W.gettingStarted.night),
     `\`\`\`html\n<a href="${HOST}">\n  <picture>\n    <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">\n    <img alt="My GitHub stats" src="${HOST}/you/stats/forest">\n  </picture>\n</a>\n\`\`\``,
@@ -35,6 +37,8 @@ export function GET() {
     `### ${W.cards.fireTitle}`,
     bullets([W.cards.fireCurrent, W.cards.fireBest, W.cards.fireTotal]),
     table(["Fire", "Current streak"], FIRES.map(([, name, range]) => [name, range])),
+    `### ${W.cards.visitorsTitle}`,
+    W.cards.visitors,
     `### ${W.cards.forestTitle}`,
     W.cards.forest,
     table(W.cards.treeAndShare, TREES),
@@ -43,7 +47,7 @@ export function GET() {
     markdown(W.cards.ownPainting),
 
     `## Scenes`,
-    "Every scene has the stats, languages and streak cards, by day and by night.",
+    "Every scene has the stats, languages, streak and visitors cards, by day and by night.",
     table(
       ["Theme", "`scene=`", "Name"],
       THEMES.flatMap((t) => t.scenes.map((sc) => [t.name, `\`${sc}\``, sceneName(sc)])),
@@ -68,7 +72,7 @@ export function GET() {
     bullets([W.limits.every12, W.limits.first, W.limits.hourly, W.limits.private]),
 
     `## ${W.selfHosting.title}`,
-    W.selfHosting.intro,
+    markdown(W.selfHosting.intro),
     `\`\`\`bash\ngit clone ${REPO}\ncd questlog-github-stats\ndocker build -t questlog .\ndocker run -d -p 8080:8080 --env-file .env -v questlog-data:/data questlog\n\`\`\``,
     `${markdown(W.selfHosting.env)} \`GITHUB_TOKEN=github_pat_...\``,
     markdown(W.selfHosting.note),

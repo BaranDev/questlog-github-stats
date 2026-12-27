@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { m } from "@/i18n";
 import { Check, ChevronLeft, ChevronRight, Moon, RefreshCw, Sun, SunMoon, Trash2 } from "lucide-react";
 import { DECORATIONS, THEMES, WIDGETS, cardName, decorationLabel, hasOwnPainting, type Widget } from "../data";
-import { decorationThumb, getParam, readPairs, sceneLabel, setParam, themeOf, thumb, writePairs, type Card, type Spot } from "./cards";
+import { decorationThumb, getParam, hasMark, readPairs, sceneLabel, setParam, themeOf, thumb, writePairs, type Card, type Spot } from "./cards";
 import { CloseButton, ColorField, Field, Segmented, SelectField, Toggle } from "./ui";
 import s from "./builder.module.css";
 
@@ -38,6 +39,8 @@ type Props = {
   onDraw?: () => void;
   /** The preview is behind the text. */
   behind: boolean;
+  /** Gives every card this card's choice about the mark; missing when they already agree. */
+  onMarkAll?: (on: boolean) => void;
 };
 
 export default function CardOptions(props: Props) {
@@ -181,7 +184,7 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
   );
 }
 
-function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep, onDraw, behind }: Props) {
+function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep, onDraw, behind, onMarkAll }: Props) {
   const c = spot.card as Card & { widget: Widget };
   const mode: Mode = spot.kind === "picture" && spot.dark ? "auto" : "single";
   const time: Time = mode === "auto" ? "auto" : c.night ? "night" : "day";
@@ -190,6 +193,7 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
   const theme = themeOf(c.scene);
   const name = cardName(c.widget);
   const own = hasOwnPainting(c.widget);
+  const [markSaid, setMarkSaid] = useState("");
 
   const set = (key: string, value: string, typing = true) => onChange(setParam(c, key, value), mode, typing);
   const setWidget = (w: Widget) => {
@@ -288,6 +292,28 @@ function WidgetOptions({ spot, index, count, onChange, onRemove, onClose, onStep
       <Toggle checked={getParam(c, "movement") === "on"} onChange={(on) => set("movement", on ? "on" : "", false)}>
         {tx.movement}
       </Toggle>
+      <div className={s.group}>
+        <Toggle checked={hasMark(c)} onChange={(on) => set("mark", on ? "" : "off", false)}>
+          {tx.mark}
+        </Toggle>
+        <p className={s.help}>{tx.markHelp}</p>
+        {onMarkAll && (
+          <button
+            type="button"
+            className={`btn btn-ghost ${s.markAll}`}
+            onClick={() => {
+              onMarkAll(hasMark(c));
+              setMarkSaid(m.builder.profile.markSet(hasMark(c)));
+            }}
+          >
+            {tx.markAll(hasMark(c))}
+          </button>
+        )}
+        {/* on a phone the note at the bottom of the page is behind this sheet */}
+        <p className={s.help} role="status">
+          {!onDraw && !onMarkAll && markSaid}
+        </p>
+      </div>
       {c.widget === "streak" && (
         <Segmented
           label={tx.fire}

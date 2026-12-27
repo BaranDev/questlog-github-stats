@@ -57,6 +57,7 @@ const EXAMPLES: [string, Widget, string, string][] = [
   ["hide=prs,stars", "stats", "&hide=prs,stars", m.wiki.options.examples.hide],
   ["hide=html,css", "languages", "&hide=html,css", m.wiki.options.examples.hideLangs],
   ["movement=on", "streak", "&movement=on", m.wiki.options.examples.movement],
+  ["mark=off", "stats", "&mark=off", m.wiki.options.examples.mark],
   ["animate=false", "streak", "&animate=false", m.wiki.options.examples.animate],
   ["pixels=chunky", "stats", "&pixels=chunky", m.wiki.options.examples.pixels],
   ["labels=typescript:TS,python:Py", "languages", "&labels=typescript:TS,python:Py", m.wiki.options.examples.labelsLangs],
@@ -99,6 +100,8 @@ export default function Wiki() {
               <p>{rich(m.wiki.gettingStarted.paste, TAGS)}</p>
               <Code>{SNIPPET}</Code>
               <p>{rich(m.wiki.gettingStarted.address, TAGS)}</p>
+              <h3>{m.wiki.gettingStarted.brokenTitle}</h3>
+              <p>{rich(m.wiki.gettingStarted.broken, TAGS)}</p>
               <h3>{m.wiki.gettingStarted.nightTitle}</h3>
               <p>{rich(m.wiki.gettingStarted.night, TAGS)}</p>
               <Code>{PICTURE}</Code>
@@ -115,7 +118,7 @@ export default function Wiki() {
               <p className={w.note}>
                 {rich(m.wiki.gettingStarted.note, {
                   ...TAGS,
-                  md: () => <code>![My stats]({HOST}/stats?user=you)</code>,
+                  md: () => <code>{cardLine("My stats", `${HOST}/you/stats`)}</code>,
                 })}
               </p>
             </section>
@@ -305,7 +308,7 @@ export default function Wiki() {
                     <figcaption>
                       <code>{label}</code>
                       <span>{text}</span>
-                      <small>{`/${wd}?user=BaranDev${extra}`.replace(/%20/g, " ")}</small>
+                      <small>{`/you/${wd}?${extra.slice(1)}`.replace(/%20/g, " ")}</small>
                     </figcaption>
                     <Shot src={`/${wd}?user=BaranDev${extra}`} alt={m.wiki.options.exampleAlt(cardName(wd), label)} />
                   </figure>
@@ -314,7 +317,7 @@ export default function Wiki() {
                   <figcaption>
                     <code>scale=1</code>
                     <span>{m.wiki.options.examples.scale}</span>
-                    <small>/stats?user=BaranDev&amp;scale=1</small>
+                    <small>/you/stats?scale=1</small>
                   </figcaption>
                   <Shot src="/stats?user=BaranDev" alt={m.wiki.options.scaleAlt} scale={1} />
                 </figure>
@@ -349,7 +352,7 @@ export default function Wiki() {
 
             <section id="self-hosting" className={w.section}>
               <h2>{m.wiki.selfHosting.title}</h2>
-              <p>{m.wiki.selfHosting.intro}</p>
+              <p>{rich(m.wiki.selfHosting.intro, TAGS)}</p>
               <Code>{`git clone ${REPO}
 cd questlog-github-stats
 docker build -t questlog .

@@ -107,7 +107,7 @@ pub fn letter(assets: &Assets, picture: &str, title: &str) -> Option<Vec<u8>> {
     } else {
         let mut c = crate::card::Card::new(&assets.letters, assets.scene(picture)?);
         c.title(title, 10, 8, OW as i64 - 20);
-        let shot = Shot { scene: picture.into(), picture: "stats", night: true, movement: false, themed: false, chunky: false };
+        let shot = Shot { scene: picture.into(), picture: "stats", night: true, movement: false, themed: false, chunky: false, mark: None };
         Drawn { layer: c.layer, backdrop: assets.backdrop(&shot)?, planted: None, animate: true, scale: 2 }
     };
     let mut frames = drawn.frames().ok()?;
