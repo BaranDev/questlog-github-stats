@@ -9,7 +9,7 @@ export const privacy = {
     ogImageAlt: "questlog: pixel art cards for your GitHub profile (or any document), beside a fire in front of a castle",
   },
   title: "Privacy",
-  updated: "Last updated on 25 December 2026.",
+  updated: "Last updated on 28 December 2026.",
   lede: "questlog draws pixel art cards from public GitHub data. This page says what it keeps, why, for how long, and how to have it removed.",
   sections: [
     {
@@ -29,7 +29,7 @@ export const privacy = {
         "<strong>Decorations.</strong> For banners made without a login, only the banner's address is kept, with no name attached.",
         "<strong>Server logs.</strong> Each request's address, time and answer, the kind of client (such as a browser on Windows, or GitHub's image proxy), the country Cloudflare reports, and Cloudflare's request id. They help keep the service running and find faults. The log has a fixed size, so old lines are overwritten, usually within a few weeks.",
         "<strong>Your IP address</strong> is held in memory for up to an hour, to limit how many new logins, fresh cards and newsletter sign-ups one address can ask for. It is never written to disk or to the log.",
-        "<strong>Finished cards.</strong> Drawn card pictures are cached so they need not be drawn again. The cache drops the oldest pictures as it fills, and is emptied with each new version of questlog.",
+        "<strong>Finished cards.</strong> Drawn card pictures are cached so they need not be drawn again. The cache drops the oldest pictures as it fills, and is emptied when the way cards are drawn changes, and when a login is removed.",
       ],
     },
     {
@@ -46,7 +46,7 @@ export const privacy = {
       id: "not",
       title: "What it does not do",
       body: [
-        "No cookies, no analytics or tracking scripts, and no ads. Nothing is sold or shared, and the list of who has used questlog is never used to contact anyone: the newsletter goes only to people who signed up for it. Fonts and pictures come from questlog itself.",
+        "No cookies, no analytics or tracking scripts, and no ads. Nothing is sold or shared, and the list of who has used questlog is never used to contact anyone: the newsletter goes only to people who signed up for it. The site's own fonts and pictures come from questlog itself.",
       ],
     },
     {
@@ -55,6 +55,7 @@ export const privacy = {
       body: [
         "The profile builder keeps your draft in your browser's local storage, on your device only. Start over deletes it. If you use the day and night switch, your choice is kept there too.",
         "To look up a login and its profile README, the builder asks GitHub directly from your browser (api.github.com, raw.githubusercontent.com, and github.com for avatars). Those requests are covered by <gh>GitHub's privacy statement</gh>.",
+        "The builder's preview shows your README with its pictures. Pictures from other sites, such as badges or the cards of another service, load straight from those sites, so they see your IP address.",
       ],
     },
     {
@@ -80,7 +81,7 @@ export const privacy = {
       title: "Your rights",
       body: [
         "You can ask what questlog keeps about your login, have it removed, or object to its use. Write to <mail>contact@cevdetbaran.com</mail> with your GitHub login; you may be asked to show that the login is yours.",
-        "Removal deletes the saved numbers and the login's entry in the list, and questlog stops drawing cards for that login: a card left in a README then shows a short notice instead. Copies already in caches run out within two days.",
+        "Removal deletes the saved numbers, the finished cards and the login's entry in the list, and questlog stops drawing cards for that login: a card left in a README then shows a short notice instead. Copies already in caches run out within two days.",
         "You can also complain to a data protection authority, such as the one where you live.",
       ],
     },

@@ -98,7 +98,7 @@ export const health = {
     meter: (used: string, budget: string) => `${used} of ${budget} used`,
     note: (used: string, budget: string, rate: number, hits: string, misses: string) =>
       `${used} of ${budget} used. Since the last start <strong>${rate}%</strong> of cards came from the cache (${hits} found, ${misses} drawn).`,
-    disk: "Every drawn card is also saved on disk, so it is drawn once per version.",
+    disk: "Every drawn card is also saved on disk, so it is not drawn again until the way cards are drawn changes.",
   },
   running: {
     title: "Running",
@@ -114,7 +114,7 @@ export const health = {
     note: (asked: string, unknown: number, unknownText: string) =>
       `<strong>${asked}</strong> of them asked for since the last start. <strong>${unknownText}</strong> ${unknown === 1 ? "name was" : "names were"} not on GitHub in the last hour.`,
     held: (n: string) =>
-      `${n} held after failed GitHub fetches; their cards say the road is closed for 10 minutes.`,
+      `${n} held after failed GitHub fetches; their cards say for 10 minutes that GitHub is not answering.`,
     noneHeld: "No user is held after failed fetches.",
   },
   server: {
@@ -184,7 +184,7 @@ export const health = {
     inBrowser: "browser",
     remove: "Remove",
     removeAsk: (login: string) =>
-      `Remove ${login}? Their saved GitHub data and their entry here are deleted, and their cards show a "not shown" notice from now on. Use this when they ask to be removed.`,
+      `Remove ${login}? Their saved GitHub data, their entry here and all finished cards are deleted (the others' are drawn again when asked for), and their cards show a "not shown" notice from now on. Use this when they ask to be removed.`,
     removeYes: "Remove and stop their cards",
     cancel: "Cancel",
     removing: "Removing",
@@ -279,6 +279,6 @@ export const attributions = {
   software: {
     what: "Software",
     credit:
-      "The card server uses axum, tokio, reqwest, serde, png and skrifa (MIT or Apache 2.0). The site uses Next.js and React (MIT), and Lucide icons (ISC).",
+      "The card server uses axum, tokio, reqwest, serde, lettre, jsonwebtoken, gif, png, webp and skrifa (MIT or Apache 2.0), and libwebp by Google (BSD 3-Clause). The site uses Next.js, React, marked and github-markdown-css (MIT), DOMPurify (Apache 2.0 or MPL 2.0), and Lucide icons (ISC).",
   },
 };

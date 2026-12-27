@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.4
+
+- **The [privacy page](https://questlog.cc/privacy) is up to date.** It now says that pictures of other sites, in the README you load into the profile builder, come straight from those sites, and when finished cards are deleted.
+- Removing a login at its owner's request now also deletes its finished cards at once. Until now they stayed on the server until the cache was full.
+- Every page and document read again and corrected: how the fire looks in each scene, where the visitors card fits, what the largest builder template holds, and the list of software questlog is built with.
+
 ## 2.6.3
 
 - **New pictures when a link to questlog is shared.** They are drawn from the scenes as they look today, and every page and guide has its own.

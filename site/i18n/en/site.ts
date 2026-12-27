@@ -161,7 +161,7 @@ export const home = {
 export const catalog = {
   themes: {
     forest: { name: "Forest", blurb: "Campfires under old trees, in summer green, autumn, mist and moonlight." },
-    castle: { name: "Castle", blurb: "Braziers on the walls at sunset, under the aurora, in the sky and in the storm." },
+    castle: { name: "Castle", blurb: "A fire bowl by the castle at sunset, under the aurora, in the sky and in the storm." },
     cozy: { name: "Cozy", blurb: "A fairy ring, a witch's hearth, a kingdom on the clouds and a rose garden." },
     scholarly: { name: "Scholarly", blurb: "A royal library, a war room, a guild hall and an observatory full of brass." },
   },

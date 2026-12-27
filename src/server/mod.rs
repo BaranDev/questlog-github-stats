@@ -745,8 +745,10 @@ mod tests {
             assert_eq!(post("/admin/people/ana/remove", headers).await.unwrap().status(), 404, "{why}");
         }
         assert!(app.store.saved("ana").is_some());
+        app.cache.put(1, Arc::new(vec![1]));
         assert_eq!(post("/admin/people/ana/remove", &[("x-questlog-admin", "1")]).await.unwrap().status(), 200);
         assert!(app.store.saved("ana").is_none() && app.store.get("ana", now_secs()).is_none(), "saved stats deleted");
+        assert!(app.cache.get(1).is_none(), "finished cards deleted");
         let (kind, ..) = get(&format!("{base}/ana/stats"), &[("user-agent", browser)]).await;
         assert_eq!(kind, "removed");
         assert_eq!(app.queue.len(), 0, "a removed login is never fetched again");

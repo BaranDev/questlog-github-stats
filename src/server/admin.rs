@@ -237,6 +237,7 @@ pub(super) async fn admin_remove<F: Fetcher>(
     let saved = tokio::task::spawn_blocking(move || {
         a.store.people.block(&l); // first, so a fetch still running can't save the stats again
         a.store.forget(&l);
+        a.cache.clear();
         a.store.people.save()
     })
     .await
@@ -244,7 +245,7 @@ pub(super) async fn admin_remove<F: Fetcher>(
     if let Err(e) = saved {
         crate::error!("admin", "removed {login} but saving the people list failed: {e}");
     }
-    crate::info!("admin", "removed {login} at their request: saved stats deleted, cards no longer drawn");
+    crate::info!("admin", "removed {login} at their request: saved stats and finished cards deleted, cards no longer drawn");
     private(Json(serde_json::json!({"ok": true})).into_response())
 }
 
