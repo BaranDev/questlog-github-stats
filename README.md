@@ -1,6 +1,6 @@
 # questlog
 
-Pixel art cards for your GitHub profile: your stats, your top languages, your streak, your year and what you work on, each in a scene that is alive.
+Pixel art cards for your GitHub profile (or any of your documents): your stats, your top languages, your streak, your year and what you work on, each in a scene that is alive.
 
 **[Build your profile](https://questlog.cc/builder)** · [All cards](https://questlog.cc/cards) · [Wiki](https://questlog.cc/wiki) · [Status](https://questlog.cc/status)
 

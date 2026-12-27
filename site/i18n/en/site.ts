@@ -40,10 +40,10 @@ export const meta = {
   home: {
     title: "Pixel art GitHub stats cards for your README | questlog",
     description:
-      "Free pixel art cards for your GitHub profile README: stats, languages and streak in 16 scenes, your year as a forest, your latest repos. One line, no token.",
+      "Free pixel art cards for your GitHub profile README (or any of your documents): stats, languages and streak in 16 scenes, your year as a forest. No token.",
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
-    ogDescription: "Pixel art cards for your GitHub profile README: stats, languages and streak in 16 living scenes.",
+    ogDescription: "Pixel art cards for your GitHub profile README (or any of your documents): stats, languages and streak in 16 living scenes.",
     ogImageAlt: "questlog: pixel art cards for your GitHub profile, beside a campfire in the forest",
   },
   builder: {
@@ -77,7 +77,7 @@ export const meta = {
 export const home = {
   hero: {
     title: "Pixel art cards for your GitHub profile",
-    line: "Your stats, your top languages and your streak, drawn in one of 16 painted scenes. Add them to your README with one line: no token, no setup.",
+    line: "Your stats, your top languages and your streak, drawn in one of 16 painted scenes. Add them to your README (or any of your documents) with one line: no token, no setup.",
     make: "Build my profile",
     see: "See my cards",
   },
