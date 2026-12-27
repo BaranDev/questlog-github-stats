@@ -8,10 +8,12 @@ import {
   Copy,
   Eye,
   Hourglass,
+  ImageOff,
   Moon,
   Pencil,
   Plus,
   RefreshCw,
+  Replace,
   RotateCcw,
   LayoutTemplate,
   FileText,
@@ -21,6 +23,7 @@ import {
 } from "lucide-react";
 import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, type Widget } from "../data";
 import { HOSTS, autoAlt, findSpots, getParam, insertAt, kindName, linkAll, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
+import { rivals, swapCards } from "./swap";
 import Coach, { type CoachStep } from "./Coach";
 import { TEMPLATES, template, type TemplateKind } from "./templates";
 import CardOptions, { type Mode } from "./CardOptions";
@@ -299,6 +302,25 @@ export default function ProfileBuilder() {
 
   const spots = useMemo(() => findSpots(text, env.host), [text, env.host]);
   const shownSpots = useMemo(() => findSpots(shown, env.host), [shown, env.host]);
+
+  // other services' cards that do not load here: each address is tried once, and says whether it loads
+  const [loads, setLoads] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [keepDead, setKeepDead] = useState(false);
+  const tried = useRef(new Set<string>());
+  const others = useMemo(() => rivals(shown, env.origin), [shown, env.origin]);
+  useEffect(() => {
+    for (const url of others.flatMap((o) => o.urls)) {
+      if (tried.current.has(url)) continue;
+      tried.current.add(url);
+      const img = new Image();
+      const said = (ok: boolean) => setLoads((l) => new Map(l).set(url, ok));
+      img.onload = () => said(true);
+      img.onerror = () => said(!navigator.onLine);
+      img.src = url;
+    }
+  }, [others]);
+  const broken = keepDead ? 0 : others.filter((o) => o.urls.some((u) => loads.get(u) === false)).length;
+  const trying = others.some((o) => o.urls.some((u) => !loads.has(u)));
   const spot = sel !== null ? spots[sel] : undefined;
 
   useEffect(() => {
@@ -456,8 +478,9 @@ export default function ProfileBuilder() {
     setCoachOpen(true);
   };
   useEffect(() => {
-    if (!ready || coached || coachOpen || !profile || asking || adding || sel !== null) return;
-    const t = window.setTimeout(openCoach, 700);
+    // it waits while the builder offers to swap broken cards, which is what the reader came for
+    if (!ready || coached || coachOpen || !profile || asking || adding || sel !== null || broken > 0) return;
+    const t = window.setTimeout(openCoach, trying ? 2500 : 700);
     return () => window.clearTimeout(t);
   });
 
@@ -510,6 +533,14 @@ export default function ProfileBuilder() {
     const moved = HOSTS.includes(new URL(card.origin).host) ? { ...card, origin: env.origin } : card;
     edit(replaceSpot(text, spot, moved, mode), { now: !typing, typing });
     setChanged(true);
+  };
+
+  const swap = () => {
+    setSel(null);
+    const dead = new Set([...loads].flatMap(([url, ok]) => (ok ? [] : [url])));
+    edit(swapCards(text, dead, env.origin, env.host), { now: true });
+    setChanged(true);
+    say(m.builder.profile.swapped(broken), { undo: true });
   };
 
   const remove = () => {
@@ -862,6 +893,27 @@ export default function ProfileBuilder() {
             <Eye aria-hidden="true" />
             {m.builder.profile.preview}
           </button>
+        </div>
+      )}
+
+      {broken > 0 && (
+        <div className={s.swap}>
+          <Banner
+            icon={<ImageOff aria-hidden="true" />}
+            action={
+              <>
+                <button type="button" className={`btn btn-primary ${s.small}`} onClick={swap}>
+                  <Replace aria-hidden="true" />
+                  {m.builder.profile.swap.button(broken)}
+                </button>
+                <button type="button" className={`btn btn-ghost ${s.small}`} onClick={() => setKeepDead(true)}>
+                  {m.builder.profile.swap.keep}
+                </button>
+              </>
+            }
+          >
+            {rich(m.builder.profile.swap.text(broken), { b: (c) => <b>{c}</b> })}
+          </Banner>
         </div>
       )}
 

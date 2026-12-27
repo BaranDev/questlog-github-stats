@@ -12,6 +12,8 @@ export const LINKS = {
   banners: "/readme-banners",
   readme: "/github-profile-readme",
   new: "https://github.com/new",
+  outage: "https://github.com/anuraghazra/github-readme-stats/issues/4737",
+  extended: "https://github.com/stats-organization/github-stats-extended",
 };
 
 /** The tags the wiki's and the guides' texts use for inline markup. */

@@ -22,7 +22,7 @@ const NAMES: Record<Guided, string> = {
 
 /** The place each kind of guide is in; its card at the top is of the same scene. */
 const TOP: Record<Guided, string> = { stats: "castle-sky", streak: "forest-moonlit", languages: "witch-cottage" };
-const PLACES: Record<string, string> = { "readme-banners": "rose-garden", "github-profile-readme": "observatory" };
+const PLACES: Record<string, string> = { "readme-banners": "rose-garden", "github-profile-readme": "observatory", "github-readme-stats-not-working": "castle-storm" };
 
 function Top({ guide }: { guide: GuideText }) {
   const widget = guide.widget ?? (guide.slug === "readme-banners" ? null : "stats");
