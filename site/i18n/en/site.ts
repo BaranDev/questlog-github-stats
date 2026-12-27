@@ -131,7 +131,7 @@ export const home = {
     cards: {
       forest: {
         name: "Your year as a forest",
-        text: "A tree for each of the last twelve months, in that month's weather. The busier the month, the bigger the tree, and somebody lives in the biggest one.",
+        text: "A tree for each of the last twelve months, in that month's weather. The busier the month, the taller the tree, a lantern for every five days in a row, and somebody lives in the tallest one.",
       },
       quests: {
         name: "What you are working on",
@@ -225,7 +225,7 @@ export const catalog = {
     movementRow: (card: string) => `${card}, creatures moving`,
     counterNote: "How often the card was loaded, and since when. It goes up by one with every look at your README.",
     ownNotes: {
-      forest: "Twelve trees for the last twelve months, each in the weather of its month and as big as the month was. The best month has a door, lanterns and an owl.",
+      forest: "Twelve trees for the last twelve months, each in the weather of its month and as tall as the month was busy, with a lantern for every five days in a row. The best month has a door, a chimney and an owl.",
       quests: "The three repositories you pushed to last, each a notice on the board, sealed in the color of its language.",
     },
     messagesTitle: "Messages",

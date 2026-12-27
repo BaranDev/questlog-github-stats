@@ -164,6 +164,7 @@ pub fn shown(w: Widget, s: UserStats, now: u64) -> UserStats {
             current_streak: 0,
             best_streak: 0,
             months: Vec::new(),
+            month_runs: Vec::new(),
             recent: Vec::new(),
             fetched_at: 0,
             visits: 0,
@@ -177,6 +178,7 @@ pub fn shown(w: Widget, s: UserStats, now: u64) -> UserStats {
         }
         Widget::Forest => UserStats {
             months: s.months,
+            month_runs: s.month_runs,
             contributions: s.contributions,
             current_streak: s.current_streak,
             best_streak: s.best_streak,
@@ -198,12 +200,12 @@ pub struct Drawn {
 
 impl Drawn {
     pub fn first(&self) -> Image {
-        self.finish(&self.backdrop.first)
+        self.finish(0, &self.backdrop.first)
     }
 
-    fn finish(&self, picture: &Image) -> Image {
+    fn finish(&self, at: usize, picture: &Image) -> Image {
         match &self.planted {
-            Some(p) => over(&p.stand_in(picture), &self.layer),
+            Some(p) => over(&p.stand_in(at, picture), &self.layer),
             None => over(picture, &self.layer),
         }
     }
@@ -223,7 +225,7 @@ impl Drawn {
 
     /// Every frame with its words.
     pub fn frames(&self) -> Result<Vec<Image>, BoxError> {
-        Ok(self.backdrop.frames()?.iter().map(|f| self.finish(f)).collect())
+        Ok(self.backdrop.frames()?.iter().enumerate().map(|(i, f)| self.finish(i, f)).collect())
     }
 
     pub fn on_calm_ground(&self) -> bool {
@@ -265,7 +267,7 @@ pub fn render(assets: &Assets, w: Widget, look: &Look, s: &UserStats) -> Option<
         Widget::Languages => draw(assets, "languages", look, |c| languages::render(c, look, s)),
         Widget::Streak => draw(assets, streak::fire(s.current_streak), look, |c| streak::render(c, look, s)),
         Widget::Quests => quests::draw(assets, look, quests::on_the_board(look, s).len(), |c| quests::render(c, look, s)),
-        Widget::Forest => forest::draw(assets, look, &s.months, |c| forest::render(c, look, s)),
+        Widget::Forest => forest::draw(assets, look, &s.months, &s.month_runs, |c| forest::render(c, look, s)),
         Widget::Visitors => draw(assets, "stats", look, |c| visitors::render(c, look, s)),
     }
 }
@@ -283,7 +285,7 @@ pub fn message(assets: &Assets, w: Widget, look: &Look, msg: &str) -> Option<Dra
         Widget::Languages => draw(assets, "languages", look, |c| { let at = under(c, "Languages", TITLE_ROOM); say(c, at) }),
         Widget::Streak => draw(assets, "streak-none", look, |c| { let at = streak::message_room(c, look, "Streak"); say(c, at) }),
         Widget::Quests => quests::draw(assets, look, 0, |c| { let at = under(c, quests::TITLE, TITLE_ROOM); say(c, at) }),
-        Widget::Forest => forest::draw(assets, look, &[], |c| { let (x, y, w) = under(c, forest::TITLE, forest::ROOM); say(c, (x, y, w + 60)) }),
+        Widget::Forest => forest::draw(assets, look, &[], &[], |c| { let (x, y, w) = under(c, forest::TITLE, forest::ROOM); say(c, (x, y, w + 60)) }),
         Widget::Visitors => draw(assets, "stats", look, |c| { let at = under(c, visitors::TITLE, TITLE_ROOM); say(c, at) }),
     }
 }
@@ -317,6 +319,7 @@ pub fn sample() -> UserStats {
         current_streak: 4,
         best_streak: 13,
         months: (1..=12).zip([38, 68, 525, 168, 229, 398, 82, 236, 611, 531, 0, 473]).collect(),
+        month_runs: vec![2, 3, 9, 5, 6, 13, 2, 7, 12, 10, 0, 11],
         recent: [("questlog-github-stats", "Rust", 0), ("cevdetbaranoral-portfolio", "TypeScript", 1), ("claude-code-launcher", "Rust", 3), ("hello-world", "", 40)]
             .map(|(name, language, days)| Recent { name: name.into(), language: language.into(), pushed_at: NOW - days * 86400, days })
             .into(),
@@ -348,7 +351,7 @@ mod tests {
             Widget::Languages => (&["typescript", "python", "css", "javascript", "html", "percent"], LANGS),
             Widget::Streak => (&["current", "best", "total", "days"], &["current", "best", "total", "goal"]),
             Widget::Quests => (&["today", "yesterday", "days", "rust", "typescript"], &["1", "2", "3"]),
-            Widget::Forest => (&["current", "best", "total", "jan", "jun", "dec"], &["current", "best", "total", "jan", "jun", "dec"]),
+            Widget::Forest => (&["current", "best", "total", "lanterns", "jan", "jun", "dec"], &["current", "best", "total", "jan", "jun", "dec"]),
             Widget::Visitors => (&["visits", "since"], &["visits"]),
         }
     }
@@ -386,7 +389,7 @@ mod tests {
         for (w, all) in [
             (Widget::Stats, &["title", "level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"][..]),
             (Widget::Streak, &["title", "current", "best", "total", "goal"][..]),
-            (Widget::Forest, &["title", "current", "best", "total", "counts", "months"][..]),
+            (Widget::Forest, &["title", "current", "best", "total", "counts", "months", "lanterns"][..]),
             (Widget::Visitors, &["title", "visits", "since"][..]),
         ] {
             let look = Look { hide: all.iter().map(|k| k.to_string()).collect(), ..Default::default() };

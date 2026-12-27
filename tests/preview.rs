@@ -74,7 +74,8 @@ fn preview_own_paintings() {
     for last in 1..=12u32 {
         let counts = [38, 68, 525, 168, 229, 398, 82, 236, 611, 531, 0, 473];
         let months = (0..12).map(|i| ((last + i) % 12 + 1, counts[(i as usize * 5 + last as usize) % 12])).collect();
-        let s = UserStats { months, ..sample() };
+        let month_runs = (0..12).map(|i| (i * 7 + last * 3) % 32).collect();
+        let s = UserStats { months, month_runs, ..sample() };
         let base = if last % 4 == 0 { custom.clone() } else { Look::default() };
         cards.push(show(Widget::Forest, &Look { night: last % 2 == 0, ..base }, &s).first());
     }

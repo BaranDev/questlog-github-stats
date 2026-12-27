@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0
+
+- **The forest card is new.** Your twelve trees are the only trees in it now, so the year reads at a glance.
+  - A tree is as tall as its month was busy, in fourteen heights instead of five.
+  - **Lanterns:** one at a tree's foot for every five days in a row that month. `hide=lanterns` leaves them out, and `labels=lanterns:...` gives the words beside the first one a new text.
+  - Taller trees have more company: an animal beside them, then a bird on top and a lit window. The best month has a door, a smoking chimney and an owl.
+  - Behind them are snowy mountains, a lake, a castle, a windmill and a balloon under a big sky, with the Milky Way by night. Every month has something of its own on the ground, from a snowman in January to presents in December.
+  - With `movement=on` the animals walk and hop, geese circle and the balloon drifts.
+
 ## 2.3.0
 
 - **A new card, `/visitors`**: how often your README was looked at, and since when, in all sixteen scenes. It goes up by one each time the card is loaded, so it counts looks, not people. Bots and the previews on this site do not count, and nothing is kept about who looked: only the number and its first and last day. The [privacy page](https://questlog.cc/privacy) says so too.

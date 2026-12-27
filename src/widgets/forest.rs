@@ -1,96 +1,235 @@
-//! /forest: the last twelve months as twelve trees, each in the weather of its month and as big as the month was. The
-//! ground is painted for every month a year can end with, and so is every tree in every size, where it stands.
-use crate::canvas::Image;
+//! /forest: the last twelve months as twelve trees, each in the weather of its month and as tall as the month was busy.
+//! Sky and ground are painted for every month a year can end with. The trees and whoever lives beside them come in
+//! sheets and are put in here, because they depend on the numbers.
+use crate::canvas::{Image, Rgb};
 use crate::card::{Card, Ink, LINE};
 use crate::fmt::{compact, grouped};
 use crate::scene::{Assets, OH, OW};
 use crate::stats::UserStats;
 use crate::widgets::{Drawn, LEFT, Look, head, layer};
+use std::collections::{BTreeSet, HashMap};
 
 pub const TITLE: &str = "Contribution Forest";
 /// Room for the title and the line under it.
 pub const ROOM: i64 = 230;
 
 pub(super) const NAMES: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const PLACES: usize = 12;
 /// The middle of the first tree, and from one tree to the next.
 const FIRST: i64 = 17;
 const APART: i64 = 26;
-/// The row each tree stands on.
-const FEET: [i64; PLACES] = [97, 100, 96, 101, 97, 99, 101, 97, 100, 96, 101, 98];
-/// One tree in the sheet of trees, twelve places wide and six sizes high; a tree's foot is `UP` rows down.
-const CELL_W: usize = 84;
-const CELL_H: usize = 88;
-const UP: i64 = 80;
-/// Alpha in the pictures: a tree or the ground, against the shade a tree throws or a creature in front of it.
-const SOLID: u8 = 255;
+/// The row every tree stands on, and the one the animals in front of it stand on.
+const FOOT: i64 = 101;
+const FRONT: i64 = 106;
 const COUNTS: i64 = 109;
 
-/// The trees of one person's year, and whether the finished picture gets bigger pixels.
+/// A sheet of pictures that stand on the same spot of their cell.
+struct Sheet {
+    img: Image,
+    w: usize,
+    h: usize,
+    /// Where in a cell its feet are.
+    foot: (i64, i64),
+}
+
+/// Twelve months wide and `SIZES` high: an empty place, thirteen trees and more, and the best month's with its door.
+const TREE: (usize, usize, (i64, i64)) = (44, 76, (22, 72));
+/// A row for each creature or thing, a column for each frame.
+const LIFE: (usize, usize, (i64, i64)) = (48, 34, (24, 31));
+const SIZES: usize = 16;
+const BEST: usize = SIZES - 1;
+/// The rows of the sheet of life after the twelve animals.
+const SNAIL: usize = 12;
+const BIRD: [usize; 2] = [13, 14];
+const OWL: usize = 15;
+const SMOKE: usize = 16;
+const WASHING: usize = 17;
+const WINDOW: usize = 18;
+
+impl Sheet {
+    fn new(img: Image, (w, h, foot): (usize, usize, (i64, i64))) -> Sheet {
+        Sheet { img, w, h, foot }
+    }
+
+    /// Every painted pixel of a cell whose feet are at (x, y), as its place on the card and its color.
+    fn cell(&self, row: usize, column: usize, (x, y): (i64, i64)) -> impl Iterator<Item = (usize, [u8; 4])> + '_ {
+        (0..self.h).flat_map(move |cy| (0..self.w).map(move |cx| (cx, cy))).filter_map(move |(cx, cy)| {
+            let p = self.img.px[(row * self.h + cy) * self.img.w + column * self.w + cx];
+            let (px, py) = (x - self.foot.0 + cx as i64, y - self.foot.1 + cy as i64);
+            let on_card = (0..OW as i64).contains(&px) && (0..OH as i64).contains(&py);
+            (p[3] != 0 && on_card).then(|| (py as usize * OW + px as usize, p))
+        })
+    }
+}
+
+/// Somebody or something beside a tree: a row of a sheet, and how many frames ahead of the others it is.
+struct Neighbor {
+    walks: bool,
+    row: usize,
+    ahead: usize,
+    at: (i64, i64),
+}
+
+/// What one person's year puts into the picture, and whether the finished picture gets bigger pixels.
 pub struct Planted {
     trees: Image,
+    life: Sheet,
+    walk: Option<Sheet>,
+    neighbors: Vec<Neighbor>,
+    /// How much light of a lantern or the campfire falls on each pixel, 0 to 4.
+    light: Vec<u8>,
+    /// Every color of the picture in light 1 to 4, in colors it already has.
+    warm: HashMap<Rgb, [Rgb; 4]>,
     chunky: bool,
 }
 
 impl Planted {
-    /// The picture with its trees, behind the creatures and whatever falls or flies.
-    pub fn stand_in(&self, picture: &Image) -> Image {
-        let px = picture.px.iter().zip(&self.trees.px).map(|(&p, &t)| {
-            let [r, g, b, _] = if p[3] == SOLID && t[3] != 0 { t } else { p };
-            [r, g, b, 255]
-        });
-        let img = Image { w: picture.w, h: picture.h, px: px.collect() };
+    /// Frame `at` with the trees and who lives there, behind whoever the painting has in front of them.
+    pub fn stand_in(&self, at: usize, picture: &Image) -> Image {
+        let behind = |i: usize| picture.px[i][3] == 255;
+        let mut px: Vec<[u8; 4]> = picture.px.iter().zip(&self.trees.px).map(|(&p, &t)| if p[3] == 255 && t[3] != 0 { t } else { p }).collect();
+        for n in &self.neighbors {
+            let sheet = if n.walks { self.walk.as_ref().unwrap_or(&self.life) } else { &self.life };
+            for (i, p) in sheet.cell(n.row, (at + n.ahead) % (sheet.img.w / sheet.w), n.at) {
+                if behind(i) {
+                    px[i] = p;
+                }
+            }
+        }
+        for (p, &light) in px.iter_mut().zip(&self.light) {
+            let c = [p[0], p[1], p[2]];
+            let [r, g, b] = if light == 0 { c } else { self.warm.get(&c).map_or(c, |w| w[light as usize - 1]) };
+            *p = [r, g, b, 255];
+        }
+        let img = Image { w: picture.w, h: picture.h, px };
         if self.chunky { img.chunky() } else { img }
     }
 }
 
-/// How big each month's tree is: 0 a sign on empty ground, 1 a sapling, up to 4, and 5 for the best month.
+/// The row of the sheet of trees for each month: 0 for one without contributions, then taller with its share of the
+/// best month, which has the last row for itself.
 fn sizes(months: &[(u32, u64)]) -> Vec<usize> {
     let most = months.iter().map(|m| m.1).max().unwrap_or(0);
     let best = months.iter().rposition(|m| m.1 == most);
     let size = |(i, &(_, n)): (usize, &(u32, u64))| match n as f64 / most.max(1) as f64 {
         _ if n == 0 => 0,
-        _ if Some(i) == best => 5,
-        share if share <= 0.12 => 1,
-        share if share <= 0.28 => 2,
-        share if share <= 0.52 => 3,
-        _ => 4,
+        _ if Some(i) == best => BEST,
+        share => ((16.0 * share.powf(0.72)).round() as usize).saturating_sub(2).max(1),
     };
     months.iter().enumerate().map(size).collect()
 }
 
-/// The trees where they stand: the shade under them first, then the trees from the back to the front.
-fn plant(sheet: &Image, sizes: &[usize]) -> Image {
-    let mut out = Image::new(OW, OH);
-    let mut order: Vec<usize> = (0..sizes.len().min(PLACES)).collect();
-    order.sort_by_key(|&i| FEET[i]);
-    for solid in [false, true] {
-        for &i in &order {
-            let (left, top) = (FIRST + APART * i as i64 - CELL_W as i64 / 2, FEET[i] - UP);
-            for (y, x) in (0..CELL_H).flat_map(|y| (0..CELL_W).map(move |x| (y, x))) {
-                let p = sheet.px[(sizes[i] * CELL_H + y) * sheet.w + i * CELL_W + x];
-                let (px, py) = (left + x as i64, top + y as i64);
-                if p[3] != 0 && (p[3] == SOLID) == solid && (0..OW as i64).contains(&px) && (0..OH as i64).contains(&py) {
-                    out.px[py as usize * OW + px as usize] = p;
-                }
+/// How many pixels high a tree of this size is.
+fn high(size: usize) -> i64 {
+    (8 + 4 * size as i64).min(64)
+}
+
+fn middle(place: usize) -> i64 {
+    FIRST + APART * place as i64
+}
+
+/// Lanterns at a tree's foot: one for every five days in a row, at most six in a month.
+fn lanterns(runs: &[u32]) -> Vec<i64> {
+    runs.iter().map(|&n| i64::from(n / 5).min(6)).collect()
+}
+
+/// Who and what is around these trees. A taller tree has more company, but never more than fits beside it.
+fn neighbors(months: &[(u32, u64)], sizes: &[usize], trees: &Image) -> Vec<Neighbor> {
+    let top = |x: i64| (0..FOOT).find(|&y| trees.px[y as usize * OW + x as usize][3] != 0).unwrap_or(FOOT);
+    let mut out = Vec::new();
+    for (i, (&(month, _), &size)) in months.iter().zip(sizes).enumerate() {
+        let (x, m) = (middle(i), (month as usize + 11) % 12);
+        let mut add = |walks, row, at| out.push(Neighbor { walks, row, ahead: i * 3, at });
+        let fir = matches!(month, 12 | 1);
+        let tall = |i: usize| (8..BEST).contains(&sizes[i]);
+        if tall(i) {
+            let left = i % 2 == 1;
+            let at = if left { x - 5 } else { x + 5 };
+            if !fir {
+                add(false, WINDOW, (x, FOOT - high(size) / 5 + 2));
             }
+            add(false, BIRD[usize::from(left)], (at, top(at) + 1));
+        }
+        // the last two places are the campfire's and the gardener's
+        if i < 10 && tall(i) && tall(i + 1) {
+            add(false, WASHING, (x + APART / 2, FOOT - 9));
+        }
+        match size {
+            0 if i < 10 => add(false, SNAIL, (x + 10, FRONT - 1)),
+            3.. if i < 9 => add(true, m, (x + if m % 2 == 1 { 16 } else { 10 }, FRONT)),
+            _ => {}
+        }
+        if size == BEST {
+            add(false, SMOKE, (x + 6, FOOT - 29));
+            // on the top, or among the leaves where the words and the balloon are above
+            add(false, OWL, if i > 8 { (x, (x - 1..=x + 1).map(top).min().unwrap_or(FOOT) + 2) } else { (x - 5, FOOT - 31) });
         }
     }
     out
 }
 
+/// The light of these lanterns and of the campfire in front of the eleventh tree, in four steps with a woven seam.
+fn light(lanterns: &[i64]) -> Vec<u8> {
+    const WEAVE: [[f64; 4]; 4] = [[0., 8., 2., 10.], [12., 4., 14., 6.], [3., 11., 1., 9.], [15., 7., 13., 5.]];
+    let mut out = vec![0; OW * OH];
+    let fires = lanterns.iter().enumerate().filter(|(_, n)| **n > 0).map(|(i, &n)| (middle(i), n)).chain([(middle(10) - 8, 3)]);
+    for (x, n) in fires {
+        for (i, l) in out.iter_mut().enumerate() {
+            let (px, py) = ((i % OW) as i64, i / OW);
+            let across = ((px - x).abs() - 2 * n).max(0) as f64 / 7.0;
+            let near = (1.0 - across.hypot((py as f64 - FOOT as f64) / 9.0)).max(0.0).powf(1.4);
+            *l = (*l).max((near * 4.0 + (WEAVE[py % 4][px as usize % 4] / 16.0 + 1.0 / 32.0) * 0.8) as u8);
+        }
+    }
+    out
+}
+
+/// Each of these colors in warm light 1 to 4, as the nearest of the same colors, so a card keeps its palette.
+fn warm(colors: &BTreeSet<Rgb>, night: bool) -> HashMap<Rgb, [Rgb; 4]> {
+    let full = if night { [107.0, 66.0, 24.0] } else { [36.0, 22.0, 8.0] };
+    let nearest = |to: [f32; 3]| {
+        let far = |c: &Rgb| (0..3).map(|k| (f32::from(c[k]) - to[k]).powi(2)).sum::<f32>();
+        *colors.iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("a color")
+    };
+    let lit = |c: &Rgb| std::array::from_fn(|l| nearest(std::array::from_fn(|k| f32::from(c[k]) + full[k] * (l + 1) as f32 / 4.0)));
+    colors.iter().map(|c| (*c, lit(c))).collect()
+}
+
 /// `words` over the forest of these months; without any, over the bare ground of a year that ends in December.
-pub fn draw(assets: &Assets, look: &Look, months: &[(u32, u64)], words: impl FnOnce(&mut Card)) -> Option<Drawn> {
+pub fn draw(assets: &Assets, look: &Look, months: &[(u32, u64)], runs: &[u32], words: impl FnOnce(&mut Card)) -> Option<Drawn> {
     let layer = layer(assets, look, words)?;
     let last = months.last().map_or(12, |m| m.0);
-    let trees = if months.is_empty() {
-        Image::new(OW, OH)
-    } else {
-        plant(&assets.own_pieces(&format!("forest/trees-{last}"), look.night)?, &sizes(months))
+    let moving = look.movement && look.animate;
+    let backdrop = assets.own_backdrop(&format!("forest/{last}"), look.night, moving, false)?;
+    let sheet = |name: &str, cell| Some(Sheet::new(assets.own_pieces(&format!("forest/{name}"), look.night)?, cell));
+    let (all, life) = (sheet("trees", TREE)?, sheet("life", LIFE)?);
+    let walk = if moving { Some(sheet("walk", LIFE)?) } else { None };
+    let sizes = sizes(months);
+    let mut trees = Image::new(OW, OH);
+    for (i, (&(month, _), &size)) in months.iter().zip(&sizes).enumerate() {
+        for (at, p) in all.cell(size, (month as usize + 11) % 12, (middle(i), FOOT)) {
+            trees.px[at] = p;
+        }
+    }
+    let colors = [&backdrop.first, &trees, &life.img].iter().flat_map(|img| &img.px).filter(|p| p[3] != 0).map(|p| [p[0], p[1], p[2]]).collect();
+    let lanterns = if look.hide.contains("lanterns") { Vec::new() } else { lanterns(runs) };
+    let planted = Planted {
+        neighbors: neighbors(months, &sizes, &trees),
+        light: light(&lanterns),
+        warm: warm(&colors, look.night),
+        trees,
+        life,
+        walk,
+        chunky: look.chunky,
     };
-    let backdrop = assets.own_backdrop(&format!("forest/{last}"), look.night, look.movement && look.animate, false)?;
-    let planted = Some(Planted { trees, chunky: look.chunky });
-    Some(Drawn { layer, backdrop, planted, animate: look.animate, scale: look.scale })
+    Some(Drawn { layer, backdrop, planted: Some(planted), animate: look.animate, scale: look.scale })
+}
+
+/// `n` small lanterns in a row around `x`, sharing their dark edges.
+fn hang(c: &mut Card, x: i64, y: i64, n: i64) {
+    const COLORS: [Rgb; 5] = [[28, 16, 12], [150, 84, 40], [255, 204, 92], [255, 250, 214], [255, 158, 58]];
+    for k in 0..n {
+        c.shape(&[".aaa.", "abbba", "acdca", "acdea", "abbba", ".aaa."], &COLORS, x - 2 * n + 4 * k, y, false);
+    }
 }
 
 /// A month's count in the 26 pixels its tree has: 873, 1.2k, 12k, 1M.
@@ -104,6 +243,13 @@ fn short(n: u64) -> String {
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
     let shown = |k: &str| !look.hide.contains(k);
+    let lanterns = if shown("lanterns") { lanterns(&s.month_runs) } else { Vec::new() };
+    if lanterns.iter().any(|&n| n > 0) {
+        let t = c.letters.fit(look.word("lanterns", "5 days in a row"), false, 64);
+        let x = OW as i64 - 7 - c.letters.width(&t, false);
+        c.say(&t, x, 9, Ink::Soft, false);
+        hang(c, x - 7, 9, 1);
+    }
     let mut y = head(c, look, TITLE, ROOM) - 1;
     let facts = [
         ("current", "flame", "day streak", u64::from(s.current_streak)),
@@ -126,9 +272,12 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
     }
     c.lines(&look.note, LEFT, y, ROOM, Ink::Text);
     for (i, &(month, n)) in s.months.iter().enumerate() {
-        let middle = FIRST + APART * i as i64;
+        let middle = middle(i);
         let name = NAMES[(month as usize + 11) % 12];
         let key = name.to_lowercase();
+        if let Some(&n) = lanterns.get(i) {
+            hang(c, middle, FOOT + 1, n);
+        }
         // this month stands out from the ones that are over
         let (number, word) = if i + 1 == s.months.len() { (Ink::Title, Ink::Title) } else { (Ink::Text, Ink::Soft) };
         if shown("counts") {
@@ -147,14 +296,24 @@ mod tests {
     use super::*;
     use crate::widgets::{Widget, render as draw_card, sample};
 
+    fn year(n: &[u64]) -> Vec<(u32, u64)> {
+        n.iter().enumerate().map(|(i, &n)| (i as u32 + 1, n)).collect()
+    }
+
     #[test]
-    fn a_tree_is_as_big_as_its_month() {
-        let year = |n: &[u64]| n.iter().enumerate().map(|(i, &n)| (i as u32 + 1, n)).collect::<Vec<_>>();
-        assert_eq!(sizes(&year(&[0, 12, 13, 28, 29, 52, 53, 99, 100])), [0, 1, 2, 2, 3, 3, 4, 4, 5]);
-        assert_eq!(sizes(&year(&[7, 3, 7])), [4, 3, 5], "of two best months the later one");
-        assert_eq!(sizes(&year(&[0; 12])), [0; 12], "a year without contributions has no best month");
-        assert_eq!(sizes(&year(&[0, 1])), [0, 5]);
+    fn a_tree_is_as_tall_as_its_month() {
+        let of = |n: &[u64]| sizes(&year(n));
+        assert_eq!(of(&[0, 1, 5, 10, 25, 50, 75, 99, 100]), [0, 1, 1, 1, 4, 8, 11, 14, 15]);
+        assert_eq!(of(&[7, 3, 7]), [14, 7, 15], "of two best months the later one");
+        assert_eq!(of(&[0; 12]), [0; 12], "a year without contributions has no best month");
+        assert_eq!(of(&[0, 1]), [0, 15]);
         assert!(sizes(&[]).is_empty());
+        assert_eq!([1, 8, 14, 15].map(high), [12, 40, 64, 64]);
+    }
+
+    #[test]
+    fn a_lantern_is_five_days_in_a_row() {
+        assert_eq!(lanterns(&[0, 4, 5, 9, 10, 29, 31]), [0, 0, 1, 1, 2, 5, 6]);
     }
 
     #[test]
@@ -166,43 +325,66 @@ mod tests {
         }
     }
 
-    /// The sheets are painted for this code: every tree stands on its row, whole, in every size, month and light.
+    /// The sheets are painted for this code: every tree stands on its row and is as tall as it says, and everybody has
+    /// a picture in every frame.
     #[test]
-    fn every_year_has_its_trees() {
+    fn the_sheets_hold_what_the_card_asks_for() {
         let a = Assets::embedded().unwrap();
-        for last in 1..=12u32 {
-            for night in [false, true] {
-                let sheet = a.own_pieces(&format!("forest/trees-{last}"), night).unwrap();
-                assert_eq!((sheet.w, sheet.h), (PLACES * CELL_W, 6 * CELL_H));
-                for size in 0..6 {
-                    let img = plant(&sheet, &[size; PLACES]);
-                    for (i, &foot) in FEET.iter().enumerate() {
-                        let x = (FIRST + APART * i as i64) as usize;
-                        let near = |y: usize| (x - 6..=(x + 6).min(OW - 1)).any(|x| img.px[y * OW + x][3] == SOLID);
-                        assert!((foot as usize - 3..=foot as usize + 1).any(near), "{last} night={night} size {size} place {i}: nothing on row {foot}");
-                    }
+        for night in [false, true] {
+            let sheet = |name: &str, cell| Sheet::new(a.own_pieces(&format!("forest/{name}"), night).unwrap(), cell);
+            let trees = sheet("trees", TREE);
+            assert_eq!((trees.img.w, trees.img.h), (12 * trees.w, SIZES * trees.h));
+            for month in 0..12 {
+                for size in 0..SIZES {
+                    let rows: Vec<i64> = trees.cell(size, month, (160, FOOT)).map(|(i, _)| (i / OW) as i64).collect();
+                    let (top, foot) = (*rows.iter().min().unwrap(), *rows.iter().max().unwrap());
+                    assert!((FOOT - 1..=FOOT + 1).contains(&foot), "month {month} size {size}: foot {foot}");
+                    assert!(size == 0 || (FOOT - top - high(size)).abs() <= 6, "month {month} size {size}: {} high", FOOT - top);
+                }
+            }
+            let (life, walk) = (sheet("life", LIFE), sheet("walk", LIFE));
+            assert_eq!((life.img.w, life.img.h, walk.img.w, walk.img.h), (8 * life.w, (WINDOW + 1) * life.h, 48 * walk.w, 12 * walk.h));
+            for (s, rows, frames) in [(&life, WINDOW + 1, 8), (&walk, 12, 48)] {
+                for (row, frame) in (0..rows).flat_map(|r| (0..frames).map(move |f| (r, f))) {
+                    assert!(s.cell(row, frame, (160, 80)).count() > 20, "row {row} frame {frame}");
                 }
             }
         }
     }
 
+    /// Lanterns light what is there in colors the picture already has: more than 256 and a card takes far longer.
     #[test]
-    fn creatures_walk_in_front_of_the_trees() {
+    fn every_year_keeps_to_256_colors() {
         let a = Assets::embedded().unwrap();
-        let d = draw_card(&a, Widget::Forest, &Look { movement: true, ..Default::default() }, &sample()).unwrap();
-        let (trees, pictures) = (&d.planted.as_ref().unwrap().trees, d.backdrop.frames().unwrap());
-        let mut met = 0;
-        for (picture, card) in pictures.iter().zip(d.frames().unwrap()) {
-            for i in 0..picture.px.len() {
-                let (p, t, got) = (picture.px[i], trees.px[i], card.px[i]);
-                assert_eq!(got[3], 255, "no see-through pixels in a finished card");
-                if d.layer.px[i][3] == 0 {
-                    let want = if p[3] == SOLID && t[3] != 0 { t } else { p };
-                    assert_eq!(got[..3], want[..3]);
-                    met += usize::from(p[3] != SOLID && t[3] == SOLID);
-                }
+        for last in 1..=12u32 {
+            for night in [false, true] {
+                let months = (1..=12).map(|k| ((last + k - 1) % 12 + 1, u64::from(k * k) * 7)).collect();
+                let s = UserStats { months, month_runs: vec![0, 5, 10, 15, 20, 25, 30, 9, 11, 0, 5, 30], ..sample() };
+                let img = draw_card(&a, Widget::Forest, &Look { night, ..Default::default() }, &s).unwrap().first();
+                let colors: BTreeSet<_> = img.px.iter().collect();
+                assert!(colors.len() <= 256, "{last} night={night}: {} colors", colors.len());
+                assert!(img.px.iter().all(|p| p[3] == 255), "no see-through pixels in a finished card");
             }
         }
-        assert!(met > 200, "somebody passes a tree: {met}");
+    }
+
+    #[test]
+    fn the_painting_s_own_folk_are_in_front_of_the_trees() {
+        let a = Assets::embedded().unwrap();
+        for movement in [false, true] {
+            let d = draw_card(&a, Widget::Forest, &Look { movement, ..Default::default() }, &sample()).unwrap();
+            let planted = d.planted.as_ref().unwrap();
+            let pictures = d.backdrop.frames().unwrap();
+            assert_eq!(pictures.len(), if movement { 48 } else { 8 });
+            let mut met = 0;
+            for (at, picture) in pictures.iter().enumerate() {
+                let got = planted.stand_in(at, picture);
+                for i in (0..picture.px.len()).filter(|&i| picture.px[i][3] != 255 && planted.light[i] == 0) {
+                    assert_eq!(got.px[i][..3], picture.px[i][..3], "frame {at} pixel {i}");
+                    met += usize::from(planted.trees.px[i][3] != 0);
+                }
+            }
+            assert!(met > 20, "somebody passes a tree: {met}");
+        }
     }
 }
