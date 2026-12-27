@@ -15,7 +15,7 @@ const bullets = (items: string[]) => items.map((t) => `- ${markdown(t)}`).join("
 export function GET() {
   const parts = [
     `# questlog: full reference`,
-    `> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months and latest repositories, as images for a GitHub profile README or any other document or page that shows images. Made by Cevdet Baran Oral. Site: ${HOST}. Code: ${REPO}.`,
+    `> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months, latest repositories and visits, as images for a GitHub profile README or any other document or page that shows images. Made by Cevdet Baran Oral. Site: ${HOST}. Code: ${REPO}.`,
 
     `## ${W.gettingStarted.title}`,
     markdown(W.gettingStarted.paste),

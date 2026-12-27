@@ -20,7 +20,7 @@ export const wiki = {
   },
   skip: "Skip to content",
   title: "The questlog wiki",
-  lede: "questlog draws pixel art cards of your GitHub stats, top languages, streak, year and latest repositories as images for your README. Here is how the cards work, what every number means, every option and every scene, with live examples.",
+  lede: "questlog draws pixel art cards of your GitHub stats, top languages, streak, visits, year and latest repositories as images for your README (or any of your documents). Here is how the cards work, what every number means, every option and every scene, with live examples.",
   onThisPage: "On this page",
   lightTheme: "Light theme",
   darkTheme: "Dark theme",

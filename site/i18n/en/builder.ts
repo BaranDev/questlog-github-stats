@@ -132,7 +132,7 @@ export const builder = {
       },
       templates: {
         title: "Try a template",
-        body: "Not sure where to start? Templates fill in a whole page, from simple to every card and decoration. Undo brings your text back, and if you started from your README, Back to my README is always there.",
+        body: "Not sure where to start? Templates fill in a whole page, from a short one to one with every decoration. Undo brings your text back, and if you started from your README, Back to my README is always there.",
       },
       more: {
         title: "More cards and banners",
@@ -157,7 +157,7 @@ export const builder = {
     describe: {
       simple: "A banner, a line about you, your stats and a footer.",
       details: "Banners for each section, with your stats, languages and streak.",
-      everything: "Every card and all seven decorations, section by section.",
+      everything: "Five cards and all seven decorations, section by section.",
     } as Record<string, string>,
     describeNoLogin: {
       simple: "A banner, a line about you and a footer.",
@@ -187,7 +187,7 @@ export const builder = {
     title: "Add a card",
     close: "Close",
     scene: "Scene",
-    sceneHelp: "For the stats, languages and streak cards. You can change it later.",
+    sceneHelp: "For the stats, languages, streak and visitors cards. You can change it later.",
     pickCard: "Pick a card",
     add: "Add",
     orDecoration: "Or a decoration",

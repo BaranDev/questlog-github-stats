@@ -17,4 +17,4 @@ Things that are not security problems: the public stats a card shows (they come 
 
 ## Supported versions
 
-Only the latest version on `main`, which is what questlog.cc runs.
+Only the latest release, which is what questlog.cc runs.

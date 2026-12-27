@@ -108,7 +108,7 @@ const list: Guide[] = [
     faq: [
       {
         q: "Do I need a GitHub token or an Action?",
-        a: "No. The card is only an image address. questlog reads your public numbers with its own token, so you never share one, and nothing runs in your repositories.",
+        a: "No. The card is only an image address. questlog reads your public numbers with access of its own, so you never share a token, and nothing runs in your repositories.",
       },
       {
         q: "How is the level worked out?",
@@ -170,7 +170,7 @@ const list: Guide[] = [
       {
         id: "scenes",
         title: "The streak card in all 16 scenes",
-        p: ["The fire changes with the scene: a campfire in the forest, a fire basket on the castle walls, a cauldron in the witch's cottage, a lantern in the clouds. These use <code>fire=themed</code>, which gives the flame the scene's own colors."],
+        p: ["The fire changes with the scene: a campfire in the forest, a stone bowl by the castle, a hearth under a cauldron in the witch's cottage, an iron basket in the war room. These use <code>fire=themed</code>, which gives the flame the scene's own colors."],
         code: "[![My GitHub streak](https://questlog.cc/you/streak/castle-aurora?fire=themed)](https://questlog.cc)",
         show: "scenes",
       },
@@ -372,7 +372,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       {
         id: "cards",
         title: "Add your stats, languages and streak",
-        p: ["Each card is one line, and all three come in the same 16 scenes: the <stats>stats card</stats>, the <languages>top languages card</languages> and the <streak>streak card</streak>. Two more have a painting of their own: <code>/you/forest</code> draws your last twelve months as trees, and <code>/you/quests</code> hangs the repositories you pushed to last on a notice board. <banners>Banners</banners> head the sections."],
+        p: ["Each card is one line, and all three come in the same 16 scenes: the <stats>stats card</stats>, the <languages>top languages card</languages> and the <streak>streak card</streak>. Two more have a painting of their own: <code>/you/forest</code> draws your last twelve months as trees, and <code>/you/quests</code> hangs the repositories you pushed to last on a notice board. <code>/you/visitors</code> counts the looks at your README, in any of the 16 scenes. <banners>Banners</banners> head the sections."],
         show: "cards",
       },
       {
@@ -416,7 +416,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
     },
     title: "GitHub readme stats not showing",
     answer:
-      "If the stats card in your GitHub profile shows as a broken picture, your README is most likely fine and the server behind the card is not. The free server of github-readme-stats, github-readme-stats.vercel.app, is paused and answers every card with error 503 (checked on December 27, 2026). Point the picture to a server that runs and your profile has a card again.",
+      "If the stats card in your GitHub profile shows as a broken picture, your README is most likely fine and the server behind the card is not. The free server of github-readme-stats, github-readme-stats.vercel.app, is paused and answers every card with error 503 (checked on December 28, 2026). Point the picture to a server that runs and your profile has a card again.",
     blocks: [
       {
         id: "check",
@@ -442,7 +442,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       {
         id: "by-hand",
         title: "Or change the address by hand",
-        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>. The activity graph had an outage too and loads again (checked on December 27, 2026), so change that one only if you like the forest better."],
+        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>. The activity graph had an outage too and loads again (checked on December 28, 2026), so change that one only if you like the forest better."],
         code: `github-readme-stats.vercel.app/api?username=you
   -> https://questlog.cc/you/stats
 

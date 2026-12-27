@@ -142,6 +142,17 @@ impl RenderCache {
         removed
     }
 
+    /// Drops every card, in memory and on disk. A saved card does not say whose it is, so this is how the cards of a
+    /// removed login go.
+    pub fn clear(&self) {
+        {
+            let mut l = self.inner.lock().unwrap();
+            l.map.clear();
+            l.bytes = 0;
+        }
+        self.trim_disk(0);
+    }
+
     fn remember(&self, key: u64, bytes: Arc<Vec<u8>>) {
         let mut l = self.inner.lock().unwrap();
         l.tick += 1;
@@ -237,6 +248,9 @@ mod tests {
         next_build.put(1, Arc::new(vec![0; 100]));
         next_build.put(2, Arc::new(vec![0; 100]));
         assert_eq!(next_build.trim_disk(150), 1, "trimmed to the budget");
+        next_build.clear();
+        assert!(next_build.get(1).is_none() && next_build.get(2).is_none(), "cleared from memory and disk");
+        assert_eq!(next_build.disk_bytes(), Some(0));
     }
 
     #[test]
