@@ -13,6 +13,9 @@ export const builderParts = {
       followers: "Followers",
       contributions: "Total",
     },
+    forestRows: {
+      lanterns: "Lanterns (5 days in a row)",
+    },
     visitorsRows: {
       visits: "Visits",
       since: "Since",

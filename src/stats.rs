@@ -64,6 +64,9 @@ pub struct UserStats {
     /// before 2.2 saved, which know nothing of `recent` either.
     #[serde(default)]
     pub months: Vec<(u32, u64)>,
+    /// The most days in a row with a contribution inside each of those months. Empty in what versions before 2.4 saved.
+    #[serde(default)]
+    pub month_runs: Vec<u32>,
     #[serde(default)]
     pub recent: Vec<Recent>,
     /// How often the visitors card was shown and since when, set for the card (server::cards) and never saved.
@@ -115,14 +118,31 @@ pub fn streaks(days: &HashMap<i64, u64>, (earliest, latest): (i64, i64)) -> (u32
     (current, best)
 }
 
-/// Contributions in each of the twelve calendar months up to the one of day `today`, oldest first.
-pub fn months(days: &HashMap<i64, u64>, today: i64) -> Vec<(u32, u64)> {
+/// The first day of each of the twelve calendar months up to the one of day `today`, oldest first, and of the next.
+fn month_starts(today: i64) -> Vec<i64> {
     let (y, m, _) = civil_from_days(today);
     let now = y * 12 + i64::from(m) - 1; // months since the year 0
-    let start = |n: i64| days_from_civil(n.div_euclid(12), n.rem_euclid(12) as u32 + 1, 1);
-    (now - 11..=now)
-        .map(|n| (n.rem_euclid(12) as u32 + 1, (start(n)..start(n + 1)).filter_map(|d| days.get(&d)).sum()))
-        .collect()
+    (now - 11..=now + 1).map(|n| days_from_civil(n.div_euclid(12), n.rem_euclid(12) as u32 + 1, 1)).collect()
+}
+
+/// Contributions in each of those months.
+pub fn months(days: &HashMap<i64, u64>, today: i64) -> Vec<(u32, u64)> {
+    let starts = month_starts(today);
+    let sum = |w: &[i64]| (civil_from_days(w[0]).1, (w[0]..w[1]).filter_map(|d| days.get(&d)).sum());
+    starts.windows(2).map(sum).collect()
+}
+
+/// The most days in a row with a contribution inside each of those months.
+pub fn month_runs(days: &HashMap<i64, u64>, today: i64) -> Vec<u32> {
+    let longest = |w: &[i64]| {
+        let (mut best, mut run) = (0, 0);
+        for d in w[0]..w[1] {
+            run = if days.get(&d).is_some_and(|&n| n > 0) { run + 1 } else { 0 };
+            best = best.max(run);
+        }
+        best
+    };
+    month_starts(today).windows(2).map(longest).collect()
 }
 
 /// Top languages by code size across repos, as (name, share of the total). Ties sort by name.
@@ -161,6 +181,7 @@ pub fn derive(raw: &RawUser, now: u64) -> UserStats {
         current_streak,
         best_streak,
         months: months(&days, day_of(now)),
+        month_runs: month_runs(&days, day_of(now)),
         visits: 0,
         visits_since: 0,
         recent: raw.recent.clone(),
@@ -222,6 +243,16 @@ mod tests {
         assert_eq!(m.iter().map(|&(m, _)| m).collect::<Vec<_>>(), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]);
         assert_eq!((m[0].1, m[1].1, m[10].1, m[11].1), (1, 0, 4, 10), "last January is out, and days ahead of UTC count");
         assert_eq!(months(&HashMap::new(), day(2024, 2, 29)).len(), 12);
+    }
+
+    #[test]
+    fn a_month_counts_only_its_own_days_in_a_row() {
+        let run = |from: i64, n: i64| (from..from + n).map(|d| (d, 1));
+        let days: HashMap<i64, u64> = run(day(2025, 12, 28), 7).chain(run(day(2026, 1, 10), 5)).chain([(day(2026, 1, 16), 0), (day(2026, 1, 17), 2)]).collect();
+        let runs = month_runs(&days, day(2026, 1, 20));
+        assert_eq!(runs.len(), 12);
+        assert_eq!(runs[10..], [4, 5], "the run over New Year is four days in December and three in January");
+        assert_eq!(runs[..10], [0; 10]);
     }
 
     #[test]

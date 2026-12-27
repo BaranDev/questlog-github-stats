@@ -8,7 +8,7 @@ https://github.com/user-attachments/assets/fdb6a5a2-136f-4d81-b978-d4f526b89959
 
 - **16 living scenes.** Most stats cards are one flat box in other colors. Here every card is a place, by day and by night, and your cards match. Add `?movement=on` and the creatures walk, hop and fly around.
 - **A fire that lives on your streak.** Ashes at 0 days, a small flame from day 1, a steady one from day 7, a bonfire from day 30.
-- **A year you can walk through.** Twelve trees for twelve months, each in its own weather and as big as the month was.
+- **A year you can walk through.** Twelve trees for twelve months, each in its own weather and as tall as the month was busy, with a lantern for every five days in a row.
 - **One line.** No token, no workflow, no server of your own to keep running.
 
 ## Use it
@@ -93,7 +93,7 @@ Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](htt
 | `/languages` | any language name, e.g. `typescript`, `c%23`, `c%2B%2B`; `percent` and `empty` in `labels` |
 | `/streak` | `current`, `best`, `total`; `days` in `labels`; `goal` in `values` and `hide` |
 | `/visitors` | `visits`, `since` in `labels` and `hide`; `visits` in `values` |
-| `/forest` | `current`, `best`, `total`; `jan` to `dec` in `labels` and `values`; `counts` and `months` in `hide` |
+| `/forest` | `current`, `best`, `total`; `jan` to `dec` in `labels` and `values`; `lanterns` in `labels` and `hide`; `counts` and `months` in `hide` |
 | `/quests` | language names, `today`, `yesterday`, `days`, `months`, `years`, `empty` in `labels`; `1`, `2`, `3` in `values`; repository names in `hide` |
 
 Texts are up to 60 characters, `labels` and `values` up to 20 pairs. Text that does not fit is trimmed. An option that is not valid draws an error card that says so.

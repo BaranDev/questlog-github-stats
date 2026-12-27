@@ -15,7 +15,7 @@ const STATS_ROWS = (["level", "commits", "prs", "repos", "stars", "issues", "rev
   (k) => [k, tx.statsRows[k]],
 );
 const STREAK_ROWS = (["current", "best", "total", "days"] as const).map((k) => [k, tx.streakRows[k]]);
-const FOREST_ROWS = (["current", "best", "total"] as const).map((k) => [k, tx.streakRows[k]]);
+const FOREST_ROWS = [...(["current", "best", "total"] as const).map((k) => [k, tx.streakRows[k]]), ["lanterns", tx.forestRows.lanterns]];
 const VISITORS_ROWS = (["visits", "since"] as const).map((k) => [k, tx.visitorsRows[k]]);
 const WORDS: Partial<Record<Widget, string[][]>> = { streak: STREAK_ROWS, forest: FOREST_ROWS, visitors: VISITORS_ROWS };
 const VALUES_EXAMPLE: Record<Widget, string> = tx.valuesExample;
