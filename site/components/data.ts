@@ -8,8 +8,9 @@ export const HOST = "https://questlog.cc";
 /** A card's Markdown the way the site hands it out: a click on it opens the site instead of the bare picture. */
 export const cardLine = (alt: string, url: string) => `[![${alt}](${url})](${HOST})`;
 
-/** The picture a page shows when its link is shared: its scene, the brand, the motto and a button. */
-export const ogImages = (page: string, alt: string) => [{ url: `/static/og/${page}.png`, width: 1200, height: 630, alt }];
+/** The picture a page shows when its link is shared: the brand, what the page is, and real cards. Raise the number when
+ * the pictures change, or chats and social sites keep the old ones. */
+export const ogImages = (page: string, alt: string) => [{ url: `/static/og/${page}.png?v=2`, width: 1200, height: 630, alt }];
 
 export type Widget = "stats" | "languages" | "streak" | "visitors" | "forest" | "quests";
 /** The cards that come in every scene, and those with one painting of their own. */

@@ -6,7 +6,7 @@ export const privacy = {
     description: "What questlog keeps about the GitHub logins it draws cards for, why, for how long, and how to have it removed.",
     ogTitle: "questlog privacy",
     ogDescription: "What questlog keeps, why, for how long, and how to have it removed.",
-    ogImageAlt: "questlog, pixel art cards for your GitHub profile",
+    ogImageAlt: "questlog: pixel art cards for your GitHub profile. A stats card, a languages card, a streak card and a year drawn as a forest",
   },
   title: "Privacy",
   updated: "Last updated on 25 December 2026.",
