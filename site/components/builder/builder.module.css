@@ -371,6 +371,11 @@
   flex: 1 1 16rem;
 }
 
+/* the strip over both panes that offers to swap cards that do not load */
+.swap {
+  margin-bottom: 0.75rem;
+}
+
 .banner b {
   color: var(--title);
   font-weight: 700;

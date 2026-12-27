@@ -344,7 +344,8 @@ function otherAttrs(tag: string) {
     .trimEnd();
 }
 
-export function findSpots(text: string, ownHost = ""): Spot[] {
+/** Every card in a README. `parse` tells what an address is; other services' cards are found with their own. */
+export function findSpots(text: string, ownHost = "", parse: (src: string) => Card | null = (src) => parseCard(src, ownHost)): Spot[] {
   const hidden = quiet(text);
   const inQuiet = (i: number) => hidden.some(([a, b]) => i >= a && i < b);
   const spots: Spot[] = [];
@@ -362,7 +363,7 @@ export function findSpots(text: string, ownHost = ""): Spot[] {
       const srcset = attr(s[0], "srcset");
       const media = attr(s[0], "media")?.value.replace(/\s+/g, "") ?? "";
       if (!srcset) continue;
-      const c = parseCard(firstSrc(srcset.value), ownHost);
+      const c = parse(firstSrc(srcset.value));
       if (!c) continue;
       const at = m.index + s.index + srcset.start + srcset.value.length - srcset.value.trimStart().length;
       const role = media.includes("prefers-color-scheme:dark") ? "dark" : "light";
@@ -373,7 +374,7 @@ export function findSpots(text: string, ownHost = ""): Spot[] {
     const img = /<img\b[^>]*>/i.exec(block);
     if (img) {
       const src = attr(img[0], "src");
-      const c = src && parseCard(src.value, ownHost);
+      const c = src && parse(src.value);
       if (src && c) {
         const at = m.index + img.index + src.start;
         urls.push({ start: at, end: src.end - src.start + at, role: "img" });
@@ -395,7 +396,7 @@ export function findSpots(text: string, ownHost = ""): Spot[] {
     if (inQuiet(m.index) || inTaken(m.index)) continue;
     const raw = m[2];
     const url = raw.startsWith("<") ? raw.slice(1, -1) : raw;
-    const card = parseCard(url, ownHost);
+    const card = parse(url);
     if (!card) continue;
     const at = m.index + m[0].indexOf(raw, 3 + m[1].length) + (raw.startsWith("<") ? 1 : 0);
     const end = m.index + m[0].length;
@@ -405,7 +406,7 @@ export function findSpots(text: string, ownHost = ""): Spot[] {
   for (const m of text.matchAll(/<img\b[^>]*>/gi)) {
     if (inQuiet(m.index) || inTaken(m.index)) continue;
     const src = attr(m[0], "src");
-    const card = src && parseCard(src.value, ownHost);
+    const card = src && parse(src.value);
     if (!src || !card) continue;
     const at = m.index + src.start;
     const end = m.index + m[0].length;

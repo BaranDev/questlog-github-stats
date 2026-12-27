@@ -400,6 +400,84 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       },
     ],
   },
+  {
+    slug: "github-readme-stats-not-working",
+    link: "GitHub readme stats not showing",
+    meta: {
+      title: "GitHub readme stats not showing? Why, and how to fix it | questlog",
+      description:
+        "The free github-readme-stats server is paused, so stats cards show as broken pictures. How to check yours, and how to get cards back in your profile README.",
+      ogTitle: "GitHub readme stats not showing? Why, and how to fix it",
+    },
+    title: "GitHub readme stats not showing",
+    answer:
+      "If the stats card in your GitHub profile shows as a broken picture, your README is most likely fine and the server behind the card is not. The free server of github-readme-stats, github-readme-stats.vercel.app, is paused and answers every card with error 503 (checked on December 27, 2026). Point the picture to a server that runs and your profile has a card again.",
+    blocks: [
+      {
+        id: "check",
+        title: "Check what is broken",
+        steps: [
+          "Open your profile, right-click the broken picture and open it in a new tab. Or copy its address from your README.",
+          "<strong>DEPLOYMENT_PAUSED</strong> or <strong>DEPLOYMENT_DISABLED</strong> means the server is switched off. Nothing you change in the address helps.",
+          "A card that says <strong>Something went wrong</strong> means the server runs but could not read your numbers. Wait a while and look again.",
+        ],
+        after: "github-profile-trophy.vercel.app and github-readme-activity-graph.vercel.app are switched off as well. People collect what they know in <outage>the issue on GitHub</outage>.",
+      },
+      {
+        id: "swap",
+        title: "Swap the cards for questlog cards",
+        steps: [
+          "Open the <builder>profile builder</builder> and enter your GitHub login. It loads your README.",
+          "When it finds stats cards that do not load, it says so. Press <strong>Swap</strong> and each one becomes a questlog card in the same place. The rest of your text stays as it is.",
+          "Click a card in the preview to change its scene, title or colors.",
+          "Press <strong>Copy README</strong> and paste the text into your README on GitHub.",
+        ],
+        show: "cards",
+      },
+      {
+        id: "by-hand",
+        title: "Or change the address by hand",
+        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>."],
+        code: `github-readme-stats.vercel.app/api?username=you
+  -> https://questlog.cc/you/stats
+
+github-readme-stats.vercel.app/api/top-langs/?username=you
+  -> https://questlog.cc/you/languages
+
+github-readme-activity-graph.vercel.app/graph?username=you
+  -> https://questlog.cc/you/forest`,
+        after: "The look changes: questlog cards are pixel art scenes. The <stats>stats card</stats> and the <languages>languages card</languages> have a page each with everything you can change.",
+      },
+      {
+        id: "same-look",
+        title: "Keep the look you had",
+        p: ["These bring the old cards back. They are not part of questlog."],
+        list: [
+          "<strong>github-stats-extended:</strong> the maintainers of github-readme-stats <extended>continue the project there</extended>. Replace <code>github-readme-stats.vercel.app</code> with <code>github-stats-extended.vercel.app</code> and keep the rest of the address.",
+          "<strong>GitHub Actions:</strong> a workflow draws the cards and saves them in your own repository, so no server has to answer.",
+          "<strong>Your own copy:</strong> you run the server yourself, for example on Vercel, with a GitHub token of your own.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Will github-readme-stats.vercel.app come back?",
+        a: "Nobody outside the project can say. It has been reported as paused since January 2026, and its maintainers recommend other ways to get the cards.",
+      },
+      {
+        q: "Will my numbers be the same?",
+        a: "Close, but not always equal. Each service counts in its own way. questlog reads public numbers: lifetime contributions, commits, pull requests, issues, reviews, stars and followers.",
+      },
+      {
+        q: "What about pinned repository cards and trophies?",
+        a: "questlog has no match for them, so the swap leaves them alone. The quests card shows the three repositories you pushed to last.",
+      },
+      {
+        q: "Can questlog stop working too?",
+        a: "No free service can promise to run forever. questlog runs on a server of its own, its status page shows how it is doing, and the code is open source, so you can run your own copy.",
+      },
+    ],
+  },
 ];
 
 export const guides = {

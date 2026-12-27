@@ -68,6 +68,13 @@ export const builder = {
     added: (name: string, narrow: boolean) => `Added: ${name}. ${narrow ? "Tap" : "Click"} it in the preview to change it.`,
     addedDecoration: (name: string, narrow: boolean) =>
       `Added the ${name} decoration. ${narrow ? "Tap" : "Click"} it in the preview to change its title.`,
+    swap: {
+      text: (n: number) =>
+        `<b>${n === 1 ? "A stats card in your README doesn't load." : `${n} stats cards in your README don't load.`}</b> The service that draws ${n === 1 ? "it doesn't" : "them doesn't"} answer. questlog has ${n === 1 ? "a card" : "cards"} for the same numbers.`,
+      button: (n: number) => (n === 1 ? "Swap it" : `Swap all ${n}`),
+      keep: "Leave them",
+    },
+    swapped: (n: number) => `Swapped ${n === 1 ? "1 card" : `${n} cards`} for questlog cards.`,
     copyFailed: "Your browser didn't let us copy. Select all of your README text and copy it yourself.",
     notice: {
       tryAgain: "Try again",

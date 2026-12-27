@@ -30,6 +30,8 @@ Put this in your README, with your login:
 
 The address is `/<login>/<card>/<scene>/<time>`, and the last two are optional: `/octocat/streak/forest-misty/night`. The [profile builder](https://questlog.cc/builder) writes it all for you, starting from the README you have.
 
+Cards of github-readme-stats in your README that no longer load? The builder finds them and swaps them for questlog cards in one press.
+
 The first visit says "Getting your numbers" for a few seconds while your stats are fetched. After that they refresh every 12 hours.
 
 ## Scenes

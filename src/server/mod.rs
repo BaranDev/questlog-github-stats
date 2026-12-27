@@ -121,9 +121,10 @@ impl<F: Fetcher> App<F> {
 }
 
 /// The site's pages: /wiki is static/wiki.html, and /wiki/ redirects to it.
-const PAGES: [&str; 12] = [
+const PAGES: [&str; 13] = [
     "wiki", "builder", "status", "cards", "privacy", "newsletter", "newsletter/unsubscribe",
     "github-stats-card", "github-streak-card", "github-languages-card", "readme-banners", "github-profile-readme",
+    "github-readme-stats-not-working",
 ];
 
 pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {

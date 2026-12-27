@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0
+
+- **Broken stats cards, swapped in one press.** When the README you load into the profile builder has cards of another service that do not load, such as those of github-readme-stats, whose free server is paused, the builder says so and offers to swap them. Stats, top languages, streak and activity graph cards become questlog cards in the same place, with their title and size. Cards that work and the rest of your text stay as they are, and Undo brings the old ones back.
+- A new guide, [GitHub readme stats not showing](https://questlog.cc/github-readme-stats-not-working): how to check a broken card, and the ways to get one back.
+
 ## 2.4.1
 
 - **A click on a card opens questlog.cc** instead of the bare picture. The profile builder, All cards, the front page and the guides hand out cards with the link. The builder also gives it to the cards your README already has when you copy, in place of a link they were in. Banners stay without one.
