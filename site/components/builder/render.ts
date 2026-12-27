@@ -89,6 +89,11 @@ export function render(text: string, spots: Spot[], o: { theme: Theme; login: st
     }
   }
   for (const a of root.querySelectorAll("a")) {
+    // a click on a card opens its options here, so a link around one leads nowhere and takes no focus
+    if (a.querySelector("[data-spot]") && !a.textContent?.trim()) {
+      a.removeAttribute("href");
+      continue;
+    }
     const href = a.getAttribute("href") ?? "";
     if (relative(href)) a.setAttribute("href", `https://github.com/${o.login}/${o.login}/blob/HEAD/${href.replace(/^\.?\//, "")}`);
     if (!href.startsWith("#")) {

@@ -20,7 +20,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, type Widget } from "../data";
-import { HOSTS, autoAlt, findSpots, getParam, insertAt, kindName, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
+import { HOSTS, autoAlt, findSpots, getParam, insertAt, kindName, linkAll, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
 import Coach, { type CoachStep } from "./Coach";
 import { TEMPLATES, template, type TemplateKind } from "./templates";
 import CardOptions, { type Mode } from "./CardOptions";
@@ -538,10 +538,10 @@ export default function ProfileBuilder() {
       params: w === "streak" ? [["fire", "themed"]] : [],
       hash: "",
     };
-    const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode));
+    const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode, "", false, false, env.origin));
     edit(r.text, { now: true });
     cursor.current = r.end;
-    setFlash(findSpots(r.text, env.host).findIndex((x) => x.start === r.start));
+    setFlash(findSpots(r.text, env.host).findIndex((x) => x.start >= r.start));
     setAdding(false);
     if (narrow) setTab("preview");
     say(m.builder.profile.added(cardName(w), narrow));
@@ -591,7 +591,10 @@ export default function ProfileBuilder() {
   };
 
   const copy = async () => {
-    if (!(await toClipboard(text))) {
+    // every card leads to the site, also those that came with the README; the text shown stays the text copied
+    const linked = linkAll(text, env.origin, env.host);
+    if (linked !== text) edit(linked, { now: true });
+    if (!(await toClipboard(linked))) {
       setTab("write");
       say(m.builder.profile.copyFailed, { error: true });
       return;

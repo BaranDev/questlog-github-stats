@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Maximize2, X } from "lucide-react";
 import { m, rich } from "@/i18n";
-import { HOST } from "./data";
+import { HOST, cardLine } from "./data";
 import { LOOKS } from "./combos";
 import s from "./Preview.module.css";
 
@@ -84,13 +84,15 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
   }, [index, count, onMove]);
 
   const url = HOST + item.address;
-  const md = `![${item.name}](${url})`;
-  const picture = [
+  const banner = item.address.startsWith("/decorations/");
+  const md = banner ? `![${item.name}](${url})` : cardLine(item.name, url);
+  const lines = [
     "<picture>",
     `  <source media="(prefers-color-scheme: dark)" srcset="${HOST + item.night}">`,
     `  <img alt="${item.name.replace(/"/g, "&quot;")}" src="${HOST + item.day}">`,
     "</picture>",
-  ].join("\n");
+  ];
+  const picture = (banner ? lines : [`<a href="${HOST}">`, ...lines.map((l) => `  ${l}`), "</a>"]).join("\n");
   const label = (key: string, text: string) => (done === key ? A.copied : done === `fail:${key}` ? A.copyFailed : text);
   const icon = (key: string) => (done === key ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />);
 

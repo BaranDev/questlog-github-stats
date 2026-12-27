@@ -7,7 +7,7 @@ import { Code, Faq, Shot } from "@/components/Doc";
 import { TAGS } from "@/components/tags";
 import { FIRES, OPTIONS, STATS_ROWS, TREES } from "@/components/reference";
 import { PreviewLinks } from "@/components/Preview";
-import { THEMES, REPO, HOST, ogImages, card, cardName, DECORATIONS, SCENE_WIDGETS, sceneName, snap, type Widget } from "@/components/data";
+import { THEMES, REPO, HOST, ogImages, card, cardLine, cardName, DECORATIONS, SCENE_WIDGETS, sceneName, snap, type Widget } from "@/components/data";
 import { m, rich } from "@/i18n";
 import w from "./wiki.module.css";
 
@@ -36,11 +36,13 @@ const TOC = [
   ["faq", m.wiki.toc.faq],
 ];
 
-const SNIPPET = `![My GitHub stats](${HOST}/you/stats/forest)`;
-const PICTURE = `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">
-  <img alt="My GitHub stats" src="${HOST}/you/stats/forest">
-</picture>`;
+const SNIPPET = cardLine("My GitHub stats", `${HOST}/you/stats/forest`);
+const PICTURE = `<a href="${HOST}">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">
+    <img alt="My GitHub stats" src="${HOST}/you/stats/forest">
+  </picture>
+</a>`;
 const DECO_PICTURE = `<picture>
   <source media="(prefers-color-scheme: dark)" srcset="${HOST}/decorations/raven-moon?title=Connect&time=night">
   <img alt="Connect" src="${HOST}/decorations/raven-moon?title=Connect">

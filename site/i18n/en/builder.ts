@@ -87,13 +87,13 @@ export const builder = {
         wide: "Click a card in the preview to pick its scene, time and words.",
         phone: "Open Preview and tap a card to pick its scene, time and words.",
       },
-      { title: "Copy to GitHub", wide: "Copy the text, then paste it into your profile README.", phone: "Copy the text, then paste it into your profile README." },
+      { title: "Copy to GitHub", wide: "Copy the text, then paste it into your profile README. A click on a card opens questlog.cc.", phone: "Copy the text, then paste it into your profile README. A click on a card opens questlog.cc." },
     ],
     otherLoginTitle: "The GitHub login",
     otherCopyStep: {
       title: "Copy to your page",
-      wide: "Copy the text, then paste it into your page or Markdown file.",
-      phone: "Copy the text, then paste it into your page or Markdown file.",
+      wide: "Copy the text, then paste it into your page or Markdown file. A click on a card opens questlog.cc.",
+      phone: "Copy the text, then paste it into your page or Markdown file. A click on a card opens questlog.cc.",
     },
     tour: {
       addFirst: {

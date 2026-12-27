@@ -20,21 +20,23 @@ A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 To put all six cards in a README, for the login octocat:
 
 \`\`\`md
-![octocat's GitHub stats](${HOST}/octocat/stats/forest)
-![octocat's top languages](${HOST}/octocat/languages/forest)
-![octocat's GitHub streak](${HOST}/octocat/streak/forest)
-![octocat's visitors](${HOST}/octocat/visitors/forest)
-![octocat's contribution forest](${HOST}/octocat/forest)
-![octocat's recent repositories](${HOST}/octocat/quests)
+[![octocat's GitHub stats](${HOST}/octocat/stats/forest)](${HOST})
+[![octocat's top languages](${HOST}/octocat/languages/forest)](${HOST})
+[![octocat's GitHub streak](${HOST}/octocat/streak/forest)](${HOST})
+[![octocat's visitors](${HOST}/octocat/visitors/forest)](${HOST})
+[![octocat's contribution forest](${HOST}/octocat/forest)](${HOST})
+[![octocat's recent repositories](${HOST}/octocat/quests)](${HOST})
 \`\`\`
 
 To show the night painting to readers in dark mode:
 
 \`\`\`html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/octocat/stats/forest/night">
-  <img alt="octocat's GitHub stats" src="${HOST}/octocat/stats/forest">
-</picture>
+<a href="${HOST}">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="${HOST}/octocat/stats/forest/night">
+    <img alt="octocat's GitHub stats" src="${HOST}/octocat/stats/forest">
+  </picture>
+</a>
 \`\`\`
 
 Banners for README sections need no login: \`![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\`.

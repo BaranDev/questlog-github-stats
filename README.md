@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/fdb6a5a2-136f-4d81-b978-d4f526b89959
 Put this in your README, with your login:
 
 ```md
-![My stats](https://questlog.cc/octocat/stats)
+[![My stats](https://questlog.cc/octocat/stats)](https://questlog.cc)
 ```
 
 | Card | Shows |
