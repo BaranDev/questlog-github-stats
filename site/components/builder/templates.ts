@@ -13,7 +13,7 @@ const T = () => m.builder.templates;
 /** A card that switches with the reader's theme. */
 function card(c: Ctx, widget: Widget, scene: string, params: [string, string][] = []): string {
   const k: Card = { origin: c.origin, user: c.login, widget, scene, night: false, params, hash: "" };
-  return writeSpot(k, T().alt(c.login, cardAlt(widget)), "auto");
+  return writeSpot(k, T().alt(c.login, cardAlt(widget)), "auto", "", false, false, c.origin);
 }
 
 /** A decoration that switches with the reader's theme; `title` empty for none. */

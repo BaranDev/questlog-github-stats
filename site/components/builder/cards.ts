@@ -38,6 +38,9 @@ export type Spot = {
   inline: boolean;
   /** An img tag's other attributes, kept when it is rewritten. */
   attrs: string;
+  /** The link the card sits in. `only`: nothing else is in it, so it goes when the card goes. `from` and `to`: what is
+   * inside an <a>. */
+  link?: { start: number; end: number; href: string; only: boolean; from?: number; to?: number };
 };
 
 const isWidget = (w: string): w is Widget => (WIDGETS as string[]).includes(w);
@@ -208,7 +211,8 @@ export function nextAlt(alt: string, before: Card, after: Card) {
 
 /** The text of one card, written fresh: one Markdown line, or a picture block when it switches with dark mode. A card
  * that was HTML stays HTML (`html`), since GitHub shows Markdown inside an HTML block as plain text. */
-export function writeSpot(c: Card, alt: string, mode: "single" | "auto", attrs = "", inline = false, html = false): string {
+export function writeSpot(c: Card, alt: string, mode: "single" | "auto", attrs = "", inline = false, html = false, link = ""): string {
+  if (link) return linked(writeSpot(c, alt, mode, attrs, inline, html), link);
   const a = alt.replace(/"/g, "&quot;");
   if (mode === "auto") {
     const lines = [
@@ -221,6 +225,72 @@ export function writeSpot(c: Card, alt: string, mode: "single" | "auto", attrs =
   }
   if (attrs || html) return `<img alt="${a}" src="${writeCard(c)}"${attrs}>`;
   return `![${alt.replace(/[[\]]/g, "")}](${writeCard(c)})`;
+}
+
+/** A card's text inside a link: a Markdown image in a Markdown link, HTML in an <a>. */
+function linked(card: string, href: string) {
+  if (card.startsWith("![")) return `[${card}](${href})`;
+  const open = `<a href="${href.replace(/"/g, "&quot;")}">`;
+  return card.includes("\n") ? `${open}\n${card.replace(/^/gm, "  ")}\n</a>` : `${open}${card}</a>`;
+}
+
+/** The link around the card at start..end, if it sits in one. */
+function linkAround(text: string, start: number, end: number): Spot["link"] {
+  const md =
+    text[start - 1] === "[" && text[start - 2] !== "!"
+      ? /^\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/.exec(text.slice(end))
+      : null;
+  if (md) return { start: start - 1, end: end + md[0].length, href: md[1].replace(/^<|>$/g, ""), only: true };
+  const from = Math.max(text.lastIndexOf("<a ", start), text.lastIndexOf("<a\n", start));
+  if (from < 0) return undefined;
+  const tag = /^<a\s[^>]*>/.exec(text.slice(from, start))?.[0];
+  if (!tag || /<\/a\s*>/i.test(text.slice(from, start))) return undefined;
+  const close = /<\/a\s*>/i.exec(text.slice(end));
+  if (!close) return undefined;
+  const inner = { from: from + tag.length, to: end + close.index };
+  const only = !text.slice(inner.from, start).trim() && !text.slice(end, inner.to).trim();
+  return { start: from, end: inner.to + close[0].length, href: attr(tag, "href")?.value ?? "", only, ...inner };
+}
+
+/** Whether a link leads to the site the cards come from. */
+export function ourLink(href: string, ownHost = "") {
+  try {
+    const { host } = new URL(href);
+    return HOSTS.includes(host) || host === ownHost;
+  } catch {
+    return false;
+  }
+}
+
+/** The text with every card in a link to `href`, in place of the link it was in. Banners stay as they are, and so does a
+ * card that shares its link with words. */
+export function linkAll(text: string, href: string, ownHost = ""): string {
+  const spots = findSpots(text, ownHost);
+  let out = text;
+  const done = new Set<number>();
+  for (const s of [...spots].reverse()) {
+    const l = s.link;
+    if (s.card.widget === "decorations" || (l && ourLink(l.href, ownHost))) continue;
+    if (!l || l.only) {
+      out = setLink(out, s, href);
+    } else if (l.from !== undefined && l.to !== undefined && !done.has(l.start)) {
+      // several images in one link: it leads to the site when nothing else is in it
+      done.add(l.start);
+      let rest = text.slice(l.from, l.to);
+      for (const o of [...spots].reverse()) if (o.start >= l.from && o.end <= l.to) rest = rest.slice(0, o.start - l.from) + rest.slice(o.end - l.from);
+      if (/^(?:\s|<br\s*\/?>|&nbsp;)*$/i.test(rest)) out = `${out.slice(0, l.start)}<a href="${href}">${out.slice(l.from)}`;
+    }
+  }
+  return out;
+}
+
+/** The text with one card put in a link of its own. */
+function setLink(text: string, spot: Spot, href: string): string {
+  const at = spot.link ?? spot;
+  // the lines after the first keep their place next to it
+  const indent = (i: number) => /^[ \t]*$/.exec(text.slice(text.lastIndexOf("\n", i - 1) + 1, i))?.[0] ?? "";
+  const card = text.slice(spot.start, spot.end).replaceAll(`\n${indent(spot.start)}`, "\n");
+  return text.slice(0, at.start) + linked(card, href).replace(/\n/g, `\n${indent(at.start)}`) + text.slice(at.end);
 }
 
 /** Text ranges that Markdown shows as code or hides: fenced blocks, inline code and HTML comments. */
@@ -351,6 +421,10 @@ export function findSpots(text: string, ownHost = ""): Spot[] {
       attrs: rest ? ` ${rest.trim()}` : "",
     });
   }
+  for (const s of spots) {
+    s.link = linkAround(text, s.start, s.end);
+    if (s.link?.only) s.inline = !alone(text, s.link.start, s.link.end);
+  }
   return spots.sort((a, b) => a.start - b.start);
 }
 
@@ -375,13 +449,15 @@ export function replaceSpot(text: string, spot: Spot, card: Card, mode: "single"
     }
     return alt === spot.alt ? out : findAndRename(out, spot.start, alt);
   }
-  let before = text.slice(0, spot.start);
-  let after = text.slice(spot.end);
+  // a Markdown link becomes an <a> with its card
+  const link = mode === "auto" && spot.link && text[spot.link.start] === "[" ? spot.link : undefined;
+  let before = text.slice(0, (link ?? spot).start);
+  let after = text.slice((link ?? spot).end);
   // later lines of a picture block line up with the line it starts on
   const indent = /[ \t]*$/.exec(before)?.[0] ?? "";
   // an img tag stays one, and so does a picture inside an HTML block, where Markdown would show as plain text
   const html = spot.kind === "html" || (spot.kind === "picture" && !paragraph(text, spot.start, spot.end));
-  const fresh = writeSpot(card, alt, mode, spot.attrs, spot.inline, html).replace(/\n/g, `\n${indent}`);
+  const fresh = writeSpot(card, alt, mode, spot.attrs, spot.inline, html, link?.href).replace(/\n/g, `\n${indent}`);
   if (mode === "auto" && spot.kind === "md" && !spot.inline) {
     // a picture block is HTML, which runs to the next blank line, so a Markdown line becoming one gets blank lines
     // around it; a card already inside HTML stays where it is
@@ -413,7 +489,7 @@ function findAndRename(text: string, start: number, alt: string) {
 
 /** The text without one card, and without the blank line it leaves behind. */
 export function removeSpot(text: string, spot: Spot): string {
-  let { start, end } = spot;
+  let { start, end } = spot.link?.only ? spot.link : spot;
   if (!spot.inline) {
     start = text.lastIndexOf("\n", start - 1) + 1;
     const nl = text.indexOf("\n", end);

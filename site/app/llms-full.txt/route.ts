@@ -1,4 +1,4 @@
-import { DECORATIONS, HOST, REPO, THEMES, sceneName } from "@/components/data";
+import { DECORATIONS, HOST, REPO, THEMES, cardLine, sceneName } from "@/components/data";
 import { markdown } from "@/components/markdown";
 import { FIRES, OPTIONS, STATS_ROWS, TREES } from "@/components/reference";
 import { m } from "@/i18n";
@@ -19,11 +19,11 @@ export function GET() {
 
     `## ${W.gettingStarted.title}`,
     markdown(W.gettingStarted.paste),
-    `\`\`\`md\n![My GitHub stats](${HOST}/you/stats/forest)\n\`\`\``,
+    `\`\`\`md\n${cardLine("My GitHub stats", `${HOST}/you/stats/forest`)}\n\`\`\``,
     markdown(W.gettingStarted.address),
     `### ${W.gettingStarted.nightTitle}`,
     markdown(W.gettingStarted.night),
-    `\`\`\`html\n<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">\n  <img alt="My GitHub stats" src="${HOST}/you/stats/forest">\n</picture>\n\`\`\``,
+    `\`\`\`html\n<a href="${HOST}">\n  <picture>\n    <source media="(prefers-color-scheme: dark)" srcset="${HOST}/you/stats/forest/night">\n    <img alt="My GitHub stats" src="${HOST}/you/stats/forest">\n  </picture>\n</a>\n\`\`\``,
     markdown(W.gettingStarted.note),
 
     `## ${W.cards.title}`,

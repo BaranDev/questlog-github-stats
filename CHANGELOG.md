@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1
+
+- **A click on a card opens questlog.cc** instead of the bare picture. The profile builder, All cards, the front page and the guides hand out cards with the link. The builder also gives it to the cards your README already has when you copy, in place of a link they were in. Banners stay without one.
+- Fixed: removing a card that sits in a link of its own takes the empty link with it, and switching a linked card to dark mode keeps the link.
+
 ## 2.4.0
 
 - **The forest card is new.** Your twelve trees are the only trees in it now, so the year reads at a glance.

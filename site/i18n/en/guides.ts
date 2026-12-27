@@ -26,10 +26,16 @@ export type Guide = {
   faq: { q: string; a: string }[];
 };
 
-const picture = (day: string, night: string, alt: string) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://questlog.cc${night}">
-  <img alt="${alt}" src="https://questlog.cc${day}">
-</picture>`;
+const picture = (day: string, night: string, alt: string) => {
+  const lines = [
+    "<picture>",
+    `  <source media="(prefers-color-scheme: dark)" srcset="https://questlog.cc${night}">`,
+    `  <img alt="${alt}" src="https://questlog.cc${day}">`,
+    "</picture>",
+  ];
+  // a card opens the site when clicked, a banner does not
+  return (day.startsWith("/decorations/") ? lines : ['<a href="https://questlog.cc">', ...lines.map((l) => `  ${l}`), "</a>"]).join("\n");
+};
 
 const steps = (what: string) => [
   "Open your profile README: the <code>README.md</code> in the repository named after your login. No profile README yet? <readme>Here is how to make one</readme>.",
@@ -60,7 +66,7 @@ const list: Guide[] = [
         id: "add",
         title: "Add it to your README",
         steps: steps("card"),
-        code: "![My GitHub stats](https://questlog.cc/you/stats/forest)",
+        code: "[![My GitHub stats](https://questlog.cc/you/stats/forest)](https://questlog.cc)",
         after: byBuilder,
       },
       {
@@ -88,7 +94,7 @@ const list: Guide[] = [
           "<code>movement=on</code> makes the creatures in the scene walk around.",
           "<code>pixels=chunky</code> draws the scene in bigger pixels.",
         ],
-        code: "![My GitHub stats](https://questlog.cc/you/stats/castle?title=My%20Journey&hide=prs,stars)",
+        code: "[![My GitHub stats](https://questlog.cc/you/stats/castle?title=My%20Journey&hide=prs,stars)](https://questlog.cc)",
         after: "Colors, sizes and the rest are in the <options>list of options</options>.",
       },
       {
@@ -135,7 +141,7 @@ const list: Guide[] = [
         id: "add",
         title: "Add it to your README",
         steps: steps("streak card"),
-        code: "![My GitHub streak](https://questlog.cc/you/streak/forest)",
+        code: "[![My GitHub streak](https://questlog.cc/you/streak/forest)](https://questlog.cc)",
         after: byBuilder,
       },
       {
@@ -164,7 +170,7 @@ const list: Guide[] = [
         id: "scenes",
         title: "The streak card in all 16 scenes",
         p: ["The fire changes with the scene: a campfire in the forest, a fire basket on the castle walls, a cauldron in the witch's cottage, a lantern in the clouds. These use <code>fire=themed</code>, which gives the flame the scene's own colors."],
-        code: "![My GitHub streak](https://questlog.cc/you/streak/castle-aurora?fire=themed)",
+        code: "[![My GitHub streak](https://questlog.cc/you/streak/castle-aurora?fire=themed)](https://questlog.cc)",
         show: "scenes",
       },
     ],
@@ -205,14 +211,14 @@ const list: Guide[] = [
         id: "add",
         title: "Add it to your README",
         steps: steps("languages card"),
-        code: "![My top languages](https://questlog.cc/you/languages/forest)",
+        code: "[![My top languages](https://questlog.cc/you/languages/forest)](https://questlog.cc)",
         after: byBuilder,
       },
       {
         id: "hide",
         title: "Hide a language, or show only three",
         p: ["<code>hide</code> takes a list of languages to leave out, and the next one takes the place. <code>langs=3</code> shows three rows instead of five."],
-        code: "![My top languages](https://questlog.cc/you/languages/forest?hide=html,css&langs=3)",
+        code: "[![My top languages](https://questlog.cc/you/languages/forest?hide=html,css&langs=3)](https://questlog.cc)",
         after: "Write C# as <code>c%23</code> and C++ as <code>c%2B%2B</code>. You can rename a language too, with <code>labels=typescript:TS</code>.",
       },
       {
@@ -351,15 +357,15 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 - Learning SOMETHING
 - Reach me at ADDRESS
 
-![My GitHub stats](https://questlog.cc/you/stats/forest)
+[![My GitHub stats](https://questlog.cc/you/stats/forest)](https://questlog.cc)
 
-![My top languages](https://questlog.cc/you/languages/forest)
+[![My top languages](https://questlog.cc/you/languages/forest)](https://questlog.cc)
 
 ![Projects](https://questlog.cc/decorations/raven-moon?title=Projects)
 
 - [PROJECT](LINK): one line about it
 
-![My GitHub streak](https://questlog.cc/you/streak/forest)`,
+[![My GitHub streak](https://questlog.cc/you/streak/forest)](https://questlog.cc)`,
         after: "The <builder>profile builder</builder> starts from the README you already have, or from a ready template, and shows the result the way GitHub will.",
       },
       {

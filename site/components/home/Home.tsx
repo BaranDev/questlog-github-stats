@@ -6,7 +6,7 @@ import Pic from "../Pic";
 import Place from "../Place";
 import { LOGIN } from "../builder/cards";
 import { probe, type Status } from "../probe";
-import { COUNTER, DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardName, hasOwnPainting, sceneName, snap, type Widget } from "../data";
+import { COUNTER, DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardLine, cardName, hasOwnPainting, sceneName, snap, type Widget } from "../data";
 import { TAGS } from "../tags";
 import { m, rich } from "@/i18n";
 import s from "./home.module.css";
@@ -69,7 +69,7 @@ export default function Home() {
   const src = (w: Widget, time: "day" | "night") =>
     mine ? `/${login}/${w}${hasOwnPainting(w) ? "" : `/${scene}`}${time === "night" ? "/night" : ""}` : snap(card(w, scene, `${time === "night" ? "&time=night" : ""}&scale=2`));
   const who = mine ? login : DEMO_USER;
-  const line = (w: Widget) => `![${cardAlt(w)}](${HOST}/${LOGIN.test(name) ? name : "you"}/${w}${hasOwnPainting(w) ? "" : `/${scene}`})`;
+  const line = (w: Widget) => cardLine(cardAlt(w), `${HOST}/${LOGIN.test(name) ? name : "you"}/${w}${hasOwnPainting(w) ? "" : `/${scene}`}`);
   const lines = SCENE_WIDGETS.map(line).join("\n");
 
   const copy = async () => {
