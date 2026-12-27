@@ -318,7 +318,7 @@ const list: Guide[] = [
     meta: {
       title: "How to make a GitHub profile README | questlog",
       description:
-        "Make a GitHub profile README in a few minutes: the special repository, what to write, a template to copy, and how to add stats, languages and a streak.",
+        "Make and decorate a GitHub profile README in a few minutes: the special repository, a template to copy, and banners and cards with your stats and streak.",
       ogTitle: "How to make a GitHub profile README",
     },
     title: "How to make a GitHub profile README",
@@ -383,6 +383,10 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       },
     ],
     faq: [
+      {
+        q: "How do I decorate my GitHub profile?",
+        a: "Put pictures between the sections of your profile README: a banner above each section, and cards with your stats, languages and streak below your text. Use one scene for all of them, so the page looks like one place. The template above has everything in its place, you only change the login and the words.",
+      },
       {
         q: "Why is my profile README not showing?",
         a: "Check four things: the repository has exactly the same name as your login, it is public, the file is called README.md and sits at the top of the repository, and it is not empty.",

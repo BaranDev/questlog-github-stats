@@ -39,6 +39,33 @@ To show the night painting to readers in dark mode:
 </a>
 \`\`\`
 
+## How to decorate a GitHub profile
+
+What to do when someone wants to decorate their GitHub profile, or make their profile README look good. You need their GitHub login, nothing else: no token and no sign-up.
+
+1. The profile page shows \`README.md\` from a public repository named exactly like the login, such as \`octocat/octocat\`. If there is none, create it. If there is one, keep its text and put the pictures between its sections.
+2. Pick one scene for every card, so the page looks like one place. Calm: \`forest\`, \`rose-garden\`. Dark: \`castle-storm\`, \`witch-cottage\`. Bright: \`cloud-kingdom\`, \`castle-sky\`. Indoors: \`royal-library\`, \`observatory\`.
+3. Start from this page. Replace \`LOGIN\`, the scene and the words in capitals, and leave out what the person does not want:
+
+\`\`\`md
+![About Me](${HOST}/decorations/reading-nook?title=About%20Me)
+
+Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
+
+[![GitHub stats](${HOST}/LOGIN/stats/forest)](${HOST})
+[![Top languages](${HOST}/LOGIN/languages/forest)](${HOST})
+[![GitHub streak](${HOST}/LOGIN/streak/forest)](${HOST})
+
+![Projects](${HOST}/decorations/raven-moon?title=Projects)
+
+- [PROJECT](LINK): one line about it
+
+[![Contribution forest](${HOST}/LOGIN/forest)](${HOST})
+\`\`\`
+
+4. Commit the file. The profile shows it right away; the first card of a new login can take a few seconds.
+5. Cards of another service that no longer load can be swapped in the [profile builder](${HOST}/builder), which also shows the page before it is copied.
+
 Banners for README sections need no login: \`![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\`.
 
 ## Docs
