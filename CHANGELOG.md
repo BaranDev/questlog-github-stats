@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.2
+
+- [llms.txt](https://questlog.cc/llms.txt) has steps for assistants that are asked to decorate a GitHub profile: where the file goes, which scene fits, and a whole page to start from.
+- The guide [How to make a GitHub profile README](https://questlog.cc/github-profile-readme) answers how to decorate one.
+
 ## 2.6.1
 
 - Fixed: the guide [GitHub readme stats not showing](https://questlog.cc/github-readme-stats-not-working) said the activity graph service is switched off. It works again.
