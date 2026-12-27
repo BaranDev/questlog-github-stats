@@ -422,7 +422,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
           "<strong>DEPLOYMENT_PAUSED</strong> or <strong>DEPLOYMENT_DISABLED</strong> means the server is switched off. Nothing you change in the address helps.",
           "A card that says <strong>Something went wrong</strong> means the server runs but could not read your numbers. Wait a while and look again.",
         ],
-        after: "github-profile-trophy.vercel.app and github-readme-activity-graph.vercel.app are switched off as well. People collect what they know in <outage>the issue on GitHub</outage>.",
+        after: "github-profile-trophy.vercel.app is switched off as well. People collect what they know in <outage>the issue on GitHub</outage>.",
       },
       {
         id: "swap",
@@ -438,7 +438,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       {
         id: "by-hand",
         title: "Or change the address by hand",
-        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>."],
+        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>. The activity graph had an outage too and loads again (checked on December 27, 2026), so change that one only if you like the forest better."],
         code: `github-readme-stats.vercel.app/api?username=you
   -> https://questlog.cc/you/stats
 

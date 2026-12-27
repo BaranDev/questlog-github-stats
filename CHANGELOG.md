@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1
+
+- Fixed: the guide [GitHub readme stats not showing](https://questlog.cc/github-readme-stats-not-working) said the activity graph service is switched off. It works again.
+- The front page, the README and llms.txt say that the cards also work in any of your documents, not only on a GitHub profile.
+
 ## 2.6.0
 
 - **A small questlog.cc on every card**, so whoever likes yours can find where to make one, also where the card has no link around it. It stands in a free corner of each scene, clear of your numbers and of everybody who lives there.

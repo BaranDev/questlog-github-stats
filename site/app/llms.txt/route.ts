@@ -7,7 +7,7 @@ export const dynamic = "force-static";
 export function GET() {
   const text = `# questlog
 
-> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months and latest repositories, as images for a GitHub profile README. A card is one line of Markdown: no token, no GitHub Action, no setup.
+> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months and latest repositories, as images for a GitHub profile README or any other document or page that shows images. A card is one line of Markdown: no token, no GitHub Action, no setup.
 
 A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 
