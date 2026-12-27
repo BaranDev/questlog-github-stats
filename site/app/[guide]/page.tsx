@@ -26,7 +26,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       siteName: m.meta.home.siteName,
       title: meta.ogTitle,
       description: meta.description,
-      images: ogImages("home", m.guides.ogImageAlt),
+      images: ogImages(slug, m.guides.ogImageAlt(meta.ogTitle)),
     },
   };
 }

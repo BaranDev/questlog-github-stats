@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.3
+
+- **New pictures when a link to questlog is shared.** They show the cards themselves, and every page and guide has its own.
+
 ## 2.6.2
 
 - [llms.txt](https://questlog.cc/llms.txt) has steps for assistants that are asked to decorate a GitHub profile: where the file goes, which scene fits, and a whole page to start from.

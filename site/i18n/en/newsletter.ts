@@ -7,7 +7,7 @@ export const newsletter = {
     description: "New versions, new scenes and a tip now and then, 1 to 3 emails a month. Leave with one click.",
     ogTitle: "questlog newsletter",
     ogDescription: "New versions, new scenes and a tip now and then, 1 to 3 emails a month.",
-    ogImageAlt: "questlog, pixel art cards for your GitHub profile",
+    ogImageAlt: "questlog: pixel art cards for your GitHub profile. A stats card, a languages card, a streak card and a year drawn as a forest",
   },
   form: {
     title: "Hear about new versions",
