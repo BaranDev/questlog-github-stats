@@ -249,7 +249,7 @@ export const attributions = {
   art: {
     what: "Scenes and creatures",
     credit:
-      "© Cevdet Baran Oral, under <ccbync>CC BY-NC 4.0</ccbync>. Cards from questlog.cc on your own profile need no credit line. Commercial use needs written permission: contact@cevdetbaran.com.",
+      "© Cevdet Baran Oral, under <ccbync>CC BY-NC 4.0</ccbync>. Cards from questlog.cc on your own profile need no credit line. You may show questlog cards and scenes in videos, streams and articles about questlog, also when they earn money. Other commercial use needs written permission: contact@cevdetbaran.com.",
   },
   code: {
     what: "Code",

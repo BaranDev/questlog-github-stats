@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0
+
+- **A small questlog.cc on every card**, so whoever likes yours can find where to make one, also where the card has no link around it. It stands in a free corner of each scene, clear of your numbers and of everybody who lives there.
+- **`mark=off` takes it away.** The profile builder has a switch for it, "Show questlog.cc on the card", for one card or for all of them. You never owe a credit on your own profile. Banners have no mark.
+- **The wiki is up to date again:** what a click on a card does, how to replace a card of another service that no longer loads, which options work on which card, and examples with the short addresses.
+- **Videos, streams and articles about questlog may show its cards and scenes**, also when they earn money. The [art license](ART-LICENSE.md) says so now.
+
 ## 2.5.0
 
 - **Broken stats cards, swapped in one press.** When the README you load into the profile builder has cards of another service that do not load, such as those of github-readme-stats, whose free server is paused, the builder says so and offers to swap them. Stats, top languages, streak and activity graph cards become questlog cards in the same place, with their title and size. Cards that work and the rest of your text stay as they are, and Undo brings the old ones back.

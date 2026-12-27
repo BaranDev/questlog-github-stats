@@ -93,6 +93,7 @@ const list: Guide[] = [
           "<code>note=Open%20to%20work</code> adds a line of your own.",
           "<code>movement=on</code> makes the creatures in the scene walk around.",
           "<code>pixels=chunky</code> draws the scene in bigger pixels.",
+          "<code>mark=off</code> takes the small questlog.cc off the card.",
         ],
         code: "[![My GitHub stats](https://questlog.cc/you/stats/castle?title=My%20Journey&hide=prs,stars)](https://questlog.cc)",
         after: "Colors, sizes and the rest are in the <options>list of options</options>.",

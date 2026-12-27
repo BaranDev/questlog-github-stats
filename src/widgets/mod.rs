@@ -86,6 +86,8 @@ pub struct Look {
     pub scale: u8,
     /// pixels=chunky: the picture in pixels twice as big (the words keep their own).
     pub chunky: bool,
+    /// mark=off: without the small questlog.cc.
+    pub mark: bool,
 }
 
 impl Default for Look {
@@ -109,6 +111,7 @@ impl Default for Look {
             animate: true,
             scale: 5,
             chunky: false,
+            mark: true,
         }
     }
 }
@@ -250,6 +253,7 @@ fn draw(assets: &Assets, picture: &'static str, look: &Look, words: impl FnOnce(
         movement: look.movement && look.animate,
         themed: look.themed,
         chunky: look.chunky,
+        mark: look.mark.then_some(assets.scene(&look.scene)?.mark(picture)),
     };
     Some(Drawn { layer, backdrop: assets.backdrop(&shot)?, planted: None, animate: look.animate, scale: look.scale })
 }
@@ -394,6 +398,52 @@ mod tests {
         ] {
             let look = Look { hide: all.iter().map(|k| k.to_string()).collect(), ..Default::default() };
             assert!(drawn(&words(w, &look, &sample())).is_empty(), "{w:?}: nothing but the picture");
+        }
+    }
+
+    /// Where the mark's letters are on a card without words.
+    fn mark(a: &Assets, w: Widget, look: &Look) -> HashSet<(usize, usize)> {
+        let nothing = Look { hide: ["title", "current", "best", "total", "goal"].map(String::from).into(), ..look.clone() };
+        let [with, without] = [true, false].map(|mark| {
+            let d = render(a, w, &Look { mark, ..nothing.clone() }, &empty()).unwrap();
+            d.planted.as_ref().map_or_else(|| d.backdrop.first.clone(), |p| p.stand_in(0, &d.backdrop.first))
+        });
+        let ink = |p: [u8; 4]| [p[0], p[1], p[2]] == crate::scene::MARK_INK;
+        (0..with.px.len()).filter(|&i| ink(with.px[i]) && with.px[i] != without.px[i]).map(|i| (i % OW, i / OW)).collect()
+    }
+
+    #[test]
+    fn the_mark_stands_clear_of_every_word() {
+        let a = Assets::embedded().unwrap();
+        let long = "Wide words in WWWW all the way to the other side of it".to_string();
+        let full = UserStats { current_streak: 400, best_streak: 4000, contributions: 123_456, month_runs: vec![30; 12], ..sample() };
+        for w in Widget::ALL {
+            for scene in if w.has_own_painting() { vec!["forest"] } else { a.scene_names() } {
+                let look = Look { scene: scene.into(), ..Default::default() };
+                let mark = mark(&a, w, &look);
+                assert!(mark.len() > 100, "{w:?} {scene}: {} pixels of the mark", mark.len());
+                let all = Look { title: Some(long.clone()), subtitle: Some(long.clone()), note: vec![long.clone(), long.clone()], ..look.clone() };
+                for look in [look.clone(), all.clone(), Look { truncate: false, ..all }] {
+                    let both = drawn(&render(&a, w, &look, &full).unwrap().layer).intersection(&mark).count();
+                    assert_eq!(both, 0, "{w:?} {scene} title {:?}", look.title);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn nobody_stands_under_the_mark() {
+        let a = Assets::embedded().unwrap();
+        for w in Widget::ALL.into_iter().filter(|&w| w != Widget::Forest) {
+            for scene in if w == Widget::Quests { vec!["forest"] } else { a.scene_names() } {
+                for night in [false, true] {
+                    let look = Look { scene: scene.into(), night, mark: false, ..Default::default() };
+                    let mark = mark(&a, w, &look);
+                    let moves = render(&a, w, &look, &sample()).unwrap().backdrop.moves.clone();
+                    let n = mark.iter().filter(|(x, y)| moves[y * OW + x]).count();
+                    assert!(n < 20, "{w:?} {scene} night {night}: {n} moving pixels");
+                }
+            }
         }
     }
 

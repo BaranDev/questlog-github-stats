@@ -4,7 +4,7 @@
 use crate::canvas::{Image, Rgb};
 use crate::card::{Card, Ink, LINE};
 use crate::fmt::{compact, grouped};
-use crate::scene::{Assets, OH, OW};
+use crate::scene::{Assets, Mark, OH, OW};
 use crate::stats::UserStats;
 use crate::widgets::{Drawn, LEFT, Look, head, layer};
 use std::collections::{BTreeSet, HashMap};
@@ -21,6 +21,9 @@ const APART: i64 = 26;
 const FOOT: i64 = 101;
 const FRONT: i64 = 106;
 const COUNTS: i64 = 109;
+/// Where the mark stands, in the sky over the tallest tree and its owl, and the row of the lanterns' words under it.
+const MARK: (i64, i64) = (270, 1);
+const UNDER_MARK: i64 = 12;
 
 /// A sheet of pictures that stand on the same spot of their cell.
 struct Sheet {
@@ -80,6 +83,7 @@ pub struct Planted {
     /// Every color of the picture in light 1 to 4, in colors it already has.
     warm: HashMap<Rgb, [Rgb; 4]>,
     chunky: bool,
+    mark: Option<Mark>,
 }
 
 impl Planted {
@@ -101,7 +105,11 @@ impl Planted {
             *p = [r, g, b, 255];
         }
         let img = Image { w: picture.w, h: picture.h, px };
-        if self.chunky { img.chunky() } else { img }
+        let mut img = if self.chunky { img.chunky() } else { img };
+        if let Some(mark) = &self.mark {
+            mark.draw(&mut img);
+        }
+        img
     }
 }
 
@@ -132,8 +140,9 @@ fn lanterns(runs: &[u32]) -> Vec<i64> {
     runs.iter().map(|&n| i64::from(n / 5).min(6)).collect()
 }
 
-/// Who and what is around these trees. A taller tree has more company, but never more than fits beside it.
-fn neighbors(months: &[(u32, u64)], sizes: &[usize], trees: &Image) -> Vec<Neighbor> {
+/// Who and what is around these trees. A taller tree has more company, but never more than fits beside it. `under_words`:
+/// the lanterns' words reach down to where an owl on the tallest tree would be.
+fn neighbors(months: &[(u32, u64)], sizes: &[usize], trees: &Image, under_words: bool) -> Vec<Neighbor> {
     let top = |x: i64| (0..FOOT).find(|&y| trees.px[y as usize * OW + x as usize][3] != 0).unwrap_or(FOOT);
     let mut out = Vec::new();
     for (i, (&(month, _), &size)) in months.iter().zip(sizes).enumerate() {
@@ -161,7 +170,7 @@ fn neighbors(months: &[(u32, u64)], sizes: &[usize], trees: &Image) -> Vec<Neigh
         if size == BEST {
             add(false, SMOKE, (x + 6, FOOT - 29));
             // on the top, or among the leaves where the words and the balloon are above
-            add(false, OWL, if i > 8 { (x, (x - 1..=x + 1).map(top).min().unwrap_or(FOOT) + 2) } else { (x - 5, FOOT - 31) });
+            add(false, OWL, if i > 8 && !under_words { (x, (x - 1..=x + 1).map(top).min().unwrap_or(FOOT) + 2) } else { (x - 5, FOOT - 31) });
         }
     }
     out
@@ -199,7 +208,7 @@ pub fn draw(assets: &Assets, look: &Look, months: &[(u32, u64)], runs: &[u32], w
     let layer = layer(assets, look, words)?;
     let last = months.last().map_or(12, |m| m.0);
     let moving = look.movement && look.animate;
-    let backdrop = assets.own_backdrop(&format!("forest/{last}"), look.night, moving, false)?;
+    let backdrop = assets.own_backdrop(&format!("forest/{last}"), look.night, moving, false, None)?;
     let sheet = |name: &str, cell| Some(Sheet::new(assets.own_pieces(&format!("forest/{name}"), look.night)?, cell));
     let (all, life) = (sheet("trees", TREE)?, sheet("life", LIFE)?);
     let walk = if moving { Some(sheet("walk", LIFE)?) } else { None };
@@ -213,13 +222,14 @@ pub fn draw(assets: &Assets, look: &Look, months: &[(u32, u64)], runs: &[u32], w
     let colors = [&backdrop.first, &trees, &life.img].iter().flat_map(|img| &img.px).filter(|p| p[3] != 0).map(|p| [p[0], p[1], p[2]]).collect();
     let lanterns = if look.hide.contains("lanterns") { Vec::new() } else { lanterns(runs) };
     let planted = Planted {
-        neighbors: neighbors(months, &sizes, &trees),
+        neighbors: neighbors(months, &sizes, &trees, look.mark && lanterns.iter().any(|&n| n > 0)),
         light: light(&lanterns),
         warm: warm(&colors, look.night),
         trees,
         life,
         walk,
         chunky: look.chunky,
+        mark: assets.mark(look.mark.then_some(MARK)),
     };
     Some(Drawn { layer, backdrop, planted: Some(planted), animate: look.animate, scale: look.scale })
 }
@@ -247,8 +257,13 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
     if lanterns.iter().any(|&n| n > 0) {
         let t = c.letters.fit(look.word("lanterns", "5 days in a row"), false, 64);
         let x = OW as i64 - 7 - c.letters.width(&t, false);
-        c.say(&t, x, 9, Ink::Soft, false);
-        hang(c, x - 7, 9, 1);
+        let y = if look.mark { UNDER_MARK } else { 9 };
+        // a title too long to be big runs all the way over there
+        let title = look.title.as_deref().filter(|t| shown("title") && c.letters.big(t).w as i64 > ROOM);
+        if title.is_none_or(|t| LEFT + c.letters.width(t, true) < x - 14) {
+            c.say(&t, x, y, Ink::Soft, false);
+            hang(c, x - 7, y, 1);
+        }
     }
     let mut y = head(c, look, TITLE, ROOM) - 1;
     let facts = [
@@ -364,6 +379,25 @@ mod tests {
                 let colors: BTreeSet<_> = img.px.iter().collect();
                 assert!(colors.len() <= 256, "{last} night={night}: {} colors", colors.len());
                 assert!(img.px.iter().all(|p| p[3] == 255), "no see-through pixels in a finished card");
+            }
+        }
+    }
+
+    #[test]
+    fn no_word_and_no_mark_is_over_the_owl() {
+        let a = Assets::embedded().unwrap();
+        for best in 0..12 {
+            for runs in [vec![0; 12], vec![5; 12]] {
+                let months = (0..12).map(|i| (i as u32 + 1, if i == best { 900 } else { 100 })).collect();
+                let s = UserStats { months, month_runs: runs, ..sample() };
+                let d = draw_card(&a, Widget::Forest, &Look::default(), &s).unwrap();
+                let planted = d.planted.as_ref().unwrap();
+                let owl = planted.neighbors.iter().find(|n| n.row == OWL).unwrap();
+                let bare = planted.stand_in(0, &d.backdrop.first);
+                for (i, p) in planted.life.cell(OWL, owl.ahead % 8, owl.at) {
+                    assert_eq!(d.layer.px[i][3], 0, "best {best}: words over the owl");
+                    assert!(planted.light[i] > 0 || bare.px[i] == p || d.backdrop.first.px[i][3] != 255, "best {best}: the owl is hidden");
+                }
             }
         }
     }

@@ -27,15 +27,18 @@ export const wiki = {
   gettingStarted: {
     title: "Getting started",
     paste:
-      "Paste this line into your profile README, the repository named after your login (<code>you/you</code>). Change <code>you</code> to your login and <code>forest</code> to any scene. The <builder>profile builder</builder> writes it for you.",
+      "Paste this line into your profile README, the repository named after your login (<code>you/you</code>). Change <code>you</code> to your login and <code>forest</code> to any scene. The <builder>profile builder</builder> writes it for you, starting from the README you have. A click on the card opens questlog.cc.",
     address:
-      "The address reads <code>/login/card/scene/time</code>: <code>/you/streak/castle/night</code> is your streak card in the castle at night. Scene and time are optional. Every other option goes after a <code>?</code>, like <code>/you/languages/forest?langs=3</code>.",
+      "The address reads <code>/login/card/scene/time</code>: <code>/you/streak/castle/night</code> is your streak card in the castle at night. Scene and time are optional; without them you get the forest by day. Every other option goes after a <code>?</code>, like <code>/you/languages/forest?langs=3</code>.",
+    brokenTitle: "A card of another service that no longer loads",
+    broken:
+      "The free server of github-readme-stats is paused, so many READMEs show a broken picture. Load yours into the <builder>profile builder</builder>: it finds the stats, languages, streak and activity graph cards that do not load and swaps them for questlog cards in the same place. By hand it takes a few minutes, see <fix>GitHub readme stats not showing</fix>.",
     nightTitle: "Night for dark mode readers",
     night:
       "GitHub tells the browser whether the reader uses a light or a dark theme. Use the <code><picture></code> tag below and readers in dark mode get the night painting; everyone else gets the day. No script, no setting.",
     dayAlt: "Stats card, forest, by day",
     nightAlt: "Stats card, forest, by night",
-    note: "Anywhere that renders HTML works the same way: a repository README, a wiki or your own site. Where only Markdown images are allowed, use <md/> and pick one time. Decorations switch the same way: put <code>?time=night</code> on the dark one (see <decorations>Decorations</decorations>).",
+    note: "Anywhere that renders HTML works the same way: a repository README, a wiki or your own site. Where only Markdown is allowed, use <md/> and pick one time: add <code>/forest/night</code> for the night. Decorations switch the same way: put <code>?time=night</code> on the dark one (see <decorations>Decorations</decorations>).",
   },
   cards: {
     title: "The six cards",
@@ -71,7 +74,7 @@ export const wiki = {
     visitorsTitle: "Visitors, /visitors",
     visitorsAlt: "A visitors card in the war room scene",
     visitors:
-      "How often this card was loaded: once for each look at your README, and once for each time somebody opens the card itself. It counts looks, not people, and starts with the first one. Bots and the previews on this site do not count. GitHub loads images through its own server, so questlog never learns who looked.",
+      "How often this card was loaded: once for each look at your README, and once for each time somebody opens the card itself. It counts looks, not people, and starts with the first one. Bots and the previews on this site do not count. GitHub loads images through its own server, so questlog never learns who looked. The number is never cached, so every look shows. Like the first three, this card comes in every scene.",
     forestTitle: "Forest, /forest",
     forestAlt: "BaranDev's forest card",
     forest:
@@ -103,7 +106,7 @@ export const wiki = {
   },
   scenes: {
     title: "Every scene, every variation",
-    intro: "Sixteen scenes in four themes, each with the stats, languages and streak cards by day and by night. Every image links to its full size.",
+    intro: "Sixteen scenes in four themes, each with the stats, languages and streak cards by day and by night. The visitors card comes in all of them too. Every image links to its full size.",
     alt: (card: string, scene: string, time: string) => `${card}, ${scene}, ${time}`,
   },
   decorations: {
@@ -120,13 +123,14 @@ export const wiki = {
   options: {
     title: "Options",
     intro:
-      "Every card takes the same options, written after a <code>?</code> in its address. Most people only need <code>scene</code>, <code>time</code> and <code>title</code>, and the <builder>profile builder</builder> sets all of them for you.",
+      "Options go after a <code>?</code> in a card's address, joined with <code>&</code>, and work on every card unless the table says otherwise. Most people only need <code>scene</code>, <code>time</code> and <code>title</code>, and the <builder>profile builder</builder> sets all of them for you.",
     parameter: "Parameter",
     values: "Values",
     default: "Default",
     rows: {
       user: { values: "your GitHub login", default: "required" },
-      scene: { values: "any of the sixteen scenes; /forest and /quests have their own painting" },
+      scene: { values: "any of the sixteen scenes; /forest and /quests have their own painting and take none" },
+      mark: { values: "on, off: the small questlog.cc in a free corner of the card; off takes it away" },
       movement: { values: "on, off: on makes the creatures in the scene walk, hop and fly around" },
       pixels: { values: "fine, chunky: chunky draws the painting in pixels twice as big; the text stays sharp" },
       title: { values: "any text, up to 60 characters", default: "your login on /stats, the card's name on the others, none on /streak" },
@@ -137,8 +141,8 @@ export const wiki = {
       titleColor: { values: "hex RRGGBB or RGB, # optional (as %23)", default: "gold" },
       textColor: { values: "hex, as above: every other word and number", default: "cream" },
       outlineColor: { values: "hex, as above: the dark line around every letter", default: "dark brown" },
-      fire: { values: "classic, themed: themed gives the fire the scene's own colors" },
-      langs: { values: "3, 5: how many languages /languages lists" },
+      fire: { values: "classic, themed: themed gives the fire the scene's own colors; on the cards with a scene" },
+      langs: { values: "3, 5: how many languages /languages lists; only there" },
       hide: { values: "a comma list of keys, of languages on /languages, or of repositories on /quests; title hides the title", default: "nothing hidden" },
       truncate: { values: "true, false: false draws a long subtitle whole instead of trimming it (it may run over the scene)" },
       scale: { values: "1 to 5: the image is 320 x 128 times this" },
@@ -151,6 +155,7 @@ export const wiki = {
       hide: "Leaves rows out; the others move up.",
       hideLangs: "On the languages card, hide takes language names; the next language takes the place.",
       movement: "The creatures walk, hop and fly around. Off by default: they stand where they are and only small things move.",
+      mark: "The card without the small questlog.cc in its corner. It is on by default, so whoever likes your card can find where it comes from; you never have to keep it.",
       animate: "A still image: no flicker and no sparkles, and a smaller file.",
       pixels: "The painting in pixels twice as big, for a bolder retro look. Words, icons and bars stay as they are.",
       labelsLangs: "On the languages card, labels take language names too, plus percent.",
@@ -184,24 +189,26 @@ export const wiki = {
     first:
       "<strong>The first view.</strong> The very first view of a login has nothing to show yet, so the card says “Getting your numbers” for the few seconds the fetch takes.",
     hourly:
-      "<strong>GitHub's hourly limit.</strong> questlog asks GitHub with one token, which has an hourly budget. When it runs out, new logins wait in a queue and the card says how many minutes are left.",
+      "<strong>GitHub's hourly limit.</strong> GitHub lets questlog ask only so much in an hour. When that is used up, new logins wait in a queue and the card says how many minutes are left.",
     private:
       "<strong>Private contributions.</strong> Only public data is shown, unless “Include private contributions on my profile” is on in your GitHub profile settings.",
   },
   selfHosting: {
     title: "Hosting it yourself",
-    intro: "questlog is one Docker image. With your own token, your instance can count your private contributions too. A GitHub App works as well.",
+    intro: "questlog is one Docker image. With your own token, your instance can count your private contributions too. A GitHub App works as well and counts everybody the same way: <selfhosting>SELF-HOSTING.md</selfhosting> has every setting.",
     env: "<code>.env</code> holds a GitHub token (the fine grained kind) that can read public repositories:",
     note: "The server listens on <code>PORT</code> (8080) and keeps its cache in <code>DATA_DIR</code> (<code>/data</code>). Then use your own host in the snippet.",
   },
   faq: {
     title: "FAQ",
     items: [
-      { q: "Does questlog need my token or access to my account?", a: "No. It reads public profile data with its own token. You only paste an image link." },
+      { q: "Does questlog need my token or access to my account?", a: "No. It reads public profile data with access of its own. You only paste an image link." },
       {
         q: "Why do my numbers differ from my profile page?",
         a: "Cards show public data, refreshed every 12 hours. Private work counts only when your profile shares private contributions.",
       },
+      { q: "How do I take questlog.cc off my cards?", a: "Add ?mark=off to a card's address, or switch off \"Show questlog.cc on the card\" in the profile builder, for one card or for all of them. You do not have to give credit on your own profile." },
+      { q: "What happens when someone clicks a card?", a: "It opens questlog.cc. The line you copy here has that link around the card. Without a link, GitHub opens the bare picture." },
       { q: "Can the animals move?", a: "Yes. Add ?movement=on to a card's address and the creatures in its scene walk, hop and fly in a loop. The file is about four times as large, so it is off by default." },
       { q: "Can I use the cards outside GitHub?", a: "Yes. They are plain WebP images, so any page or README that shows images can show them." },
       {
@@ -212,6 +219,7 @@ export const wiki = {
         q: "Is it free?",
         a: "Yes, for noncommercial use such as your own profile, and you do not need to add a credit line. The code is MIT. The paintings are © Cevdet Baran Oral under CC BY-NC 4.0, so commercial use needs written permission: contact@cevdetbaran.com.",
       },
+      { q: "Can I show questlog in a video or an article?", a: "You may show questlog cards and scenes in videos, streams and articles about questlog, also when they earn money. You do not need to ask." },
     ],
   },
 };
