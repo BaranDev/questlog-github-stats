@@ -2,7 +2,7 @@
 
 ## 2.6.3
 
-- **New pictures when a link to questlog is shared.** They show the cards themselves, and every page and guide has its own.
+- **New pictures when a link to questlog is shared.** They are drawn from the scenes as they look today, and every page and guide has its own.
 
 ## 2.6.2
 

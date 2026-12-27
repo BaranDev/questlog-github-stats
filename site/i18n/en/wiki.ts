@@ -4,7 +4,7 @@ export const wiki = {
     description: "How questlog works: the snippet, the six cards, what every number means, fire tiers, all sixteen scenes, every option and the messages.",
     ogTitle: "questlog wiki",
     ogDescription: "Every card, option and scene of questlog.",
-    ogImageAlt: "questlog wiki, with a quests, a visitors, a languages and a streak card",
+    ogImageAlt: "questlog wiki, in a royal library",
   },
   toc: {
     gettingStarted: "Getting started",

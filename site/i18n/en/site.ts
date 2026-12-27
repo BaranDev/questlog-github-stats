@@ -44,7 +44,7 @@ export const meta = {
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
     ogDescription: "Pixel art cards for your GitHub profile README (or any of your documents): stats, languages and streak in 16 living scenes.",
-    ogImageAlt: "questlog: pixel art cards for your GitHub profile. A stats card, a languages card, a streak card and a year drawn as a forest",
+    ogImageAlt: "questlog: pixel art cards for your GitHub profile (or any document), beside a fire in front of a castle",
   },
   builder: {
     title: "GitHub profile README builder with pixel art cards | questlog",
@@ -52,7 +52,7 @@ export const meta = {
       "Write your GitHub profile README, add pixel art cards for your stats, languages and streak, and see it the way GitHub will show it, in light and dark.",
     ogTitle: "questlog profile builder",
     ogDescription: "Your GitHub profile README with pixel art cards, in four steps.",
-    ogImageAlt: "questlog profile builder: a card's settings beside the README they change",
+    ogImageAlt: "questlog profile builder, in a guild hall",
   },
   cards: {
     title: "All cards: GitHub stats in 16 pixel art scenes | questlog",
@@ -60,7 +60,7 @@ export const meta = {
       "Every questlog card in one place: pick a scene and see all of its cards by day and by night, in fine and chunky pixels, with every fire.",
     ogTitle: "All questlog cards",
     ogDescription: "Every card in every scene, time and pixel style.",
-    ogImageAlt: "All 16 questlog scenes, side by side",
+    ogImageAlt: "All questlog cards, in the cloud kingdom",
   },
   status: {
     title: "questlog health: is the service up, and how busy is it",
@@ -68,7 +68,7 @@ export const meta = {
       "Live health of questlog: whether cards are served, whether stats arrive from GitHub, and whether new users get in right now.",
     ogTitle: "questlog health",
     ogDescription: "Live health of the questlog card service.",
-    ogImageAlt: "questlog status, with a stats card in a war room",
+    ogImageAlt: "questlog health, in a war room",
   },
   notFound: { title: "No such page | questlog" },
   adminStatus: { title: "questlog health, every number" },
