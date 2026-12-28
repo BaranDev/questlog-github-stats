@@ -80,7 +80,7 @@ export function GET() {
     `## ${W.faq.title}`,
     ...W.faq.items.map(({ q, a }) => `**${q}** ${a}`),
 
-    ...m.guides.list.flatMap((g) => [`## ${g.title}`, g.answer, `More: ${HOST}/${g.slug}`, ...g.faq.map(({ q, a }) => `**${q}** ${a}`)]),
+    ...m.blog.list.flatMap((g) => [`## ${g.title}`, g.answer, `More: ${HOST}/blog/${g.slug}`, ...g.faq.map(({ q, a }) => `**${q}** ${a}`)]),
   ];
   return new Response(parts.join("\n\n") + "\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
 }

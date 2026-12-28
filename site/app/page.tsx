@@ -1,11 +1,10 @@
 import Footer from "@/components/Footer";
 import Newsletter from "@/components/Newsletter";
 import Home from "@/components/home/Home";
-import JsonLd from "@/components/JsonLd";
+import JsonLd, { AUTHOR } from "@/components/JsonLd";
 import { HOST, REPO } from "@/components/data";
 import { lang, m } from "@/i18n";
 
-const AUTHOR = { "@type": "Person", "@id": `${HOST}/#author`, name: "Cevdet Baran Oral", url: "https://github.com/BaranDev" };
 const ABOUT = {
   "@graph": [
     { "@type": "WebSite", "@id": `${HOST}/#site`, name: m.meta.home.siteName, url: `${HOST}/`, inLanguage: lang, publisher: { "@id": AUTHOR["@id"] } },

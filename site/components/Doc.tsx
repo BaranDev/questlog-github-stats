@@ -1,4 +1,4 @@
-// The parts the wiki and the guides share.
+// The parts the wiki and the blog share.
 import { PreviewHint } from "./Preview";
 import { snap } from "./data";
 import w from "@/app/wiki/wiki.module.css";

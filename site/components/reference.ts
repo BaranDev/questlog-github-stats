@@ -1,4 +1,4 @@
-// The options and row keys the cards take, for the wiki, the guides and llms-full.txt.
+// The options and row keys the cards take, for the wiki, the blog and llms-full.txt.
 import { m } from "@/i18n";
 
 const STATS_KEYS = ["level", "commits", "prs", "repos", "stars", "issues", "reviews", "followers", "contributions"] as const;

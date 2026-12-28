@@ -79,9 +79,9 @@ Banners for README sections need no login: \`![About Me](${HOST}/decorations/rea
 - [Profile builder](${HOST}/builder): edits a GitHub profile README visually and writes the card lines
 - [All cards](${HOST}/cards): every card in every scene, to preview and copy
 
-## Guides
+## Blog
 
-${m.guides.list.map((g) => `- [${g.link}](${HOST}/${g.slug}): ${g.meta.description}`).join("\n")}
+${m.blog.list.map((g) => `- [${g.link}](${HOST}/blog/${g.slug}): ${g.meta.description}`).join("\n")}
 
 ## Optional
 

@@ -2,7 +2,7 @@
 
 Pixel art cards for your GitHub profile (or any of your documents): your stats, your top languages, your streak, your year and what you work on, each in a scene that is alive.
 
-**[Build your profile](https://questlog.cc/builder)** · [All cards](https://questlog.cc/cards) · [Wiki](https://questlog.cc/wiki) · [Status](https://questlog.cc/status)
+**[Build your profile](https://questlog.cc/builder)** · [All cards](https://questlog.cc/cards) · [Wiki](https://questlog.cc/wiki) · [Blog](https://questlog.cc/blog) · [Status](https://questlog.cc/status)
 
 https://github.com/user-attachments/assets/fdb6a5a2-136f-4d81-b978-d4f526b89959
 

@@ -121,8 +121,14 @@ impl<F: Fetcher> App<F> {
 }
 
 /// The site's pages: /wiki is static/wiki.html, and /wiki/ redirects to it.
-const PAGES: [&str; 13] = [
+const PAGES: [&str; 14] = [
     "wiki", "builder", "status", "cards", "privacy", "newsletter", "newsletter/unsubscribe",
+    "blog", "blog/github-stats-card", "blog/github-streak-card", "blog/github-languages-card", "blog/readme-banners",
+    "blog/github-profile-readme", "blog/github-readme-stats-not-working",
+];
+
+/// Posts that had an address of their own before the blog. Links to them are out in the world, so they redirect for good.
+const MOVED: [&str; 6] = [
     "github-stats-card", "github-streak-card", "github-languages-card", "readme-banners", "github-profile-readme",
     "github-readme-stats-not-working",
 ];
@@ -134,7 +140,12 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
             .route(&format!("/{p}"), get(move || async move { static_file(&format!("{p}.html"), PAGE) }))
             .route(&format!("/{p}/"), get(move || async move { Redirect::permanent(&format!("/{p}")) }));
     }
-    for f in ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt"] {
+    for p in MOVED {
+        for old in [format!("/{p}"), format!("/{p}/")] {
+            r = r.route(&old, get(move || async move { Redirect::permanent(&format!("/blog/{p}")) }));
+        }
+    }
+    for f in ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "blog/feed.xml"] {
         r = r.route(&format!("/{f}"), get(move || async move { static_file(f, PAGE) }));
     }
     r
@@ -568,10 +579,11 @@ mod tests {
         for p in PAGES {
             // the page under /newsletter is for the link in the emails, not for a search engine
             let listed = sitemap.contains(&format!("<loc>https://questlog.cc/{p}</loc>"));
-            assert_eq!(listed, !p.contains('/'), "{p} in the sitemap");
+            assert_eq!(listed, p != "newsletter/unsubscribe", "{p} in the sitemap");
         }
         for (path, ct, has) in [("/robots.txt", "text/plain; charset=utf-8", "Sitemap: https://questlog.cc/sitemap.xml"),
             ("/sitemap.xml", "application/xml; charset=utf-8", "<loc>https://questlog.cc/wiki</loc>"),
+            ("/blog/feed.xml", "application/xml; charset=utf-8", "<link>https://questlog.cc/blog/readme-banners</link>"),
             ("/llms.txt", "text/plain; charset=utf-8", "https://questlog.cc/llms-full.txt"),
             ("/llms-full.txt", "text/plain; charset=utf-8", "`title_color`")] {
             let (st, got, _, body) = raw(&format!("{base}{path}")).await;
@@ -601,8 +613,17 @@ mod tests {
         }
         let res = http.get(format!("{base}/wiki/")).send().await.unwrap();
         assert_eq!((res.status().as_u16(), res.headers()["location"].to_str().unwrap()), (308, "/wiki"));
+        for p in MOVED {
+            for old in [format!("/{p}"), format!("/{p}/")] {
+                let res = http.get(format!("{base}{old}")).send().await.unwrap();
+                assert_eq!((res.status().as_u16(), res.headers()["location"].to_str().unwrap()), (308, format!("/blog/{p}").as_str()), "{old}");
+            }
+            assert!(PAGES.contains(&format!("blog/{p}").as_str()), "{p} leads to a page");
+        }
         let res = http.get(format!("{base}/wiki/stats")).send().await.unwrap();
         assert_eq!(res.headers()["content-type"], "image/webp", "a login named like a page still has its cards");
+        let res = http.get(format!("{base}/blog/stats")).send().await.unwrap();
+        assert_eq!(res.headers()["content-type"], "image/webp", "also the login blog");
     }
 
     #[tokio::test]

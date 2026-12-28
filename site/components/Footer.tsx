@@ -14,14 +14,15 @@ export default function Footer() {
           <a href="/#scenes">{m.site.footer.scenes}</a>
           <a href="/cards">{m.site.footer.allCards}</a>
           <a href="/wiki">{m.site.footer.wiki}</a>
+          <a href="/blog">{m.blog.label}</a>
           <a href="/newsletter">{m.site.footer.newsletter}</a>
           <a href="/status">{m.site.footer.health}</a>
           <a href="/privacy">{m.site.footer.privacy}</a>
           <a href={REPO}>{m.site.footer.github}</a>
         </nav>
-        <nav aria-label={m.guides.label}>
-          {m.guides.list.map((g) => (
-            <a key={g.slug} href={`/${g.slug}`}>
+        <nav aria-label={m.blog.label}>
+          {m.blog.list.map((g) => (
+            <a key={g.slug} href={`/blog/${g.slug}`}>
               {g.link}
             </a>
           ))}
