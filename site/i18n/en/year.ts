@@ -15,6 +15,7 @@ export const year = {
     login: "Your GitHub login",
     play: "Play my year",
     empty: "Type your GitHub login first.",
+    first: "Press Play my year first.",
     invalid: "That is not a GitHub login. Use letters, numbers and hyphens, like octocat.",
   },
   status: {

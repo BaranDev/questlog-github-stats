@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1
+
+- On [questlog.cc/year](https://questlog.cc/year), **Save the video** and **Copy the link to this year** ask for your login first. With an empty field they gave you the example's.
+
 ## 2.8.0
 
 - **Your GitHub year, played as a song: [questlog.cc/year](https://questlog.cc/year).** Type a login and watch the last twelve months. Every day with a contribution plays the next step of a famous tune, throws its square into the fire and moves the year on, through a different place each month. Keep going and bass, chords, drums and bells join in. Take a week off and the music stops until you are back.
