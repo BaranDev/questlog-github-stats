@@ -9,7 +9,7 @@ const F = N.form;
 const LOOKS_RIGHT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The page a form is on, kept with the address so the admin page can show where readers come from. */
-type Where = "home" | "builder" | "cards" | "wiki" | "guide" | "newsletter";
+type Where = "home" | "builder" | "cards" | "year" | "wiki" | "guide" | "newsletter";
 
 /** The sign-up form. The address is on the list at once, and gets a welcome email. */
 export function SignUp({ place }: { place: Where }) {

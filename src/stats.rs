@@ -69,6 +69,12 @@ pub struct UserStats {
     pub month_runs: Vec<u32>,
     #[serde(default)]
     pub recent: Vec<Recent>,
+    /// Contributions on each of the last 365 days, oldest first, and the day number of the newest. For the film at
+    /// /year; no card shows them. Empty in what versions before 2.8 saved.
+    #[serde(default)]
+    pub year: Vec<u32>,
+    #[serde(default)]
+    pub year_to: i64,
     /// How often the visitors card was shown and since when, set for the card (server::cards) and never saved.
     #[serde(default, skip_serializing)]
     pub visits: u64,
@@ -145,6 +151,18 @@ pub fn month_runs(days: &HashMap<i64, u64>, today: i64) -> Vec<u32> {
     month_starts(today).windows(2).map(longest).collect()
 }
 
+/// How many days the film at /year covers.
+pub const YEAR: i64 = 365;
+
+/// Contributions on each of the last 365 days, oldest first, and the newest of them: today, or tomorrow where it has
+/// begun and already has a contribution.
+pub fn year(days: &HashMap<i64, u64>, now: u64) -> (Vec<u32>, i64) {
+    let (_, latest) = todays(now);
+    let to = if days.get(&latest).is_some_and(|&n| n > 0) { latest } else { day_of(now) };
+    let on = |d: i64| days.get(&d).copied().unwrap_or(0).min(u64::from(u32::MAX)) as u32;
+    ((to - YEAR + 1..=to).map(on).collect(), to)
+}
+
 /// Top languages by code size across repos, as (name, share of the total). Ties sort by name.
 pub fn languages(repos: &[RawRepo], top: usize) -> Vec<(String, f64)> {
     let mut sizes: HashMap<&str, u64> = HashMap::new();
@@ -164,6 +182,7 @@ pub fn derive(raw: &RawUser, now: u64) -> UserStats {
     let contributions = days.values().sum();
     let (level, xp) = level(contributions);
     let (current_streak, best_streak) = streaks(&days, todays(now));
+    let (year, year_to) = year(&days, now);
     UserStats {
         login: raw.login.to_lowercase(),
         name: raw.login.clone(),
@@ -185,6 +204,8 @@ pub fn derive(raw: &RawUser, now: u64) -> UserStats {
         visits: 0,
         visits_since: 0,
         recent: raw.recent.clone(),
+        year,
+        year_to,
         fetched_at: now,
     }
 }
@@ -253,6 +274,17 @@ mod tests {
         assert_eq!(runs.len(), 12);
         assert_eq!(runs[10..], [4, 5], "the run over New Year is four days in December and three in January");
         assert_eq!(runs[..10], [0; 10]);
+    }
+
+    #[test]
+    fn the_year_is_the_last_365_days() {
+        let noon = |y, m, d| day(y, m, d) as u64 * 86400 + 12 * 3600;
+        let days = by_day(&[year(&[((2025, 1, 19), 9), ((2025, 1, 21), 1), ((2026, 1, 20), 3), ((2026, 1, 21), 2)])]);
+        let (y, to) = super::year(&days, noon(2026, 1, 20));
+        assert_eq!((y.len(), to), (365, day(2026, 1, 21)), "the 21st has begun in Tokyo and has a contribution");
+        assert_eq!((y[0], y[363], y[364]), (0, 3, 2));
+        let (y, to) = super::year(&days, day(2026, 1, 20) as u64 * 86400);
+        assert_eq!((to, y[0], y[364]), (day(2026, 1, 20), 1, 3), "it is the 21st nowhere yet");
     }
 
     #[test]

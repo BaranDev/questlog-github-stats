@@ -16,6 +16,7 @@ const ATTRIBUTIONS: [string, string, Tags][] = [
   [A.scaly.what, A.scaly.credit, { ccbysa: (c) => <a href="https://creativecommons.org/licenses/by-sa/4.0/">{c}</a> }],
   [A.silkscreen.what, A.silkscreen.credit, { ofl: (c) => <a href={OFL}>{c}</a> }],
   [A.colors.what, A.colors.credit, { linguist: (c) => <a href="https://github.com/github-linguist/linguist">{c}</a> }],
+  [A.songs.what, A.songs.credit, {}],
   [A.software.what, A.software.credit, {}],
 ];
 

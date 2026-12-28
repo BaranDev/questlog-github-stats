@@ -23,8 +23,8 @@ export const privacy = {
       id: "kept",
       title: "What questlog keeps",
       body: [
-        "<strong>Public GitHub numbers.</strong> When a card for a login is asked for, questlog reads that login's public numbers from GitHub (commits, pull requests, issues, reviews, stars, followers, languages and contribution days), and the names, main languages and last push dates of the public repositories it pushed to last. It saves them to draw the card. They are read again every 12 hours while the card is in use, and deleted after 30 days with no request.",
-        "<strong>Who has used it.</strong> A list only the owner sees: each login a card was made for, the card addresses asked for, when they were first and last asked for, and whether the card sits in a README or was opened in a browser. Bots are left out. It shows how many people use questlog. Each entry is deleted 12 months after its last request.",
+        "<strong>Public GitHub numbers.</strong> When a card for a login is asked for, questlog reads that login's public numbers from GitHub (commits, pull requests, issues, reviews, stars, followers, languages, contribution days, and how many contributions each of the last 365 days had), and the names, main languages and last push dates of the public repositories it pushed to last. It saves them to draw the card, or to play the film on the year page. They are read again every 12 hours while the card is in use, and deleted after 30 days with no request.",
+        "<strong>Who has used it.</strong> A list only the owner sees: each login a card or a year film was asked for, the card addresses asked for, when they were first and last asked for, and whether the card sits in a README or was opened in a browser. Bots are left out. It shows how many people use questlog. Each entry is deleted 12 months after its last request.",
         "<strong>Visits.</strong> For a login whose visitors card is used, one number: how often the card was loaded, with the days it started and was last loaded. Nothing about who looked. It is deleted a year after the last look, or together with the login.",
         "<strong>Decorations.</strong> For banners made without a login, only the banner's address is kept, with no name attached.",
         "<strong>Server logs.</strong> Each request's address, time and answer, the kind of client (such as a browser on Windows, or GitHub's image proxy), the country Cloudflare reports, and Cloudflare's request id. They help keep the service running and find faults. The log has a fixed size, so old lines are overwritten, usually within a few weeks.",
@@ -54,6 +54,7 @@ export const privacy = {
       title: "In your browser",
       body: [
         "The profile builder keeps your draft in your browser's local storage, on your device only. Start over deletes it. If you use the day and night switch, your choice is kept there too.",
+        "The video on the year page is made in your browser from those numbers. It is not uploaded.",
         "To look up a login and its profile README, the builder asks GitHub directly from your browser (api.github.com, raw.githubusercontent.com, and github.com for avatars). Those requests are covered by <gh>GitHub's privacy statement</gh>.",
         "The builder's preview shows your README with its pictures. Pictures from other sites, such as badges or the cards of another service, load straight from those sites, so they see your IP address.",
       ],

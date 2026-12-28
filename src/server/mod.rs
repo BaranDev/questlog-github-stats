@@ -4,6 +4,7 @@ mod admin;
 mod cards;
 mod newsletter;
 mod pages;
+mod year;
 
 pub use admin::Access;
 use admin::{Outcome, admin_allow, admin_health, admin_people, admin_remove, admin_status};
@@ -121,8 +122,8 @@ impl<F: Fetcher> App<F> {
 }
 
 /// The site's pages: /wiki is static/wiki.html, and /wiki/ redirects to it.
-const PAGES: [&str; 14] = [
-    "wiki", "builder", "status", "cards", "privacy", "newsletter", "newsletter/unsubscribe",
+const PAGES: [&str; 15] = [
+    "wiki", "builder", "year", "status", "cards", "privacy", "newsletter", "newsletter/unsubscribe",
     "blog", "blog/github-stats-card", "blog/github-streak-card", "blog/github-languages-card", "blog/readme-banners",
     "blog/github-profile-readme", "blog/github-readme-stats-not-working",
 ];
@@ -157,6 +158,7 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/admin/people/{login}/allow", axum::routing::post(admin_allow::<F>))
         .route("/admin/newsletter", get(newsletter::admin_newsletter::<F>))
         .route("/admin/newsletter/{what}", axum::routing::post(newsletter::admin_newsletter_do::<F>))
+        .route("/api/year/{login}", get(year::year::<F>))
         .route("/api/newsletter/subscribe", axum::routing::post(newsletter::subscribe::<F>))
         .route("/api/newsletter/unsubscribe", axum::routing::post(newsletter::unsubscribe::<F>))
         .route("/api/newsletter/unsubscribe/one-click", axum::routing::post(newsletter::one_click::<F>))
@@ -254,6 +256,7 @@ fn describe(kind: &str) -> &str {
         "busy" => "busy card",
         "failed" => "\"GitHub is not answering\" (fetches for this user keep failing)",
         "error" => "error card (bad options in the address)",
+        "year" => "a year of contributions for the film",
         "removed" => "\"not shown\" (removed at the person's request)",
         k => k,
     }
@@ -525,6 +528,45 @@ mod tests {
         }
     }
 
+    /// Status, X-Questlog and the JSON of a year.
+    async fn year_of(base: &str, login: &str) -> (u16, String, serde_json::Value) {
+        let res = reqwest::get(format!("{base}/api/year/{login}")).await.unwrap();
+        let kind = res.headers()["x-questlog"].to_str().unwrap().to_string();
+        assert_eq!(res.headers()["cache-control"], NO_CACHE);
+        (res.status().as_u16(), kind, res.json().await.unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_year_for_the_film() {
+        let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
+        let to = crate::dates::day_of(now_secs());
+        let raw = RawUser {
+            login: "OctoCat".into(),
+            repos: vec![crate::stats::RawRepo { stars: 0, languages: vec![("Rust".into(), 10)] }],
+            years: vec![crate::stats::RawYear { days: vec![(to - 364, 2), (to, 5)], ..Default::default() }],
+            ..Default::default()
+        };
+        let new = derive(&raw, now_secs());
+        app.store.put(UserStats { year: vec![], ..new.clone() }).unwrap();
+        let (st, kind, j) = year_of(&base, "octocat").await;
+        assert_eq!((st, kind.as_str(), j["wait"].is_u64()), (202, "placeholder", true), "saved before there were years");
+        assert_eq!(app.queue.refresh_len(), 1);
+        app.store.put(new).unwrap();
+        let (st, kind, j) = year_of(&base, "OCTOCAT").await;
+        assert_eq!((st, kind.as_str()), (200, "year"));
+        assert_eq!((j["name"].as_str(), j["languages"][0].as_str(), j["days"].as_array().map(Vec::len)), (Some("OctoCat"), Some("Rust"), Some(365)));
+        let (y, m, d) = crate::dates::civil_from_days(to - 364);
+        assert_eq!((j["from"].as_str(), &j["days"][0], &j["days"][364]), (Some(format!("{y}-{m:02}-{d:02}").as_str()), &2.into(), &5.into()));
+        assert_eq!(year_of(&base, "somebody-new").await.0, 202, "queued like a first card");
+        assert_eq!(app.queue.len(), 1);
+        for bad in ["-x", "a_b", "%C3%A9"] {
+            assert_eq!(year_of(&base, bad).await.0, 400, "{bad}");
+        }
+        app.store.people.block("octocat");
+        app.store.forget("octocat");
+        assert_eq!((year_of(&base, "octocat").await.0, year_of(&base, "octocat").await.1.as_str()), (403, "removed"));
+    }
+
     #[test]
     fn a_fresh_card_is_cached_until_its_refresh() {
         assert_eq!(ready(1000, 1000), "public, max-age=43200, stale-while-revalidate=86400");
@@ -634,7 +676,11 @@ mod tests {
             assert_eq!((st, ct.as_str(), cc.as_str()), (200, "image/webp", ASSET), "{f}");
             assert_eq!(dims(&body), (320, 128), "{f}");
         }
-        for bad in ["/art/decorations/stats.webp", "/art/castle/stats.png", "/art/castle/scene.json", "/art/castle/stats-move.webp",
+        for f in ["streak-none-move.webp", "streak-bonfire-night-move.webp"] {
+            let (st, ct, cc, body) = raw(&format!("{base}/art/war-room/{f}")).await;
+            assert_eq!((st, ct.as_str(), cc.as_str(), dims(&body)), (200, "image/webp", ASSET, (320, 48 * 128)), "{f}");
+        }
+        for bad in ["/art/decorations/stats.webp", "/art/castle/stats.png", "/art/castle/scene.json", "/art/castle/stats-move.webp", "/art/castle/streak-huge-move.webp",
             "/art/castle/nope.webp", "/art/nowhere/stats.webp", "/art/castle"] {
             assert_eq!(raw(&format!("{base}{bad}")).await.0, 404, "{bad}");
         }

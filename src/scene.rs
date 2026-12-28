@@ -15,6 +15,11 @@ use std::sync::{Arc, Mutex, RwLock};
 pub mod embedded {
     include!(concat!(env!("OUT_DIR"), "/art_files.rs"));
 }
+/// A painting as it is saved under art/, "forest/streak-small-move.webp".
+pub fn file(name: &str) -> Option<&'static [u8]> {
+    embedded::FILES.iter().find(|(n, _)| *n == name).map(|(_, bytes)| *bytes)
+}
+
 static TEXT_FONT: &[u8] = include_bytes!("../fonts/Tiny5-Regular.ttf");
 
 pub const OW: usize = 320;

@@ -169,6 +169,8 @@ pub fn shown(w: Widget, s: UserStats, now: u64) -> UserStats {
             months: Vec::new(),
             month_runs: Vec::new(),
             recent: Vec::new(),
+            year: Vec::new(),
+            year_to: 0,
             fetched_at: 0,
             visits: 0,
             visits_since: 0,
@@ -329,6 +331,8 @@ pub fn sample() -> UserStats {
             .into(),
         visits: 1248,
         visits_since: NOW - 40 * 86400,
+        year: vec![1; 365],
+        year_to: 20_000,
         fetched_at: 0,
     }
 }
@@ -452,7 +456,7 @@ mod tests {
         for w in Widget::ALL {
             let s = UserStats { fetched_at: 7, ..sample() };
             assert_eq!(words(w, &Look::default(), &shown(w, s.clone(), NOW)), words(w, &Look::default(), &s), "{w:?}");
-            assert_eq!(shown(w, s, NOW), shown(w, UserStats { fetched_at: 8, ..sample() }, NOW + 60), "{w:?}: a refresh with the same numbers");
+            assert_eq!(shown(w, s, NOW), shown(w, UserStats { fetched_at: 8, year: vec![2; 365], year_to: 20_001, ..sample() }, NOW + 60), "{w:?}: a refresh with the same numbers");
         }
         let old = UserStats { name: String::new(), ..sample() };
         assert_eq!(shown(Widget::Stats, old, NOW).name, "barandev", "saved before names were kept");

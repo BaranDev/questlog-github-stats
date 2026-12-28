@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.0
+
+- **Your GitHub year, played as a song: [questlog.cc/year](https://questlog.cc/year).** Type a login and watch the last twelve months. Every day with a contribution plays the next step of a famous tune, throws its square into the fire and moves the year on, through a different place each month. Keep going and bass, chords, drums and bells join in. Take a week off and the music stops until you are back.
+- **Six songs, picked by your top language:** Turkish March, In the Hall of the Mountain King, Für Elise, Ode to Joy, The Entertainer and Greensleeves. You can play any of them.
+- **Save it as a video** for a phone, a post or a wide screen. It is made in your browser, and nothing is uploaded.
+- Smaller share pictures.
+
 ## 2.7.0
 
 - **A blog.** The guides moved to [questlog.cc/blog](https://questlog.cc/blog) and became posts, with a date, an author, how long each takes to read, and what to read next. The old addresses lead to the new ones.

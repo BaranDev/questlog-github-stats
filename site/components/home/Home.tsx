@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Music } from "lucide-react";
 import Pic from "../Pic";
 import Place from "../Place";
 import { LOGIN } from "../builder/cards";
@@ -97,6 +97,10 @@ export default function Home() {
             </a>
             <a className="btn btn-ghost" href="#yours">
               {H.hero.see}
+            </a>
+            <a className="btn btn-ghost" href="/year">
+              <Music aria-hidden="true" />
+              {H.hero.year}
             </a>
           </p>
         </section>

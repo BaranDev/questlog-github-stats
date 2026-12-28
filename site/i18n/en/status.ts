@@ -276,9 +276,13 @@ export const attributions = {
     what: "Language colors",
     credit: "Adapted from <linguist>GitHub Linguist</linguist> (MIT).",
   },
+  songs: {
+    what: "Songs",
+    credit: "The tunes on the year page are old enough to belong to everyone: Mozart, Beethoven, Grieg, Joplin and an English folk song. questlog plays them itself, so you can post your video anywhere.",
+  },
   software: {
     what: "Software",
     credit:
-      "The card server uses axum, tokio, reqwest, serde, lettre, jsonwebtoken, gif, png, webp and skrifa (MIT or Apache 2.0), and libwebp by Google (BSD 3-Clause). The site uses Next.js, React, marked and github-markdown-css (MIT), DOMPurify (Apache 2.0 or MPL 2.0), and Lucide icons (ISC).",
+      "The card server uses axum, tokio, reqwest, serde, lettre, jsonwebtoken, gif, png, webp and skrifa (MIT or Apache 2.0), and libwebp by Google (BSD 3-Clause). The site uses Next.js, React, marked and github-markdown-css (MIT), DOMPurify (Apache 2.0 or MPL 2.0), Mediabunny (MPL 2.0), and Lucide icons (ISC).",
   },
 };

@@ -26,7 +26,7 @@ const PER_NETWORK: usize = 5;
 const PER_MAILBOX: usize = 3;
 /// Failures in a row that stop a letter: then it is the mail server, not an address.
 const GIVE_UP: u32 = 3;
-const WHERE: [&str; 8] = ["home", "builder", "cards", "wiki", "guide", "newsletter", "status", "footer"];
+const WHERE: [&str; 9] = ["home", "builder", "cards", "year", "wiki", "guide", "newsletter", "status", "footer"];
 
 /// The MAIL_* settings.
 pub struct Settings {

@@ -35,8 +35,16 @@ pub(super) fn static_file(path: &str, cache: &'static str) -> Response {
 }
 
 /// A scene without words, for the pages: `<scene>/<picture>[-night].webp`, standing still, one of the scene's PICTURES.
+/// A picture of the fire also comes as `<picture>[-night]-move.webp`, its 48 moments under one another, for the film at
+/// /year.
 pub(super) async fn art<F: Fetcher>(State(app): State<Arc<App<F>>>, Path((scene, file)): Path<(String, String)>) -> Response {
     let name = file.strip_suffix(".webp").unwrap_or("");
+    if name.starts_with("streak-") && name.ends_with("-move") {
+        return match crate::scene::file(&format!("{scene}/{file}")) {
+            Some(bytes) => ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, ASSET)], bytes).into_response(),
+            None => (StatusCode::NOT_FOUND, "not found").into_response(),
+        };
+    }
     let day = name.strip_suffix("-night").unwrap_or(name);
     let picture = crate::scene::PICTURES.into_iter().find(|&p| p == day);
     let shot = picture.map(|picture| Shot { scene, picture, night: name != day, movement: false, themed: false, chunky: false, mark: None });
