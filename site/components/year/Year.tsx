@@ -35,6 +35,7 @@ export default function Year({ alphabet }: { alphabet: string }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
 
   const screen = useRef<HTMLCanvasElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const audio = useRef<AudioContext | null>(null);
   const music = useRef<{ key: string; buffer: Promise<AudioBuffer> } | null>(null);
   const playing = useRef<{ src: AudioBufferSourceNode; stop: () => void } | null>(null);
@@ -211,8 +212,19 @@ export default function Year({ alphabet }: { alphabet: string }) {
     void begin(film, state === "paused" ? frame.current : 0);
   };
 
+  /** The demo is on until somebody asks for a year, and nobody wants to keep that one: asks for a login instead. */
+  const theirs = () => {
+    const name = clean(typed);
+    if (own || name.toLowerCase() === DEMO_USER.toLowerCase()) return true;
+    // asked for already: the line under the field says how that is going
+    const asked = name.toLowerCase() === login.toLowerCase();
+    setWrong(!name ? Y.form.empty : !LOGIN.test(name) ? Y.form.invalid : asked ? "" : Y.form.first);
+    field.current?.focus();
+    return false;
+  };
+
   const make = async () => {
-    if (!film || !timing || !data || !letters) return;
+    if (!film || !timing || !data || !letters || !theirs()) return;
     if (state === "playing") press();
     const stop = (stopSaving.current = new AbortController());
     setSaving(0);
@@ -233,6 +245,7 @@ export default function Year({ alphabet }: { alphabet: string }) {
   };
 
   const copy = async () => {
+    if (!theirs()) return;
     try {
       await navigator.clipboard.writeText(`${HOST}/year?u=${data?.name}`);
       setCopied("yes");
@@ -262,6 +275,7 @@ export default function Year({ alphabet }: { alphabet: string }) {
             <div className={s.row}>
               <input
                 id="year-login"
+                ref={field}
                 className="well"
                 value={typed}
                 onChange={(e) => {
