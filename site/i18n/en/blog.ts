@@ -1,6 +1,7 @@
-// The guide pages: one per thing people look for (a stats card, a streak card, a languages card, banners, how to make
-// a profile README). Each is a list of blocks that components/Guide.tsx draws in order. `show` names the pictures or
-// table a block ends with. Tags in the texts: <code>, <strong> and the links listed in components/tags.tsx.
+// The blog: one post per thing people look for (a stats card, a streak card, a languages card, banners, how to make a
+// profile README). Each is a list of blocks that components/Post.tsx draws in order. `show` names the pictures or table a
+// block ends with. Tags in the texts: <code>, <strong> and the links listed in components/tags.tsx. The server lists the
+// same addresses in PAGES (src/server/mod.rs).
 
 export type Block = {
   id: string;
@@ -13,9 +14,12 @@ export type Block = {
   show?: "rows" | "dayNight" | "fires" | "scenes" | "banners" | "cards";
 };
 
-export type Guide = {
+export type Post = {
   slug: string;
-  /** The link to it in the footer. */
+  /** The day it came out, and the day its content last changed. Search engines only trust a date that is true. */
+  published: string;
+  updated: string;
+  /** Its short name, for links. */
   link: string;
   widget?: "stats" | "languages" | "streak";
   meta: { title: string; description: string; ogTitle: string };
@@ -47,18 +51,20 @@ const byBuilder =
 const darkText =
   "Every scene is painted by day and by night. With GitHub's <code><picture></code> tag, readers in dark mode get the night painting and everyone else gets the day.";
 
-const list: Guide[] = [
+const list: Post[] = [
   {
     slug: "github-stats-card",
+    published: "2026-12-23",
+    updated: "2026-12-28",
     link: "GitHub stats card",
     widget: "stats",
     meta: {
-      title: "GitHub stats card for your README, in pixel art | questlog",
+      title: "How to add a GitHub stats card to your README | questlog",
       description:
         "Show your GitHub stats on your profile README with one line of Markdown: level, commits, PRs, stars and reviews in 16 pixel art scenes. Free, no token.",
-      ogTitle: "GitHub stats card for your README",
+      ogTitle: "How to add a GitHub stats card to your README",
     },
-    title: "GitHub stats card for your README",
+    title: "How to add a GitHub stats card to your README",
     answer:
       "The questlog stats card is a free image that shows your public GitHub numbers in a pixel art scene: your level, commits, pull requests, repositories, stars, issues, reviews, followers and total contributions. You add it to a README with one line of Markdown. There is no token to create and no GitHub Action to run, because questlog reads the public numbers and draws the card on its own server. The numbers are refreshed every 12 hours.",
     blocks: [
@@ -126,15 +132,17 @@ const list: Guide[] = [
   },
   {
     slug: "github-streak-card",
+    published: "2026-12-23",
+    updated: "2026-12-28",
     link: "GitHub streak card",
     widget: "streak",
     meta: {
-      title: "GitHub streak card with a fire that grows | questlog",
+      title: "How to add a GitHub streak card to your README | questlog",
       description:
         "Show your GitHub contribution streak on your README: current streak, best streak and total contributions beside a pixel art fire that grows. Free, no token.",
-      ogTitle: "GitHub streak card for your README",
+      ogTitle: "How to add a GitHub streak card to your README",
     },
-    title: "GitHub streak card for your README",
+    title: "How to add a GitHub streak card to your README",
     answer:
       "The questlog streak card is a free image for your README that shows your current GitHub contribution streak, your best streak ever and your total contributions, beside a pixel art fire that grows with the streak. The fire is smoking ashes at 0 days, a small flame from day 1, a steady flame from day 7 and a bonfire from day 30. You add it with one line of Markdown, with no token and no GitHub Action, and it is refreshed every 12 hours.",
     blocks: [
@@ -196,15 +204,17 @@ const list: Guide[] = [
   },
   {
     slug: "github-languages-card",
+    published: "2026-12-23",
+    updated: "2026-12-28",
     link: "GitHub top languages card",
     widget: "languages",
     meta: {
-      title: "GitHub top languages card for your README | questlog",
+      title: "GitHub top languages card: add it to your README | questlog",
       description:
         "Show your most used languages on your GitHub profile: your top 3 or top 5 by code, each with its color and share, in 16 pixel art scenes. Free, no token.",
-      ogTitle: "GitHub top languages card for your README",
+      ogTitle: "How to show your top languages on your GitHub README",
     },
-    title: "GitHub top languages card for your README",
+    title: "How to show your top languages on your GitHub README",
     answer:
       "The questlog languages card is a free image for your README that lists your top three or top five programming languages in a pixel art scene. Languages are ranked by the amount of code in the public repositories you own, with forks left out. Each one has its GitHub color and its share of all your code, and one bar shows them all to scale. You add it with one line of Markdown, with no token and no GitHub Action, and it is refreshed every 12 hours.",
     blocks: [
@@ -262,6 +272,8 @@ const list: Guide[] = [
   },
   {
     slug: "readme-banners",
+    published: "2026-12-23",
+    updated: "2026-12-28",
     link: "README banners",
     meta: {
       title: "Pixel art banners for your GitHub README | questlog",
@@ -314,6 +326,8 @@ const list: Guide[] = [
   },
   {
     slug: "github-profile-readme",
+    published: "2026-12-23",
+    updated: "2026-12-28",
     link: "How to make a profile README",
     meta: {
       title: "How to make a GitHub profile README | questlog",
@@ -407,26 +421,27 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
   },
   {
     slug: "github-readme-stats-not-working",
+    published: "2026-12-27",
+    updated: "2026-12-28",
     link: "GitHub readme stats not showing",
     meta: {
-      title: "GitHub readme stats not showing? Why, and how to fix it | questlog",
+      title: "GitHub readme stats not showing? How to fix it | questlog",
       description:
-        "The free github-readme-stats server is paused, so stats cards show as broken pictures. How to check yours, and how to get cards back in your profile README.",
-      ogTitle: "GitHub readme stats not showing? Why, and how to fix it",
+        "Is your github-readme-stats card a broken picture or a 503 error? Your README is fine, the server behind the card is off. Swap the card in a few clicks.",
+      ogTitle: "GitHub readme stats not showing? How to fix it",
     },
-    title: "GitHub readme stats not showing",
+    title: "GitHub readme stats not showing? How to fix it",
     answer:
-      "If the stats card in your GitHub profile shows as a broken picture, your README is most likely fine and the server behind the card is not. The free server of github-readme-stats, github-readme-stats.vercel.app, is paused and answers every card with error 503 (checked on December 28, 2026). Point the picture to a server that runs and your profile has a card again.",
+      "If the stats card in your GitHub profile shows as a broken picture, your README is most likely fine and the server behind the card is not. Cards from github-readme-stats.vercel.app stopped loading because that server is switched off. Swap the card for a questlog card and your profile shows your numbers again. It takes a few clicks, with no token and no setup.",
     blocks: [
       {
         id: "check",
         title: "Check what is broken",
         steps: [
           "Open your profile, right-click the broken picture and open it in a new tab. Or copy its address from your README.",
-          "<strong>DEPLOYMENT_PAUSED</strong> or <strong>DEPLOYMENT_DISABLED</strong> means the server is switched off. Nothing you change in the address helps.",
+          "<strong>DEPLOYMENT_PAUSED</strong> or <strong>DEPLOYMENT_DISABLED</strong> means the server is switched off, so swap the card.",
           "A card that says <strong>Something went wrong</strong> means the server runs but could not read your numbers. Wait a while and look again.",
         ],
-        after: "github-profile-trophy.vercel.app is switched off as well. People collect what they know in <outage>the issue on GitHub</outage>.",
       },
       {
         id: "swap",
@@ -442,32 +457,19 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       {
         id: "by-hand",
         title: "Or change the address by hand",
-        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>. The activity graph had an outage too and loads again (checked on December 28, 2026), so change that one only if you like the forest better."],
+        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>."],
         code: `github-readme-stats.vercel.app/api?username=you
   -> https://questlog.cc/you/stats
 
 github-readme-stats.vercel.app/api/top-langs/?username=you
-  -> https://questlog.cc/you/languages
-
-github-readme-activity-graph.vercel.app/graph?username=you
-  -> https://questlog.cc/you/forest`,
+  -> https://questlog.cc/you/languages`,
         after: "The look changes: questlog cards are pixel art scenes. The <stats>stats card</stats> and the <languages>languages card</languages> have a page each with everything you can change.",
-      },
-      {
-        id: "same-look",
-        title: "Keep the look you had",
-        p: ["These bring the old cards back. They are not part of questlog."],
-        list: [
-          "<strong>github-stats-extended:</strong> the maintainers of github-readme-stats <extended>continue the project there</extended>. Replace <code>github-readme-stats.vercel.app</code> with <code>github-stats-extended.vercel.app</code> and keep the rest of the address.",
-          "<strong>GitHub Actions:</strong> a workflow draws the cards and saves them in your own repository, so no server has to answer.",
-          "<strong>Your own copy:</strong> you run the server yourself, for example on Vercel, with a GitHub token of your own.",
-        ],
       },
     ],
     faq: [
       {
-        q: "Will github-readme-stats.vercel.app come back?",
-        a: "Nobody outside the project can say. It has been reported as paused since January 2026, and its maintainers recommend other ways to get the cards.",
+        q: "Why does my github-readme-stats card show error 503?",
+        a: "The server it comes from, github-readme-stats.vercel.app, is switched off, so every card from that address is a broken picture. Load your README into the profile builder and press Swap, and your stats and top languages show again as questlog cards.",
       },
       {
         q: "Will my numbers be the same?",
@@ -478,18 +480,40 @@ github-readme-activity-graph.vercel.app/graph?username=you
         a: "questlog has no match for them, so the swap leaves them alone. The quests card shows the three repositories you pushed to last.",
       },
       {
-        q: "Can questlog stop working too?",
-        a: "No free service can promise to run forever. questlog runs on a server of its own, its status page shows how it is doing, and the code is open source, so you can run your own copy.",
+        q: "What keeps questlog running?",
+        a: "A server of its own. The status page shows how it is doing right now, and the code is open source, so you can also run your own copy.",
       },
     ],
   },
 ];
 
-export const guides = {
-  label: "Guides",
+/** Newest first, as the blog shows them. */
+const newest = [...list].sort((a, b) => b.published.localeCompare(a.published));
+
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+export const blog = {
+  label: "Blog",
+  title: "The questlog blog",
+  lede: "How to make a good looking GitHub profile: a README from scratch, cards for your stats, languages and streak, banners, and what to do when a card stops loading.",
+  meta: {
+    title: "Blog: GitHub profile README tips and how-tos | questlog",
+    description:
+      "How to make a GitHub profile README, add cards for your stats, top languages and streak, decorate it with banners, and fix stats cards that do not show.",
+    ogTitle: "The questlog blog",
+    ogImageAlt: "The questlog blog, in an observatory",
+  },
+  author: "Cevdet Baran Oral",
+  by: (author: string) => `By ${author}`,
+  day,
+  updated: (iso: string) => `updated ${day(iso)}`,
+  minutes: (n: number) => `${n} minute read`,
+  more: "Read next",
+  all: "All posts",
   faqTitle: "Questions",
   make: "Build it in the profile builder",
   ogImageAlt: (title: string) => `questlog: ${title}`,
   sceneAlt: (what: string, scene: string) => `${what} in the ${scene} scene`,
   list,
+  newest,
 };

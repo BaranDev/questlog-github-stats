@@ -32,7 +32,7 @@ export const wiki = {
       "The address reads <code>/login/card/scene/time</code>: <code>/you/streak/castle/night</code> is your streak card in the castle at night. Scene and time are optional; without them you get the forest by day. Every other option goes after a <code>?</code>, like <code>/you/languages/forest?langs=3</code>.",
     brokenTitle: "A card of another service that no longer loads",
     broken:
-      "The free server of github-readme-stats is paused, so many READMEs show a broken picture. Load yours into the <builder>profile builder</builder>: it finds the stats, languages, streak and activity graph cards that do not load and swaps them for questlog cards in the same place. By hand it takes a few minutes, see <fix>GitHub readme stats not showing</fix>.",
+      "Is a stats card in your README a broken picture? Load the README into the <builder>profile builder</builder>: it finds the stats, languages, streak and activity graph cards that do not load and swaps them for questlog cards in the same place. By hand it takes a few minutes, see <fix>GitHub readme stats not showing</fix>.",
     nightTitle: "Night for dark mode readers",
     night:
       "GitHub tells the browser whether the reader uses a light or a dark theme. Use the <code><picture></code> tag below and readers in dark mode get the night painting; everyone else gets the day. No script, no setting.",

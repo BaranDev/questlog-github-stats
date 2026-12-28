@@ -15,7 +15,7 @@ Did somebody else type your address? Click unsubscribe at the end and it is dele
 
 - **[Pick a scene](https://questlog.cc/#scenes).** There are 16 of them, painted by day and by night.
 - **Wake the creatures.** Add `?movement=on` to a card's address and they walk, hop and fly around.
-- **Feed the fire.** The one on your [streak card](https://questlog.cc/github-streak-card) grows on day 7, and again on day 30.
+- **Feed the fire.** The one on your [streak card](https://questlog.cc/blog/github-streak-card) grows on day 7, and again on day 30.
 
 Something broken, or a scene you would like to see? Just reply, it comes to me.
 

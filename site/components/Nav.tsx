@@ -7,6 +7,7 @@ const PAGES = [
   ["/builder", m.site.nav.makeCards],
   ["/cards", m.site.nav.allCards],
   ["/wiki", m.site.nav.wiki],
+  ["/blog", m.blog.label],
 ] as const;
 
 /** The site's name and pages, set on the painting at the top. `at`: the address of the page it is on. */

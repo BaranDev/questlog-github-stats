@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0
+
+- **A blog.** The guides moved to [questlog.cc/blog](https://questlog.cc/blog) and became posts, with a date, an author, how long each takes to read, and what to read next. The old addresses lead to the new ones.
+- The blog has a feed for feed readers: [questlog.cc/blog/feed.xml](https://questlog.cc/blog/feed.xml).
+- The post [GitHub readme stats not showing](https://questlog.cc/blog/github-readme-stats-not-working) is shorter: check what is broken, then swap it for questlog cards.
+- Updated the libraries questlog is built with.
+
 ## 2.6.4
 
 - **The [privacy page](https://questlog.cc/privacy) is up to date.** It now says that pictures of other sites, in the README you load into the profile builder, come straight from those sites, and when finished cards are deleted.

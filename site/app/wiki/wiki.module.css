@@ -1,6 +1,6 @@
-/* The wiki and the guides: a list of contents on the left, the text on the right. */
+/* The wiki and the blog posts: a list of contents on the left, the text on the right. */
 
-/* a guide opens with its answer beside the card it is about */
+/* a post opens with its answer beside the card it is about */
 .withTop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
