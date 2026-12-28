@@ -3,6 +3,8 @@ WORKDIR /src/site
 COPY site/package.json site/package-lock.json ./
 RUN npm ci
 COPY site/ ./
+# The film at /year is lettered with the cards' alphabet.
+COPY src/alphabet.txt ../src/
 RUN npm run build
 
 # Build and test on Alpine (musl → a static binary), run from scratch.
