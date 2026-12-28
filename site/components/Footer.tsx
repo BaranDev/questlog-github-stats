@@ -13,6 +13,7 @@ export default function Footer() {
           <a href="/builder">{m.site.footer.makeCards}</a>
           <a href="/#scenes">{m.site.footer.scenes}</a>
           <a href="/cards">{m.site.footer.allCards}</a>
+          <a href="/year">{m.site.footer.year}</a>
           <a href="/wiki">{m.site.footer.wiki}</a>
           <a href="/blog">{m.blog.label}</a>
           <a href="/newsletter">{m.site.footer.newsletter}</a>

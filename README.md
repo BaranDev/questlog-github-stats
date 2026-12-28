@@ -67,6 +67,10 @@ The forest and quests cards have a painting of their own that goes with any scen
   </tr>
 </table>
 
+## Your year as a song
+
+Type your login at [questlog.cc/year](https://questlog.cc/year) and watch your last twelve months: every day you contributed plays the next bit of a famous tune, and the fire grows while you keep going. Your top language picks the song. Save it as a video.
+
 ## Make it yours
 
 Options go after a `?`, like `/octocat/languages/castle?langs=3`. The [wiki](https://questlog.cc/wiki) shows each one in pictures. `?mark=off` takes the small questlog.cc off a card; you do not owe a credit on your own profile.

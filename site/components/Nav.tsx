@@ -6,6 +6,7 @@ import { m } from "@/i18n";
 const PAGES = [
   ["/builder", m.site.nav.makeCards],
   ["/cards", m.site.nav.allCards],
+  ["/year", m.site.nav.year],
   ["/wiki", m.site.nav.wiki],
   ["/blog", m.blog.label],
 ] as const;

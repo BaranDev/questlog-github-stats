@@ -78,6 +78,7 @@ Banners for README sections need no login: \`![About Me](${HOST}/decorations/rea
 
 - [Profile builder](${HOST}/builder): edits a GitHub profile README visually and writes the card lines
 - [All cards](${HOST}/cards): every card in every scene, to preview and copy
+- [Your year as a song](${HOST}/year): the last twelve months of any GitHub login as a film, in which every day with a contribution plays the next step of a famous tune; saved as a video in the browser. \`${HOST}/year?u=octocat\` opens a login directly
 
 ## Blog
 

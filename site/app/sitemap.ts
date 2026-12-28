@@ -10,6 +10,7 @@ const PAGES: [path: string, updated: string][] = [
   ["/", "2026-12-25"],
   ["/builder", "2026-12-27"],
   ["/cards", "2026-12-25"],
+  ["/year", "2026-12-28"],
   ["/wiki", "2026-12-28"],
   ["/blog", "2026-12-28"],
   ...m.blog.list.map((g): [string, string] => [`/blog/${g.slug}`, g.updated]),

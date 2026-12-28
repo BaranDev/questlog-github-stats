@@ -8,6 +8,7 @@ export const site = {
     label: "Main",
     makeCards: "Profile builder",
     allCards: "All cards",
+    year: "Your year",
     wiki: "Wiki",
     github: "GitHub",
     time: "Switch between day and night",
@@ -17,6 +18,7 @@ export const site = {
     makeCards: "Profile builder",
     scenes: "Scenes",
     allCards: "All cards",
+    year: "Your year as a song",
     wiki: "Wiki",
     newsletter: "Newsletter",
     health: "Health",
@@ -80,6 +82,7 @@ export const home = {
     line: "Your stats, your top languages and your streak, drawn in one of 16 painted scenes. Add them to your README (or any of your documents) with one line: no token, no setup.",
     make: "Build my profile",
     see: "See my cards",
+    year: "Play my year as a song",
   },
   map: {
     title: "Pick a scene",
