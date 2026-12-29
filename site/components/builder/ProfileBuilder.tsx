@@ -21,8 +21,8 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, type Widget } from "../data";
-import { HOSTS, autoAlt, findSpots, getParam, hasMark, insertAt, kindName, linkAll, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
+import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, siteLink, type Widget } from "../data";
+import { HOSTS, autoAlt, findSpots, getParam, hasMark, insertAt, kindName, linkAll, loginIn, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
 import { rivals, swapCards } from "./swap";
 import Coach, { type CoachStep } from "./Coach";
 import { TEMPLATES, template, type TemplateKind } from "./templates";
@@ -265,6 +265,8 @@ export default function ProfileBuilder() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [firstLogin, setFirstLogin] = useState("");
   const [asking, setAsking] = useState(false);
+  /** The login in /builder?u=, until it is looked up. */
+  const [sent, setSent] = useState("");
   const [text, setText] = useState("");
   const [shown, setShown] = useState("");
   const [theme, setTheme] = useState<Theme>("dark");
@@ -339,6 +341,13 @@ export default function ProfileBuilder() {
     // cards name questlog.cc; only a self-hosted copy on its own domain names itself
     const ours = HOSTS.includes(location.host) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     setEnv({ origin: ours ? HOST : location.origin, host: location.host });
+    const u = loginIn(new URLSearchParams(location.search).get("u") ?? "");
+    if (u) {
+      setSent(u);
+      setAsking(true);
+      setPurpose("profile");
+      window.history.replaceState(null, "", location.pathname);
+    }
     setReady(true);
   }, []);
 
@@ -520,6 +529,7 @@ export default function ProfileBuilder() {
     setText(t);
     setShown(t);
     setAsking(false);
+    setSent("");
     setSel(null);
     setTour(false);
     cursor.current = null;
@@ -577,7 +587,7 @@ export default function ProfileBuilder() {
     };
     // whoever switched the mark off everywhere does not want it back on the next card
     if (marked.length && marked.every((sp) => !hasMark(sp.card))) card.params.push(["mark", "off"]);
-    const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode, "", false, false, env.origin));
+    const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode, "", false, false, siteLink(card.user, env.origin)));
     edit(r.text, { now: true });
     cursor.current = r.end;
     setFlash(findSpots(r.text, env.host).findIndex((x) => x.start >= r.start));
@@ -673,7 +683,8 @@ export default function ProfileBuilder() {
     return (
       <div className={s.page}>
         <LoginStep
-          initial={profile?.login ?? firstLogin}
+          initial={sent || (profile?.login ?? firstLogin)}
+          auto={sent !== ""}
           current={profile?.login ?? ""}
           draft={text}
           tour={tour && !profile}
@@ -685,6 +696,7 @@ export default function ProfileBuilder() {
             profile
               ? () => {
                   setAsking(false);
+                  setSent("");
                   window.setTimeout(() => changeBtn.current?.focus());
                 }
               : undefined

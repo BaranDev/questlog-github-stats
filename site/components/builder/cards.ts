@@ -1,9 +1,11 @@
 // Reading and writing questlog card addresses inside a README.
 
 import { m } from "@/i18n";
-import { COUNTER, DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, SCENES, WIDGETS, cardAlt, cardName, decorationLabel, hasOwnPainting, sceneName, snap, type Widget } from "../data";
+import { COUNTER, DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, SCENES, WIDGETS, cardAlt, cardName, decorationLabel, hasOwnPainting, sceneName, siteLink, snap, type Widget } from "../data";
 
 export const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+/** The login in what somebody typed: a name, an @name or a profile address. */
+export const loginIn = (typed: string) => typed.trim().replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/.*$/, "");
 /** Hosts that serve questlog cards; the page's own host counts too. */
 export const HOSTS = ["questlog.cc", "questlog.cevdetbaran.com", "www.questlog.cc"];
 
@@ -265,15 +267,16 @@ export function ourLink(href: string, ownHost = "") {
   }
 }
 
-/** The text with every card in a link to `href`, in place of the link it was in. Banners stay as they are, and so does a
- * card that shares its link with words. */
-export function linkAll(text: string, href: string, ownHost = ""): string {
+/** The text with every card in a link to `origin`, in place of the link it was in. Banners stay as they are, and so does
+ * a card that shares its link with words. */
+export function linkAll(text: string, origin: string, ownHost = ""): string {
   const spots = findSpots(text, ownHost);
   let out = text;
   const done = new Set<number>();
   for (const s of [...spots].reverse()) {
     const l = s.link;
     if (s.card.widget === "decorations" || (l && ourLink(l.href, ownHost))) continue;
+    const href = siteLink(s.card.user, origin);
     if (!l || l.only) {
       out = setLink(out, s, href);
     } else if (l.from !== undefined && l.to !== undefined && !done.has(l.start)) {
@@ -528,5 +531,8 @@ export function renameUser(text: string, from: string, to: string, ownHost = "")
     const mode = spot.kind === "picture" && spot.dark ? "auto" : "single";
     out = replaceSpot(out, spot, card, mode);
   }
-  return out;
+  // the links around the cards name their owner too
+  return out.replace(/(https?:\/\/([^\s/"'()<>]+)\/\?u=)([A-Za-z0-9-]+)/g, (all, start, host, who) =>
+    (HOSTS.includes(host) || host === ownHost) && who.toLowerCase() === from.toLowerCase() ? start + to : all,
+  );
 }

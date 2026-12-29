@@ -137,9 +137,10 @@ const MOVED: [&str; 6] = [
 pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
     let mut r = Router::new();
     for p in PAGES {
-        r = r
-            .route(&format!("/{p}"), get(move || async move { static_file(&format!("{p}.html"), PAGE) }))
-            .route(&format!("/{p}/"), get(move || async move { Redirect::permanent(&format!("/{p}")) }));
+        if p != "year" {
+            r = r.route(&format!("/{p}"), get(move || async move { static_file(&format!("{p}.html"), PAGE) }));
+        }
+        r = r.route(&format!("/{p}/"), get(move || async move { Redirect::permanent(&format!("/{p}")) }));
     }
     for p in MOVED {
         for old in [format!("/{p}"), format!("/{p}/")] {
@@ -158,7 +159,9 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/admin/people/{login}/allow", axum::routing::post(admin_allow::<F>))
         .route("/admin/newsletter", get(newsletter::admin_newsletter::<F>))
         .route("/admin/newsletter/{what}", axum::routing::post(newsletter::admin_newsletter_do::<F>))
+        .route("/year", get(year::page::<F>))
         .route("/api/year/{login}", get(year::year::<F>))
+        .route("/api/year/{login}/picture.png", get(year::picture::<F>))
         .route("/api/newsletter/subscribe", axum::routing::post(newsletter::subscribe::<F>))
         .route("/api/newsletter/unsubscribe", axum::routing::post(newsletter::unsubscribe::<F>))
         .route("/api/newsletter/unsubscribe/one-click", axum::routing::post(newsletter::one_click::<F>))
@@ -540,13 +543,13 @@ mod tests {
     async fn a_year_for_the_film() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
         let to = crate::dates::day_of(now_secs());
-        let raw = RawUser {
+        let user = RawUser {
             login: "OctoCat".into(),
             repos: vec![crate::stats::RawRepo { stars: 0, languages: vec![("Rust".into(), 10)] }],
             years: vec![crate::stats::RawYear { days: vec![(to - 364, 2), (to, 5)], ..Default::default() }],
             ..Default::default()
         };
-        let new = derive(&raw, now_secs());
+        let new = derive(&user, now_secs());
         app.store.put(UserStats { year: vec![], ..new.clone() }).unwrap();
         let (st, kind, j) = year_of(&base, "octocat").await;
         assert_eq!((st, kind.as_str(), j["wait"].is_u64()), (202, "placeholder", true), "saved before there were years");
@@ -562,8 +565,26 @@ mod tests {
         for bad in ["-x", "a_b", "%C3%A9"] {
             assert_eq!(year_of(&base, bad).await.0, 400, "{bad}");
         }
+
+        // a link to the year shows it in a chat: their name, their numbers and a picture of both
+        let page = async |q: &str| String::from_utf8(raw(&format!("{base}/year{q}")).await.3).unwrap();
+        let (plain, theirs) = (page("").await, page("?x=1&u=OctoCat").await);
+        assert!(plain.contains("og:title\" content=\"Your GitHub year"), "the page's own words, which the next checks look for");
+        for (what, times) in [("OctoCat's GitHub year, played as a song", 4), ("7 contributions on 2 days", 4), ("/year?u=OctoCat\"", 1), ("/api/year/octocat/picture.png?v=", 4), ("/static/og/year.png", 0)] {
+            assert_eq!((theirs.matches(what).count(), plain.contains(what)), (times, times == 0), "{what}");
+        }
+        for q in ["?u=nobody-here", "?u=a_b", "?u=%22%3E", "?u="] {
+            assert_eq!(page(q).await, plain, "{q}");
+        }
+        let (st, ct, cc, png) = raw(&format!("{base}/api/year/OctoCat/picture.png?v=1")).await;
+        assert_eq!((st, ct.as_str(), cc.as_str()), (200, "image/png", DEMO));
+        let png = Image::decode(&png).unwrap();
+        assert_eq!((png.w, png.h), (1200, 630));
+        assert_eq!(raw(&format!("{base}/api/year/nobody-here/picture.png")).await.0, 404);
+
         app.store.people.block("octocat");
         app.store.forget("octocat");
+        assert_eq!((page("?u=octocat").await == plain, raw(&format!("{base}/api/year/octocat/picture.png")).await.0), (true, 404));
         assert_eq!((year_of(&base, "octocat").await.0, year_of(&base, "octocat").await.1.as_str()), (403, "removed"));
     }
 

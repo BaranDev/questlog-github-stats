@@ -80,9 +80,15 @@ export const home = {
   hero: {
     title: "Pixel art cards for your GitHub profile",
     line: "Your stats, your top languages and your streak, drawn in one of 16 painted scenes. Add them to your README (or any of your documents) with one line: no token, no setup.",
+    guest: (login: string) => `The card you clicked is ${login}'s. You can have your own: pick a scene, type your GitHub login and copy the lines into your README (or any of your documents). No token, no setup.`,
     make: "Build my profile",
     see: "See my cards",
     year: "Play my year as a song",
+  },
+  fix: {
+    title: "Stats card not loading?",
+    text: "The profile builder reads your README, finds the stats cards that stopped loading and swaps them for these. You copy the finished text back.",
+    check: "Check my README",
   },
   map: {
     title: "Pick a scene",
@@ -105,6 +111,7 @@ export const home = {
       error: () => "The cards could not be drawn. Try again in a minute.",
       offline: () => "No connection to questlog. Check your internet and try again.",
     },
+    guest: (login: string) => `These are ${login}'s cards. Type your login to see yours.`,
     button: "Copy the lines",
     copied: "Copied",
     copyFailed: "Copy failed",

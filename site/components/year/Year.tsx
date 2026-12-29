@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, Pause, Play, RotateCcw, X } from "lucide-react";
-import { LOGIN } from "../builder/cards";
+import { Check, Copy, Download, Pause, Play, RotateCcw, Share2, X } from "lucide-react";
+import { LOGIN, loginIn } from "../builder/cards";
 import { DEMO_USER, HOST } from "../data";
 import { m } from "@/i18n";
 import { FPS, plan, type Year as Data } from "./plan";
@@ -19,7 +19,6 @@ const WRONG: Status[] = ["unknown", "busy", "failed", "removed", "offline", "sil
 
 /** The still that waits for the first press: a good way into the year. */
 const still = (film: Film) => Math.round(film.frames * 0.72);
-const clean = (typed: string) => typed.trim().replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/.*$/, "");
 
 export default function Year({ alphabet }: { alphabet: string }) {
   const [typed, setTyped] = useState("");
@@ -33,6 +32,11 @@ export default function Year({ alphabet }: { alphabet: string }) {
   const [saving, setSaving] = useState<number | null>(null);
   const [saved, setSaved] = useState<"" | "yes" | "no">("");
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
+  /** The browser has a share sheet. */
+  const [sheet, setSheet] = useState(false);
+  /** The film on the screen as a file, once somebody saved it. */
+  const [file, setFile] = useState<File | null>(null);
+  useEffect(() => setSheet("share" in navigator), []);
 
   const screen = useRef<HTMLCanvasElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -128,6 +132,7 @@ export default function Year({ alphabet }: { alphabet: string }) {
     halt();
     ask.current++;
     setSaved("");
+    setFile(null);
     if (wanted.current || (running && !sameTime)) {
       wanted.current = false;
       void begin(film, 0);
@@ -191,7 +196,7 @@ export default function Year({ alphabet }: { alphabet: string }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const name = clean(typed);
+    const name = loginIn(typed);
     if (!LOGIN.test(name)) return setWrong(name ? Y.form.invalid : Y.form.empty);
     setWrong("");
     // browsers let a page play sound only from a press, and this is one
@@ -214,7 +219,7 @@ export default function Year({ alphabet }: { alphabet: string }) {
 
   /** The demo is on until somebody asks for a year, and nobody wants to keep that one: asks for a login instead. */
   const theirs = () => {
-    const name = clean(typed);
+    const name = loginIn(typed);
     if (own || name.toLowerCase() === DEMO_USER.toLowerCase()) return true;
     // asked for already: the line under the field says how that is going
     const asked = name.toLowerCase() === login.toLowerCase();
@@ -233,10 +238,12 @@ export default function Year({ alphabet }: { alphabet: string }) {
       const key = `${data.name} ${data.from} ${song.id}`;
       if (music.current?.key !== key) music.current = { key, buffer: sound(timing, song) };
       const { blob, ext } = await save(new Film(timing, data, song, shape, letters), await music.current.buffer, (v) => setSaving(v), stop.signal);
-      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${data.name}-year-${shape}.${ext}` });
+      const made = new File([blob], `${data.name}-year-${shape}.${ext}`, { type: blob.type });
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(made), download: made.name });
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
       setSaved("yes");
+      setFile(navigator.canShare?.({ files: [made] }) ? made : null);
     } catch {
       if (!stop.signal.aborted) setSaved("no");
     } finally {
@@ -244,10 +251,22 @@ export default function Year({ alphabet }: { alphabet: string }) {
     }
   };
 
+  const link = `${HOST}/year?u=${data?.name}`;
+  const share = async () => {
+    if (!data || !timing || !theirs()) return;
+    const text = Y.save.shareText(data.name, timing.total.toLocaleString("en-US"), timing.played, song.title);
+    try {
+      // apps that take a file often drop the address beside it, so the text has it too
+      await navigator.share(file ? { files: [file], text: `${text} ${link}` } : { title: Y.save.shareTitle(data.name), text, url: link });
+    } catch {
+      // closed without sharing
+    }
+  };
+
   const copy = async () => {
     if (!theirs()) return;
     try {
-      await navigator.clipboard.writeText(`${HOST}/year?u=${data?.name}`);
+      await navigator.clipboard.writeText(link);
       setCopied("yes");
     } catch {
       setCopied("no");
@@ -350,6 +369,12 @@ export default function Year({ alphabet }: { alphabet: string }) {
               <button type="button" className="btn btn-ghost" onClick={() => stopSaving.current?.abort()}>
                 <X aria-hidden="true" />
                 {Y.save.stop}
+              </button>
+            )}
+            {sheet && (
+              <button type="button" className="btn btn-ghost" onClick={share} disabled={!data || saving !== null}>
+                <Share2 aria-hidden="true" />
+                {file ? Y.save.shareVideo : Y.save.share}
               </button>
             )}
             <button type="button" className="btn btn-ghost" onClick={copy} disabled={!data} aria-live="polite">

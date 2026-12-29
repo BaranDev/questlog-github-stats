@@ -24,6 +24,11 @@ pub(super) fn content_type(path: &str) -> &'static str {
     }
 }
 
+/// An embedded page as text, for one that says something about somebody.
+pub(super) fn static_text(path: &str) -> Option<&'static str> {
+    embedded_static::STATIC_FILES.iter().find(|(n, _)| *n == path).and_then(|(_, b)| std::str::from_utf8(b).ok())
+}
+
 /// A file from the embedded static/ table, matched exactly, so no path can reach anything else.
 pub(super) fn static_file(path: &str, cache: &'static str) -> Response {
     match embedded_static::STATIC_FILES.iter().find(|(n, _)| *n == path) {
