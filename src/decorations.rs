@@ -1,19 +1,31 @@
 //! /decorations/<name>: the painted banners that head a README section or divide two, with an optional title in
-//! large letters. They show no stats, so they take only the options about their title and the image.
+//! large letters, two lines of small text and a command. They show no stats, so they take only the options about
+//! these words and the image.
 use crate::canvas::{Image, Rgb};
-use crate::card::{EDGE, Ink};
+use crate::card::{EDGE, Ink, LINE};
 use crate::letters::stamp;
-use crate::params::{clip, color, text};
+use crate::params::{clip, color, note, text};
 use crate::scene::{Align, Assets, FRAME_MS, OW, Shot};
 use crate::widgets::Drawn;
 use std::collections::HashMap;
 
-pub const OPTIONS: [&str; 8] = ["title", "title_color", "outline_color", "truncate", "animate", "scale", "time", "pixels"];
+pub const OPTIONS: [&str; 11] = ["title", "note", "code", "title_color", "text_color", "outline_color", "truncate", "animate", "scale", "time", "pixels"];
+
+/// The board a command stands on, and its lit upper edge.
+const BOARD: Rgb = [0x1A, 0x14, 0x22];
+const RIM: Rgb = [0x3A, 0x2F, 0x4A];
+/// The widest board: the picture without a margin of 10 on both sides.
+const WIDE: i64 = OW as i64 - 20;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Options {
     pub title: String,
+    /// Up to two lines of small text under the title.
+    pub note: Vec<String>,
+    /// A command, drawn after a $ on a dark board.
+    pub code: String,
     pub title_color: Option<Rgb>,
+    pub text_color: Option<Rgb>,
     pub outline_color: Option<Rgb>,
     pub truncate: bool,
     pub animate: bool,
@@ -25,7 +37,19 @@ pub struct Options {
 
 impl Default for Options {
     fn default() -> Options {
-        Options { title: String::new(), title_color: None, outline_color: None, truncate: true, animate: true, scale: 5, night: false, chunky: false }
+        Options {
+            title: String::new(),
+            note: Vec::new(),
+            code: String::new(),
+            title_color: None,
+            text_color: None,
+            outline_color: None,
+            truncate: true,
+            animate: true,
+            scale: 5,
+            night: false,
+            chunky: false,
+        }
     }
 }
 
@@ -35,7 +59,12 @@ pub fn parse(q: &HashMap<String, String>) -> Result<Options, String> {
     if let Some(k) = q.keys().filter(|k| !OPTIONS.contains(&k.as_str())).min() {
         return Err(format!("Decorations take {}; not '{}'", OPTIONS.join(", "), clip(k)));
     }
-    let mut o = Options { title: q.get("title").map(|t| text(t)).unwrap_or_default(), ..Default::default() };
+    let words = |k: &str| q.get(k).map(|t| text(t)).unwrap_or_default();
+    let mut o = Options { title: words("title"), note: q.get("note").map(|n| note(n)).unwrap_or_default(), code: words("code"), ..Default::default() };
+    // people copy a command with its prompt
+    if let Some(bare) = o.code.strip_prefix("$ ") {
+        o.code = bare.trim_start().to_string();
+    }
     let switch = |k: &str| match q.get(k).map(String::as_str) {
         None | Some("true") | Some("1") => Ok(true),
         Some("false") | Some("0") => Ok(false),
@@ -59,7 +88,7 @@ pub fn parse(q: &HashMap<String, String>) -> Result<Options, String> {
             _ => return Err(format!("Unknown scale '{}' (use 1 to 5)", clip(v))),
         };
     }
-    for (k, slot) in [("title_color", &mut o.title_color), ("outline_color", &mut o.outline_color)] {
+    for (k, slot) in [("title_color", &mut o.title_color), ("text_color", &mut o.text_color), ("outline_color", &mut o.outline_color)] {
         if let Some(v) = q.get(k) {
             *slot = Some(color(v).ok_or_else(|| format!("Bad {k} '{}': use a hex color like FFD700", clip(v)))?);
         }
@@ -67,29 +96,48 @@ pub fn parse(q: &HashMap<String, String>) -> Result<Options, String> {
     Ok(o)
 }
 
-/// The banner with its title: big when it fits its room, else small and bold, and trimmed unless truncate is off.
-/// None for an unknown name.
+/// The banner with its words. The title is big when it fits its room, else small and bold, and trimmed unless truncate
+/// is off. None for an unknown name.
 pub fn render(assets: &Assets, name: &str, o: &Options) -> Option<Drawn> {
     let d = assets.decorations.get(name)?;
     let mut layer = Image::new(OW, d.height);
+    let (l, room, edge) = (&assets.letters, d.title.w, o.outline_color.unwrap_or(EDGE));
+    let place = |w: i64| match d.title.align {
+        Align::Left => d.title.x,
+        Align::Center => d.title.x + (room - w) / 2,
+        Align::Right => d.title.x + room - w,
+    };
+    let mut y = d.title.y;
     if !o.title.is_empty() {
-        let l = &assets.letters;
-        let (big, room) = (l.big(&o.title), d.title.w);
-        let (mask, y, drop) = if big.w as i64 <= room {
+        y += d.title.below;
+        let big = l.big(&o.title);
+        let (mask, top, drop) = if big.w as i64 <= room {
             (big, d.title.y, 2)
         } else {
             let line = if o.truncate { l.fit(&o.title, true, room) } else { o.title.clone() };
             (l.line(&line, true), d.title.y + 4, 1)
         };
-        let w = mask.w as i64;
-        let x = match d.title.align {
-            Align::Left => d.title.x,
-            Align::Center => d.title.x + (room - w) / 2,
-            Align::Right => d.title.x + room - w,
-        };
         let own = o.title_color.map(|c| [c]);
         let tones = own.as_ref().map_or(Ink::Title.tones(), |c| &c[..]);
-        stamp(&mut layer, &mask, x.max(4), y, tones, o.outline_color.unwrap_or(EDGE), drop);
+        stamp(&mut layer, &mask, place(mask.w as i64).max(4), top, tones, edge, drop);
+    }
+    let own = o.text_color.map(|c| [c]);
+    let tones = own.as_ref().map_or(Ink::Text.tones(), |c| &c[..]);
+    for line in &o.note {
+        let mask = l.line(&l.fit(line, false, room), false);
+        stamp(&mut layer, &mask, place(mask.w as i64), y, tones, edge, 1);
+        y += LINE;
+    }
+    if !o.code.is_empty() {
+        y += if o.note.is_empty() { 0 } else { 3 };
+        let (mask, sign) = (l.line(&l.fit(&o.code, false, WIDE - 24), false), l.line("$", false));
+        let w = mask.w as i64 + 24;
+        let x = place(w).clamp(10, 10 + WIDE - w);
+        layer.fill_rect(x - 1, y - 1, x + w, y + 15, edge);
+        layer.fill_rect(x, y, x + w - 1, y + 14, BOARD);
+        layer.fill_rect(x, y, x + w - 1, y, RIM);
+        stamp(&mut layer, &sign, x + 6, y + 4, &Ink::Title.tones()[2..3], BOARD, 0);
+        stamp(&mut layer, &mask, x + 15, y + 4, tones, BOARD, 0);
     }
     Some(Drawn { layer, backdrop: assets.banner(name, o.night, o.chunky)?, planted: None, animate: o.animate, scale: o.scale })
 }
@@ -146,6 +194,30 @@ mod tests {
         assert!(parse(&q(&[("time", "noon")])).unwrap_err().starts_with("Unknown time 'noon'"));
         assert!(parse(&q(&[("pixels", "chunky")])).unwrap().chunky);
         assert!(parse(&q(&[("pixels", "huge")])).unwrap_err().starts_with("Unknown pixels 'huge'"));
+    }
+
+    #[test]
+    fn a_banner_takes_two_lines_and_a_command() {
+        let o = parse(&q(&[("note", " Small and fast | No setup|three"), ("code", " $ npm install my-project "), ("text_color", "fff")])).unwrap();
+        assert_eq!(o.note, ["Small and fast", "No setup"]);
+        assert_eq!((o.code.as_str(), o.text_color), ("npm install my-project", Some([255, 255, 255])), "the prompt is drawn, not typed");
+        let a = Assets::embedded().unwrap();
+        let drawn = |i: &Image| (0..i.px.len()).filter(|&p| i.px[p][3] != 0).map(|p| (p % OW, p / OW)).collect::<Vec<_>>();
+        let (note, code) = (vec!["W".repeat(60); 2], "npm install --save-dev ".repeat(3)[..60].to_string());
+        for (name, d) in &a.decorations {
+            let of = |o: Options| render(&a, name, &o).unwrap().layer;
+            let title = of(Options { title: "Install".into(), ..Default::default() });
+            let foot = drawn(&title).iter().map(|p| p.1).max().unwrap();
+            for title in ["", "Install"] {
+                let all = of(Options { title: title.into(), note: note.clone(), code: code.clone(), ..Default::default() });
+                let px = drawn(&all);
+                assert!(px.iter().all(|&(x, y)| (2..OW - 2).contains(&x) && y < d.height - 1), "{name}: inside the picture");
+            }
+            let words = of(Options { note: note.clone(), code: code.clone(), title: "Install".into(), ..Default::default() });
+            let under = drawn(&words).iter().filter(|p| p.1 > foot).count();
+            assert!(under > 1000, "{name}: both stand under the title, {under}");
+            assert!((0..=foot).all(|y| words.px[y * OW..(y + 1) * OW] == title.px[y * OW..(y + 1) * OW]), "{name}: the title stays clear");
+        }
     }
 
     #[test]

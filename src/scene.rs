@@ -50,6 +50,13 @@ pub struct DecorationTitle {
     pub y: i64,
     pub w: i64,
     pub align: Align,
+    /// Rows from the title's top to the first small line under it.
+    #[serde(default = "below")]
+    pub below: i64,
+}
+
+fn below() -> i64 {
+    23
 }
 
 #[derive(Deserialize)]

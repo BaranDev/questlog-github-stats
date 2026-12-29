@@ -156,6 +156,8 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
         help={tx.pixelsHelp}
       />
       <Field label={tx.title} value={title} onChange={(v) => set("title", v)} help={tx.decorationTitleHelp} />
+      <Field label={tx.text} value={getParam(c, "note")} onChange={(v) => set("note", v)} maxLength={121} help={tx.textHelp} />
+      <Field label={tx.command} value={getParam(c, "code")} onChange={(v) => set("code", v)} help={tx.commandHelp} />
       <details className={s.more}>
         <summary>
           {tx.moreDecoration}
@@ -166,6 +168,7 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
             <legend className={s.label}>{tx.colors}</legend>
             <div className={s.colors}>
               <ColorField label={tx.titleColor} value={getParam(c, "title_color")} onChange={(v, done) => set("title_color", v, !done)} />
+              <ColorField label={tx.textColor} value={getParam(c, "text_color")} onChange={(v, done) => set("text_color", v, !done)} />
               <ColorField label={tx.outlineColor} value={getParam(c, "outline_color")} onChange={(v, done) => set("outline_color", v, !done)} />
             </div>
           </fieldset>

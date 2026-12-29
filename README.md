@@ -115,7 +115,9 @@ Texts are up to 60 characters, `labels` and `values` up to 20 pairs. Text that d
 ![About me](https://questlog.cc/decorations/reading-nook?title=About%20Me)
 ```
 
-They take `title`, `title_color`, `outline_color`, `truncate`, `animate`, `scale`, `time` and `pixels`.
+`note` puts up to two lines under the title, split by `|`, and `code` shows a command: `/decorations/crystal-owl?title=Install&code=npm%20install%20my-project`.
+
+They take `title`, `note`, `code`, `title_color`, `text_color`, `outline_color`, `truncate`, `animate`, `scale`, `time` and `pixels`.
 
 ## Good to know
 

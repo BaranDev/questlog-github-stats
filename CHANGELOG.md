@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.0
+
+- **Your own words on every banner.** Under the title there is room for two lines of text, and for a command on a dark board, such as `npm install my-project`. In the profile builder both have their own field, and the text gets its own color. In an address they are `note`, `code` and `text_color`.
+- Nobody can copy a command from a picture, so keep it in your README as text too.
+
 ## 2.9.0
 
 - **A stats card in your README stopped loading?** Type your login on the [front page](https://questlog.cc). The profile builder opens with your README and swaps the cards that no longer load.

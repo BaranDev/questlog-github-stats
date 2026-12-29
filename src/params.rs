@@ -10,6 +10,11 @@ const MAX_HIDE: usize = 20;
 const MAX_HIDE_KEY: usize = 40;
 const MAX_NOTE: usize = 2;
 
+/// The lines of a `note`, split by |.
+pub fn note(s: &str) -> Vec<String> {
+    s.split('|').map(text).filter(|l| !l.is_empty()).take(MAX_NOTE).collect()
+}
+
 #[derive(Debug)]
 pub struct Request {
     pub widget: Widget,
@@ -137,7 +142,7 @@ pub fn parse(widget: Widget, q: &HashMap<String, String>, scenes: &[&str]) -> Re
         }
     }
     if let Some(n) = q.get("note") {
-        look.note = n.split('|').map(text).filter(|l| !l.is_empty()).take(MAX_NOTE).collect();
+        look.note = note(n);
     }
     for (name, slot) in [("title_color", &mut look.title_color), ("text_color", &mut look.text_color), ("outline_color", &mut look.outline_color)] {
         if let Some(v) = q.get(name) {

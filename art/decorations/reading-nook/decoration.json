@@ -1,4 +1,4 @@
 {
   "height": 128,
-  "title": {"x": 150, "y": 5, "w": 160, "align": "right"}
+  "title": {"x": 150, "y": 5, "w": 160, "align": "right", "below": 31}
 }
