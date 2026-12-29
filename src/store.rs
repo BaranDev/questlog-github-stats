@@ -195,10 +195,33 @@ impl Store {
     }
 }
 
+/// A folder for one test. It is removed when the test's thread ends, also after a panic. A killed run
+/// can't do that, so the first call of every run removes folders older than an hour.
 #[cfg(test)]
 pub fn temp_dir(name: &str) -> PathBuf {
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    std::env::temp_dir().join(format!("questlog-{name}-{}-{nanos}", std::process::id()))
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    struct Made(std::cell::RefCell<Vec<PathBuf>>);
+    impl Drop for Made {
+        fn drop(&mut self) {
+            for dir in self.0.borrow().iter() {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        }
+    }
+    thread_local!(static MADE: Made = const { Made(std::cell::RefCell::new(Vec::new())) });
+    static SWEEP: std::sync::Once = std::sync::Once::new();
+    SWEEP.call_once(|| {
+        for e in std::fs::read_dir(std::env::temp_dir()).into_iter().flatten().flatten() {
+            let old = || e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|d| d > Duration::from_secs(3600)));
+            if e.file_name().to_string_lossy().starts_with("questlog-test-") && old() {
+                let _ = std::fs::remove_dir_all(e.path());
+            }
+        }
+    });
+    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("questlog-test-{name}-{}-{nanos}", std::process::id()));
+    MADE.with(|m| m.0.borrow_mut().push(dir.clone()));
+    dir
 }
 
 #[cfg(test)]
@@ -208,6 +231,19 @@ mod tests {
 
     fn stats(login: &str, fetched_at: u64) -> UserStats {
         derive(&RawUser { login: login.into(), ..Default::default() }, fetched_at)
+    }
+
+    #[test]
+    fn a_failed_test_leaves_no_folder() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let failed = std::thread::spawn(move || {
+            let dir = temp_dir("store-panic");
+            std::fs::create_dir_all(dir.join("users")).unwrap();
+            tx.send(dir).unwrap();
+            panic!("on purpose");
+        });
+        assert!(failed.join().is_err());
+        assert!(!rx.recv().unwrap().exists());
     }
 
     #[test]
