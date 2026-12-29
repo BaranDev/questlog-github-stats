@@ -63,6 +63,11 @@ export const year = {
     link: "Copy the link to this year",
     copied: "Copied",
     copyFailed: "Copy failed",
+    share: "Share",
+    shareVideo: "Share the video",
+    shareTitle: (name: string) => `${name}'s GitHub year, played as a song`,
+    shareText: (name: string, contributions: string, days: number, song: string) =>
+      `${name}'s GitHub year, played as ${song}: ${contributions} contributions on ${days} ${days === 1 ? "day" : "days"}.`,
   },
   how: {
     title: "How it plays",

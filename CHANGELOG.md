@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.0
+
+- **A stats card in your README stopped loading?** Type your login on the [front page](https://questlog.cc). The profile builder opens with your README and swaps the cards that no longer load.
+- **A link to your year shows your year.** Send `questlog.cc/year?u=` with your login, and the chat or site you send it to shows a picture with your name and your numbers.
+- **Share** on [questlog.cc/year](https://questlog.cc/year) opens your phone's share menu with that link, or with the video once you saved it.
+- A click on a card you add from now on opens questlog.cc with your cards on it, so visitors see whose card it was and how to get their own. Cards already in a README keep the link they have.
+- Fixed: **Copy the lines** on the front page asks for your login first. With an empty field the lines were for a GitHub user called "you".
+
 ## 2.8.1
 
 - On [questlog.cc/year](https://questlog.cc/year), **Save the video** and **Copy the link to this year** ask for your login first. With an empty field they gave you the example's.

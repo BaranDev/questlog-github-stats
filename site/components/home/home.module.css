@@ -39,6 +39,26 @@
   gap: 0.75rem;
 }
 
+/* For whoever has a dead card in their README: one field, straight into the builder. */
+.fix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+  align-items: end;
+  gap: 1rem clamp(1.5rem, 4vw, 4rem);
+}
+
+.fix p {
+  margin-top: 0.6rem;
+}
+
+.fix .ask {
+  flex-wrap: wrap;
+}
+
+.fix .ask input {
+  flex-basis: 12rem;
+}
+
 /* The map: four themes down, four scenes across, laid edge to edge like tiles. */
 .scenes {
   margin: 0;
@@ -289,6 +309,7 @@
 
 @media (max-width: 960px) {
   .yours,
+  .fix,
   .facts {
     grid-template-columns: minmax(0, 1fr);
   }

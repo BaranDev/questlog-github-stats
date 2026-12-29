@@ -6,7 +6,9 @@ export const DEMO_USER = "BaranDev";
 /** The primary host; questlog.cevdetbaran.com still answers too. */
 export const HOST = "https://questlog.cc";
 /** A card's Markdown the way the site hands it out: a click on it opens the site instead of the bare picture. */
-export const cardLine = (alt: string, url: string) => `[![${alt}](${url})](${HOST})`;
+/** Where a click on somebody's card leads: the site, which then says whose card it was. */
+export const siteLink = (user: string, origin = HOST) => (user ? `${origin}/?u=${user}` : origin);
+export const cardLine = (alt: string, url: string, link = HOST) => `[![${alt}](${url})](${link})`;
 
 /** The picture a page shows when its link is shared: its scene, the brand, what the page is and a button. Raise the number when
  * the pictures change, or chats and social sites keep the old ones. */

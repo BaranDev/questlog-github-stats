@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Music } from "lucide-react";
 import Pic from "../Pic";
 import Place from "../Place";
-import { LOGIN } from "../builder/cards";
+import { LOGIN, loginIn } from "../builder/cards";
 import { probe, type Status } from "../probe";
-import { COUNTER, DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardLine, cardName, hasOwnPainting, sceneName, snap, type Widget } from "../data";
+import { COUNTER, DECORATIONS, DEMO_USER, HOST, OWN_WIDGETS, SCENES, SCENE_WIDGETS, card, cardAlt, cardLine, cardName, hasOwnPainting, sceneName, siteLink, snap, type Widget } from "../data";
 import { TAGS } from "../tags";
 import { m, rich } from "@/i18n";
 import s from "./home.module.css";
@@ -30,6 +30,19 @@ export default function Home() {
   const [status, setStatus] = useState<Status | "idle">("idle");
   const [wrong, setWrong] = useState("");
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
+  /** Whose card the visitor clicked to get here. */
+  const [guest, setGuest] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+
+  // a click on somebody's card opens the page with their cards on it
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search).get("u") ?? "";
+    if (!LOGIN.test(u)) return;
+    setGuest(u);
+    setLogin(u);
+    setStatus("checking");
+    setAsked(1);
+  }, []);
 
   // a first visit's stats take a few seconds: look again until they are in, for up to two minutes
   useEffect(() => {
@@ -54,11 +67,13 @@ export default function Home() {
     // only a new ask starts a new look
   }, [asked]);
 
-  const name = typed.trim().replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/.*$/, "");
+  const name = loginIn(typed);
+  const known = LOGIN.test(name);
   const ask = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!LOGIN.test(name)) return setWrong(name ? H.copy.invalid : H.copy.empty);
+    if (!known) return setWrong(name ? H.copy.invalid : H.copy.empty);
     setWrong("");
+    setGuest("");
     setStatus("checking");
     setLogin(name);
     setAsked((n) => n + 1);
@@ -69,10 +84,16 @@ export default function Home() {
   const src = (w: Widget, time: "day" | "night") =>
     mine ? `/${login}/${w}${hasOwnPainting(w) ? "" : `/${scene}`}${time === "night" ? "/night" : ""}` : snap(card(w, scene, `${time === "night" ? "&time=night" : ""}&scale=2`));
   const who = mine ? login : DEMO_USER;
-  const line = (w: Widget) => cardLine(cardAlt(w), `${HOST}/${LOGIN.test(name) ? name : "you"}/${w}${hasOwnPainting(w) ? "" : `/${scene}`}`);
+  // until there is a login the lines hold a word that can't be one, so nobody ends up with a stranger's cards
+  const line = (w: Widget) => cardLine(cardAlt(w), `${HOST}/${known ? name : "YOUR_LOGIN"}/${w}${hasOwnPainting(w) ? "" : `/${scene}`}`, siteLink(known ? name : ""));
   const lines = SCENE_WIDGETS.map(line).join("\n");
 
   const copy = async () => {
+    if (!known) {
+      setWrong(name ? H.copy.invalid : H.copy.empty);
+      field.current?.focus();
+      return;
+    }
     try {
       await navigator.clipboard.writeText(lines);
       setCopied("yes");
@@ -83,14 +104,15 @@ export default function Home() {
   };
 
   const waiting = status === "checking" || status === "placeholder";
-  const said = wrong || (login && status !== "idle" ? H.copy.status[waiting && slow ? "slow" : status](login) : "");
+  // whoever came by a card asked for nothing yet, so they only hear whose cards these are
+  const said = wrong || (guest ? (mine ? H.copy.guest(guest) : "") : login && status !== "idle" ? H.copy.status[waiting && slow ? "slow" : status](login) : "");
 
   return (
     <>
       <Place scene={scene} title={H.hero.title} className={s.hero} />
       <main id="top" className={`page ${s.main}`}>
         <section className={s.offer}>
-          <p className="lede">{H.hero.line}</p>
+          <p className="lede">{guest ? H.hero.guest(guest) : H.hero.line}</p>
           <p className={s.ctas}>
             <a className="btn" href="/builder">
               {H.hero.make}
@@ -103,6 +125,22 @@ export default function Home() {
               {H.hero.year}
             </a>
           </p>
+        </section>
+
+        <section className={s.fix} aria-labelledby="fix-title">
+          <div>
+            <h2 id="fix-title">{H.fix.title}</h2>
+            <p>{H.fix.text}</p>
+          </div>
+          <form action="/builder">
+            <label htmlFor="fix-login">{H.copy.login}</label>
+            <div className={s.ask}>
+              <input id="fix-login" name="u" className="well" required maxLength={80} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+              <button type="submit" className="btn">
+                {H.fix.check}
+              </button>
+            </div>
+          </form>
         </section>
 
         <fieldset className={s.scenes} id="scenes">
@@ -139,6 +177,7 @@ export default function Home() {
               <div className={s.ask}>
                 <input
                   id="login"
+                  ref={field}
                   className="well"
                   value={typed}
                   onChange={(e) => {
@@ -155,7 +194,7 @@ export default function Home() {
                   {H.copy.show}
                 </button>
               </div>
-              <p id="login-said" className={s.said} role="status" data-wrong={wrong || ["unknown", "failed", "offline", "error"].includes(status) ? "" : undefined}>
+              <p id="login-said" className={s.said} role="status" data-wrong={wrong || (!guest && ["unknown", "failed", "offline", "error"].includes(status)) ? "" : undefined}>
                 {said}
               </p>
             </form>

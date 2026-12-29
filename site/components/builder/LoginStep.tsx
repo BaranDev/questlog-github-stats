@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { m, rich } from "@/i18n";
 import { ArrowRight, FileText, LoaderCircle, Sparkles } from "lucide-react";
-import { LOGIN } from "./cards";
+import { LOGIN, loginIn } from "./cards";
 import { CloseButton, Field } from "./ui";
 import s from "./builder.module.css";
 
@@ -61,6 +61,7 @@ export function TourSteps({ other = false }: { other?: boolean }) {
 
 export default function LoginStep({
   initial,
+  auto,
   current,
   draft,
   tour,
@@ -71,6 +72,8 @@ export default function LoginStep({
   onPurpose,
 }: {
   initial: string;
+  /** The login came with the address, so the step looks it up by itself. */
+  auto: boolean;
   /** The login already in use, when changing it. */
   current: string;
   draft: string;
@@ -95,7 +98,7 @@ export default function LoginStep({
     },
     [],
   );
-  const trimmed = login.trim().replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/.*$/, "");
+  const trimmed = loginIn(login);
   const valid = LOGIN.test(trimmed);
   const keepable = draft.trim() !== "";
 
@@ -124,6 +127,10 @@ export default function LoginStep({
     setFound({ profile, readme });
     setPhase("choose");
   };
+  useEffect(() => {
+    if (auto) void next();
+    // only once, when the step opens
+  }, []);
 
   return (
     <div className={s.solo}>
