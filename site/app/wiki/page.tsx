@@ -249,6 +249,22 @@ export default function Wiki() {
               <h2>{m.wiki.decorations.title}</h2>
               <p>{rich(m.wiki.decorations.intro, TAGS)}</p>
               <Code>{`![About Me](${HOST}/decorations/reading-nook?title=About%20Me)`}</Code>
+              <p>{rich(m.wiki.decorations.words, TAGS)}</p>
+              <Code>{`![Install: npm install my-project](${HOST}/decorations/crystal-owl?title=Install&code=npm%20install%20my-project)`}</Code>
+              <div className={w.pair}>
+                <figure>
+                  <Shot src="/decorations/crystal-owl?title=Install&code=npm%20install%20my-project" alt={m.wiki.decorations.installAlt} />
+                  <figcaption>
+                    <code>title=Install&amp;code=npm%20install%20my-project</code>
+                  </figcaption>
+                </figure>
+                <figure>
+                  <Shot src="/decorations/workbench?title=Features&note=Small%20and%20fast%7CNothing%20to%20set%20up" alt={m.wiki.decorations.featuresAlt} />
+                  <figcaption>
+                    <code>title=Features&amp;note=Small%20and%20fast%7CNothing%20to%20set%20up</code>
+                  </figcaption>
+                </figure>
+              </div>
               <p>{rich(m.wiki.decorations.options, TAGS)}</p>
               <Code>{DECO_PICTURE}</Code>
               <div className={w.pair}>

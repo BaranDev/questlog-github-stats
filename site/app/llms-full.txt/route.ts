@@ -57,6 +57,7 @@ export function GET() {
     markdown(W.decorations.intro),
     `\`\`\`md\n![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\n\`\`\``,
     `The banners: ${DECORATIONS.map((d) => `\`${d.name}\``).join(", ")}.`,
+    `${markdown(W.decorations.words)} \`${HOST}/decorations/crystal-owl?title=Install&code=npm%20install%20my-project\``,
     markdown(W.decorations.options).replace(/ The ones below switch.*$/, ""),
 
     `## ${W.options.title}`,

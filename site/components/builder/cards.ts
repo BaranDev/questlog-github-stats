@@ -187,7 +187,10 @@ export function writePairs(m: Map<string, string>) {
 
 /** The alt text a card gets when it is added; also what counts as "not written by hand" when the card changes. */
 export function autoAlt(c: Card) {
-  if (c.widget === "decorations") return getParam(c, "title") || decorationLabel(c.scene);
+  if (c.widget === "decorations") {
+    const words = ["title", "note", "code"].map((k) => getParam(c, k).split("|").map((l) => l.trim()).filter(Boolean).join(", "));
+    return words.filter(Boolean).join(": ") || decorationLabel(c.scene);
+  }
   return m.builderParts.cards.alt(c.user, cardAlt(c.widget));
 }
 
