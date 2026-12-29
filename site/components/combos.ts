@@ -1,5 +1,5 @@
 // Every card combination the All cards page shows, shared with the snapshot list so scripts/snap_cards.py draws each one.
-import { COUNTER, DECORATIONS, OWN_WIDGETS, SCENE_WIDGETS, THEMES, cardName } from "./data";
+import { COUNTER, DECORATIONS, OWN_WIDGETS, SCENES, SCENE_WIDGETS, THEMES, cardName, sceneName } from "./data";
 import { m } from "@/i18n";
 
 const c = m.catalog.combos;
@@ -103,6 +103,13 @@ export const DECORATION_GROUPS: Group[] = [
       base: `/decorations/${d.name}${d.title ? `?title=${encodeURIComponent(d.title)}` : ""}`,
       h: d.h,
     })),
+  },
+  { title: c.placesTitle, note: c.placesNote, looks: LOOKS.filter((l) => !l.chunky), rows: c.places.map((p) => ({ name: p.name, base: `/decorations/${p.address}`, h: 128 })) },
+  {
+    title: c.sceneBannersTitle,
+    note: c.sceneBannersNote,
+    looks: LOOKS.filter((l) => !l.chunky),
+    rows: SCENES.map((sc) => ({ name: sceneName(sc), base: `/decorations/${sc}?title=${encodeURIComponent(sceneName(sc))}`, h: 128 })),
   },
 ];
 

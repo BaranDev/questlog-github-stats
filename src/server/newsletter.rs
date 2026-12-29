@@ -1,5 +1,5 @@
-//! The newsletter's addresses: signing up and leaving (/api/newsletter), the pictures of its letters, and
-//! the admin page's part, where letters are written and sent.
+//! The addresses that end in a mail: signing up for the newsletter and leaving it (/api/newsletter), suggestions to the
+//! owner (/api/suggest), the pictures of the letters, and the admin page's part, where letters are written and sent.
 use super::admin::{admin_email, change_allowed, private};
 use super::*;
 use crate::letter::Letter;
@@ -8,8 +8,9 @@ use axum::body::Bytes;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-/// A sign-up is an address and a word or two.
+/// A sign-up is an address and a word or two; a suggestion has 2000 letters, some of them several bytes long.
 const SMALL: usize = 4096;
+const LONG: usize = 16_384;
 
 fn answer(status: StatusCode, body: Value) -> Response {
     let mut r = (status, Json(body)).into_response();
@@ -46,6 +47,37 @@ pub(super) async fn subscribe<F: Fetcher>(State(app): State<Arc<App<F>>>, header
             wrong(StatusCode::BAD_REQUEST, Some("email"), "That does not look like an email address. Check it for typos, like name@example.com.")
         }
         Err(Refused::TooMany) => wrong(StatusCode::TOO_MANY_REQUESTS, None, "Too many sign-ups right now. Try again in an hour."),
+        Err(Refused::Empty | Refused::Failed) => wrong(StatusCode::BAD_GATEWAY, None, "That did not work. Try again in a minute."),
+    }
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Suggestion {
+    text: String,
+    /// Where an answer can go; may be empty.
+    email: String,
+    place: String,
+    website: String,
+}
+
+pub(super) async fn suggest<F: Fetcher>(State(app): State<Arc<App<F>>>, headers: HeaderMap, body: Bytes) -> Response {
+    let Some(s) = (body.len() <= LONG).then(|| serde_json::from_slice::<Suggestion>(&body).ok()).flatten() else {
+        return wrong(StatusCode::BAD_REQUEST, None, "This form could not be read. Reload the page and try again.");
+    };
+    let ok = || answer(StatusCode::ACCEPTED, json!({"ok": true}));
+    if !s.website.is_empty() {
+        return ok();
+    }
+    let owner = std::env::var("ADMIN_EMAILS").ok().and_then(|v| Some(v.split(',').next()?.trim().to_string())).filter(|v| !v.is_empty());
+    match app.newsletter.suggest(owner.as_deref(), &s.text, &s.email, &s.place, client_ip(&headers).as_deref()).await {
+        Ok(()) => ok(),
+        Err(Refused::Empty) => wrong(StatusCode::BAD_REQUEST, Some("text"), "Write your suggestion first."),
+        Err(Refused::BadAddress) => {
+            wrong(StatusCode::BAD_REQUEST, Some("email"), "That does not look like an email address. Check it for typos, or leave it empty.")
+        }
+        Err(Refused::TooMany) => wrong(StatusCode::TOO_MANY_REQUESTS, None, "Too many suggestions right now. Try again in an hour."),
+        Err(Refused::Closed | Refused::Failed) => wrong(StatusCode::BAD_GATEWAY, None, "It could not be sent. Your text is still here, try again in a minute."),
     }
 }
 

@@ -21,11 +21,11 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { DECORATIONS, HOST, SCENES, cardName, hasOwnPainting, siteLink, type Widget } from "../data";
+import { DECORATIONS, HOST, SCENES, cardName, decorationLabel, hasOwnPainting, siteLink, type Widget } from "../data";
 import { HOSTS, autoAlt, findSpots, getParam, hasMark, insertAt, kindName, linkAll, loginIn, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
 import { rivals, swapCards } from "./swap";
 import Coach, { type CoachStep } from "./Coach";
-import { TEMPLATES, template, type TemplateKind } from "./templates";
+import { template, templates, type TemplateKind } from "./templates";
 import CardOptions, { type Mode } from "./CardOptions";
 import AddCard from "./AddCard";
 import CopyHelp, { AnywhereHelp } from "./CopyHelp";
@@ -607,7 +607,8 @@ export default function ProfileBuilder() {
       widget: "decorations",
       scene: name,
       night: mode === "single" && !!last?.card.night,
-      params: d?.title ? [["title", d.title]] : [],
+      // a scene without words would look like a card that lost its numbers
+      params: d?.title || SCENES.includes(name) ? [["title", d?.title || m.builder.addCard.sceneTitle]] : [],
       hash: "",
     };
     const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode));
@@ -616,7 +617,7 @@ export default function ProfileBuilder() {
     setFlash(findSpots(r.text, env.host).findIndex((x) => x.start === r.start));
     setAdding(false);
     if (narrow) setTab("preview");
-    say(m.builder.profile.addedDecoration(d?.label ?? name, narrow));
+    say(m.builder.profile.addedDecoration(decorationLabel(name), narrow));
   };
 
   const applyTemplate = (kind: TemplateKind) => {
@@ -1128,7 +1129,7 @@ export default function ProfileBuilder() {
                 </span>
               </button>
             )}
-            {TEMPLATES.map((k) => (
+            {templates(other).map((k) => (
               <button key={k} type="button" className={s.choice} onClick={() => applyTemplate(k)}>
                 <LayoutTemplate aria-hidden="true" />
                 <span>

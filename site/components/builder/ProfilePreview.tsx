@@ -20,8 +20,9 @@ function Mark() {
 }
 
 /** A label on a card in the preview, at its top right corner: every card says it can be changed, so nobody has to
- * find out by hovering. */
-type Tag = { i: number; top: number; right: number; kind: "sel" | "hover" | "idle" };
+ * find out by hovering. It stays off the titles: on banners, whose title can be anywhere at the top, it is at the bottom
+ * right, and on small cards it is only its icon until the card is picked or pointed at. */
+type Tag = { i: number; top: number; right: number; kind: "sel" | "hover" | "idle"; words: boolean };
 
 /** The README inside a likeness of a GitHub profile page. Clicking a card picks it. */
 export default function ProfilePreview({
@@ -80,10 +81,14 @@ export default function ProfilePreview({
       const r = el.getBoundingClientRect();
       if (seen.has(i) || r.width < 140 || r.height < 40) continue;
       seen.add(i);
-      next.push({ i, top: r.top - o.top + 8, right: o.right - r.right + 8, kind: i === selected ? "sel" : i === hover ? "hover" : "idle" });
+      const kind = i === selected ? "sel" : i === hover ? "hover" : "idle";
+      const banner = spots[i]?.card.widget === "decorations";
+      const top = banner ? r.bottom - o.top - 36 : r.top - o.top + 8;
+      // a banner being changed keeps the icon alone: its own words may stand under the label
+      next.push({ i, top, right: o.right - r.right + 8, kind, words: kind === "sel" ? !banner : kind === "hover" || r.width >= 420 });
     }
     setTags(next);
-  }, [selected, hover]);
+  }, [selected, hover, spots]);
 
   useLayoutEffect(place, [place, drawn]);
   useEffect(() => {
@@ -172,12 +177,12 @@ export default function ProfilePreview({
             {tags.map((t) => (
               <span
                 key={t.i}
-                className={`${s.cardTag} ${t.kind === "sel" ? s.cardTagSel : t.kind === "hover" ? s.cardTagHover : ""}`}
+                className={`${s.cardTag} ${t.kind === "sel" ? s.cardTagSel : t.kind === "hover" ? s.cardTagHover : ""} ${t.words ? "" : s.cardTagIcon}`}
                 style={{ top: t.top, right: t.right }}
                 aria-hidden="true"
               >
                 {t.kind === "sel" ? <Pencil /> : <MousePointerClick />}
-                {t.kind === "sel" ? m.builderParts.preview.changing : touch ? m.builderParts.preview.tap : m.builderParts.preview.click}
+                {!t.words ? null : t.kind === "sel" ? m.builderParts.preview.changing : touch ? m.builderParts.preview.tap : m.builderParts.preview.click}
               </span>
             ))}
           </div>

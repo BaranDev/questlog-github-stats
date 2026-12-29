@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { DECORATIONS, WIDGETS, cardName, type Widget } from "../data";
+import { DECORATIONS, WIDGETS, cardName, sceneName, type Widget } from "../data";
 import { decorationThumb, thumb } from "./cards";
 import { describe, sceneGroups } from "./CardOptions";
 import { CloseButton, SelectField } from "./ui";
@@ -37,17 +37,16 @@ export default function AddCard({
         </div>
         <CloseButton onClick={onClose} label={m.builder.addCard.close} />
       </div>
-      {noLogin ? (
-        <p className={s.help}>{m.builder.addCard.needLogin}</p>
-      ) : (
-        <>
       <SelectField
         label={m.builder.addCard.scene}
         value={scene}
         onChange={setScene}
         groups={sceneGroups}
-        help={m.builder.addCard.sceneHelp}
+        help={noLogin ? m.builder.addCard.sceneHelpNoLogin : m.builder.addCard.sceneHelp}
       />
+      {noLogin ? (
+        <p className={s.help}>{m.builder.addCard.needLogin}</p>
+      ) : (
       <div className={s.group}>
         <p className={s.label}>{m.builder.addCard.pickCard}</p>
         <div className={s.pickList}>
@@ -66,18 +65,17 @@ export default function AddCard({
           ))}
         </div>
       </div>
-        </>
       )}
       <div className={s.group}>
         <p className={s.label}>{m.builder.addCard.orDecoration}</p>
         <p className={s.help}>{m.builder.addCard.decorationHelp}</p>
         <div className={s.pickList}>
-          {DECORATIONS.map((d) => (
+          {[{ name: scene, label: sceneName(scene), title: "", h: 128 }, ...DECORATIONS].map((d) => (
             <button key={d.name} type="button" className={s.pick} onClick={() => onAddDecoration(d.name)}>
-              <img className="pix" src={decorationThumb(d.name)} width={640} height={d.h * 2} alt="" />
+              <img className="pix" src={decorationThumb(d.name, night)} width={640} height={d.h * 2} alt="" />
               <span className={s.pickText}>
                 <b>{d.label}</b>
-                <small>{d.title ? m.builder.addCard.forExample(d.title) : m.builder.addCard.divider}</small>
+                <small>{d.name === scene ? m.builder.addCard.anyScene : d.title ? m.builder.addCard.forExample(d.title) : m.builder.addCard.divider}</small>
               </span>
               <span className={s.pickAdd}>
                 <Plus aria-hidden="true" />

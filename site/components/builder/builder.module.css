@@ -634,6 +634,10 @@
 }
 
 /* a card the pointer is on: the label lights up with the card's outline */
+.cardTagIcon {
+  padding: 5px;
+}
+
 .cardTagHover {
   box-shadow: inset 0 0 0 2px var(--gold);
 }
@@ -784,6 +788,7 @@
 
 .thumb input,
 .seg input,
+.places input,
 .toggle input {
   position: absolute;
   width: 1px;
@@ -859,6 +864,7 @@
 }
 
 .ff input,
+.ff textarea,
 .ff select {
   flex: 1;
   width: 100%;
@@ -876,7 +882,16 @@
   appearance: none;
 }
 
-.ff input::placeholder {
+.ff textarea {
+  height: auto;
+  min-height: 3.6rem;
+  padding-bottom: 0.75rem;
+  line-height: 1.45;
+  resize: none;
+}
+
+.ff input::placeholder,
+.ff textarea::placeholder {
   color: transparent;
 }
 
@@ -907,6 +922,8 @@
 
 .ff input:focus ~ .fl,
 .ff input:not(:placeholder-shown) ~ .fl,
+.ff textarea:focus ~ .fl,
+.ff textarea:not(:placeholder-shown) ~ .fl,
 .select .fl {
   top: 0.5rem;
   transform: none;
@@ -1009,6 +1026,42 @@
 .seg input:focus-visible + span {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
+}
+
+.places {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  aspect-ratio: 5 / 2;
+  background: var(--well) center / cover;
+  image-rendering: pixelated;
+}
+
+.places label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.places span {
+  width: 1.6rem;
+  height: 0.7rem;
+  background: rgb(255 246 220 / 0.55);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.places label:hover span {
+  background: var(--text);
+}
+
+.places input:checked + span {
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold);
+}
+
+.places input:focus-visible + span {
+  outline: 2px solid var(--title);
+  outline-offset: 5px;
 }
 
 .toggle {

@@ -112,13 +112,16 @@ export const wiki = {
   decorations: {
     title: "Decorations",
     intro:
-      "Painted banners to head a section of your README, or to divide two. They show no stats, so they need no login: give them a <code>title</code>, or leave it out for the painting alone.",
+      "Painted banners to head a section of your README, or to divide two. They show no stats, so they need no login: give them a <code>title</code>, or leave it out for the painting alone. Each of the 16 scenes is a banner too, such as <code>/decorations/castle</code>.",
     words:
-      "<code>note</code> puts up to two lines under the title, split by |. <code>code</code> shows a command on a dark board. Nobody can copy a command from a picture, so write it under the banner too:",
+      "<code>note</code> puts up to two lines under the title, split by |. <code>code</code> shows up to three commands on a dark board, with <code>%0A</code> between them. Nobody can copy a command from a picture, so write it under the banner too:",
+    places:
+      "<code>place</code> moves the title, and <code>text_place</code> the text and the commands: <code>top-left</code>, <code>top</code>, <code>top-right</code>, <code>left</code>, <code>center</code>, <code>right</code>, <code>bottom-left</code>, <code>bottom</code> or <code>bottom-right</code>. <code>title_size</code> is <code>small</code>, <code>big</code> or <code>huge</code>, <code>text_size</code> is <code>small</code> or <code>big</code>. Words too long for their size get the next smaller one. The profile builder has buttons for all of this.",
+    placesAlt: (name: string) => `A banner: ${name}`,
     installAlt: "The Crystal Owl decoration with the title Install and a command under it",
     featuresAlt: "The Workbench decoration with the title Features and two lines of text under it",
     options:
-      'Decorations take only <code>title</code>, <code>note</code>, <code>code</code>, <code>title_color</code>, <code>text_color</code>, <code>outline_color</code>, <code>truncate</code>, <code>animate</code>, <code>scale</code>, <code>time</code> and <code>pixels</code>. A title too long for its place is trimmed with "..."; <code>truncate=false</code> draws it whole. <code>time=night</code> draws the night painting. The ones below switch with your theme; to do the same in your README, use a <code><picture></code> tag (the builder writes it for you when you pick Switch with dark mode):',
+      'Decorations take only <code>title</code>, <code>note</code>, <code>code</code>, <code>place</code>, <code>text_place</code>, <code>title_size</code>, <code>text_size</code>, <code>title_color</code>, <code>text_color</code>, <code>outline_color</code>, <code>truncate</code>, <code>animate</code>, <code>scale</code>, <code>time</code> and <code>pixels</code>. A title too long for its place is trimmed with "..."; <code>truncate=false</code> draws it whole. <code>time=night</code> draws the night painting. The ones below switch with your theme; to do the same in your README, use a <code><picture></code> tag (the builder writes it for you when you pick Switch with dark mode):',
     ravenDayAlt: "The Raven Moon decoration by day",
     ravenNightAlt: "The Raven Moon decoration by night",
     alt: (label: string, title: string) => (title ? `The ${label} decoration titled ${title}` : `The ${label} decoration`),

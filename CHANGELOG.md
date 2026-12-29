@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.11.0
+
+- **Every scene is a banner now.** All 16, by day and by night, with nothing on them but your own words, for a project's README as much as for your profile. No login needed: `/decorations/castle?title=Install`.
+- **Your words go where you want them.** The title and the text each have nine places, the title comes in three sizes and the text in two. In an address they are `place`, `text_place`, `title_size` and `text_size`.
+- **Up to three commands** on the dark board, one a line.
+- **A project template** in the profile builder, under Something else: name, install, features, roadmap, contributing and license, each with its banner.
+- **A suggestion box.** "Suggest something" at the foot of every page sends your idea to me by email. No account needed, and your address only if you want an answer.
+- A new site icon: the fire, with eyes.
+- In the profile builder, the label "Click to change" no longer covers the titles of cards and banners.
+- Clearer words in a few messages.
+
 ## 2.10.0
 
 - **Your own words on every banner.** Under the title there is room for two lines of text, and for a command on a dark board, such as `npm install my-project`. In the profile builder both have their own field, and the text gets its own color. In an address they are `note`, `code` and `text_color`.
@@ -125,7 +136,7 @@
 - **Every scene is new.** All 16 are redrawn from the ground up, by day and by night, with real light: the fire, the moon and the lamps shine on what is around them. Each one is a place where someone lives: a shepherd over the castle, an old man fishing under the aurora, a guild that never sleeps.
 - **`movement=on`:** the creatures walk, hop and fly around in a loop of five seconds, and the storm has real lightning. Off by default: then they stay where they are and only small things move. The profile builder has a switch for it, "Creatures move around".
 - **New cards.** The boards are gone and the words stand on the scene itself, so you see all of it.
-  - Our own pixel alphabet, about a third larger than the old text and with a dark line around every letter, so it reads on any scene. An icon for every number.
+  - An own pixel alphabet, about a third larger than the old text and with a dark line around every letter, so it reads on any scene. An icon for every number.
   - The stats card has your name on it, with your level, how much XP the next one needs, and eight numbers.
   - The languages card has one bar for all of your code, in GitHub's colors, drawn to scale.
   - The streak card has the days as the biggest number on any card, and more company around the fire the longer it burns.

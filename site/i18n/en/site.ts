@@ -243,5 +243,15 @@ export const catalog = {
     messageRow: (card: string, label: string) => `${card}: ${label}`,
     decorationsTitle: "Decorations",
     decorationsNote: "Painted banners for the sections of a README. The title is yours to choose; these show the examples.",
+    placesTitle: "Your words, where you want them",
+    placesNote: "The title, two lines of text and up to three commands each have a place and a size. The profile builder has buttons for all of it.",
+    places: [
+      { name: "The name of a project", address: "castle-sky?title=My%20Project&title_size=huge&note=What%20it%20does%2C%20in%20one%20line" },
+      { name: "Commands", address: "witch-cottage?title=Install&code=git%20clone%20https%3A%2F%2Fgithub.com%2Fme%2Fmy-project%0Acd%20my-project%0Anpm%20start" },
+      { name: "Title and text apart", address: "observatory?title=Features&place=top-right&text_place=bottom-left&note=Small%20and%20fast%7CNothing%20to%20set%20up" },
+      { name: "Big text", address: "cloud-kingdom?title=Roadmap&place=top&text_place=center&text_size=big&note=First%20the%20clouds%7CThen%20the%20moon" },
+    ],
+    sceneBannersTitle: "Every scene as a banner",
+    sceneBannersNote: "The sixteen scenes of the cards, with nothing on them but your own words. No login needed.",
   },
 };

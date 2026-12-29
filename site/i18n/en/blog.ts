@@ -278,12 +278,12 @@ const list: Post[] = [
     meta: {
       title: "Pixel art banners for your GitHub README | questlog",
       description:
-        "Seven pixel art banners for the sections of a GitHub README, with your own title and a night version for dark mode. One line of Markdown, no login.",
+        "Pixel art banners for the sections of a GitHub README, with your own title, text and commands and a night version for dark mode. One line of Markdown, no login.",
       ogTitle: "Pixel art banners for your GitHub README",
     },
     title: "Pixel art banners for your GitHub README",
     answer:
-      "questlog has seven free pixel art banners to head the sections of a README or to divide them. Each one takes a title of your own, such as About Me or Projects, and each is painted by day and by night so it can follow the reader's light or dark theme. You add a banner with one line of Markdown. Banners show no stats, so they need no GitHub login, and they work on any page that shows images.",
+      "questlog has seven free pixel art banners to head the sections of a README or to divide them, and each of its 16 scenes is a banner too. Each one takes a title of your own, such as About Me or Projects, and each is painted by day and by night so it can follow the reader's light or dark theme. You add a banner with one line of Markdown. Banners show no stats, so they need no GitHub login, and they work on any page that shows images.",
     blocks: [
       {
         id: "add",
@@ -294,7 +294,7 @@ const list: Post[] = [
       },
       {
         id: "banners",
-        title: "All seven banners",
+        title: "The seven painted banners",
         p: ["Click one to see it bigger and copy its line."],
         show: "banners",
       },

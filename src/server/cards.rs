@@ -160,7 +160,7 @@ pub(super) async fn demo_message<F: Fetcher>(
 pub(super) fn placeholder_text(eta_secs: u64, paused: bool) -> String {
     if paused {
         let mins = eta_secs.div_ceil(60).max(1);
-        format!("GitHub asked us to slow down. Your card will be ready in about {mins} min")
+        format!("GitHub asked questlog to slow down. Your card will be ready in about {mins} min")
     } else {
         format!("Getting your numbers, ready in about {eta_secs} s")
     }
@@ -347,10 +347,10 @@ pub(super) async fn decoration<F: Fetcher>(
         Ok(o) => o,
         Err(msg) => return error(msg).await,
     };
-    if app.assets.decorations.get(&name).is_none_or(|d| d.letters_only) {
+    if app.assets.banner_room(&name).is_none() || app.assets.decorations.get(&name).is_some_and(|d| d.letters_only) {
         let mut names: Vec<&str> = app.assets.decorations.iter().filter(|(_, d)| !d.letters_only).map(|(n, _)| n.as_str()).collect();
         names.sort();
-        return error(format!("Unknown decoration '{}' (use {})", params::clip(&name), names.join(", "))).await;
+        return error(format!("Unknown decoration '{}' (use {} or a scene)", params::clip(&name), names.join(", "))).await;
     }
     // the site's own pages show decorations too: only the builder and READMEs are someone making one
     let from_builder = headers.get(header::REFERER).and_then(|v| v.to_str().ok()).is_some_and(|r| r.contains("/builder"));

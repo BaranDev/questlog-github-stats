@@ -73,7 +73,7 @@ export const THUMBS = [
   ...[...SCENE_WIDGETS, COUNTER].flatMap((w) =>
     SCENES.flatMap((sc) => [false, true].flatMap((night) => (w === "streak" ? ["themed", ""] : [""]).map((f) => thumbUrl(w, sc, night, f)))),
   ),
-  ...DECORATIONS.flatMap((d) => [decorationThumbUrl(d.name), decorationThumbUrl(d.name, true)]),
+  ...[...DECORATIONS.map((d) => d.name), ...SCENES].flatMap((name) => [decorationThumbUrl(name), decorationThumbUrl(name, true)]),
 ];
 
 /** A card address, or null for anything that is not one. Reads the short form /user/card/scene/time (/user/card/time
@@ -188,7 +188,8 @@ export function writePairs(m: Map<string, string>) {
 /** The alt text a card gets when it is added; also what counts as "not written by hand" when the card changes. */
 export function autoAlt(c: Card) {
   if (c.widget === "decorations") {
-    const words = ["title", "note", "code"].map((k) => getParam(c, k).split("|").map((l) => l.trim()).filter(Boolean).join(", "));
+    // commands are one a line, since a | is part of many
+    const words = [["title", "|"], ["note", "|"], ["code", "\n"]].map(([k, by]) => getParam(c, k).split(by).map((l) => l.trim()).filter(Boolean).join(", "));
     return words.filter(Boolean).join(": ") || decorationLabel(c.scene);
   }
   return m.builderParts.cards.alt(c.user, cardAlt(c.widget));
@@ -206,7 +207,7 @@ const OLD_NAMES: Record<Widget, string[]> = {
 
 function isAutoAlt(alt: string, c: Card) {
   const a = alt.trim().toLowerCase();
-  if (c.widget === "decorations") return a === "" || a === autoAlt(c).toLowerCase() || DECORATIONS.some((d) => a === d.label.toLowerCase());
+  if (c.widget === "decorations") return a === "" || a === autoAlt(c).toLowerCase() || a === decorationLabel(c.scene).toLowerCase();
   const w = c.widget;
   const names = [w, cardAlt(w), ...OLD_NAMES[w]];
   return a === "" || names.some((n) => a === m.builderParts.cards.alt(c.user, n).toLowerCase());
