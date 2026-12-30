@@ -1,7 +1,7 @@
 export const wiki = {
   meta: {
     title: "Wiki: GitHub stats card options, scenes and setup | questlog",
-    description: "How questlog works: the snippet, the six cards, what every number means, fire tiers, all sixteen scenes, every option and the messages.",
+    description: "How questlog works: the six cards, banners with your own words and commands, what every number means, fire tiers, all sixteen scenes and every option.",
     ogTitle: "questlog wiki",
     ogDescription: "Every card, option and scene of questlog.",
     ogImageAlt: "questlog wiki, in a royal library",
