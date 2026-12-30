@@ -130,19 +130,19 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
             <ChevronRight aria-hidden="true" />
           </button>
         </div>
-        <code className={s.previewUrl}>{url}</code>
+        <code className={s.previewUrl}>{md}</code>
         <div className={s.previewActions}>
-          <button type="button" className="btn btn-primary" onClick={() => copy("url", url)}>
-            {icon("url")}
-            {label("url", A.copyAddress)}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => copy("md", md)}>
+          <button type="button" className="btn btn-primary" onClick={() => copy("md", md)}>
             {icon("md")}
             {label("md", A.copyMarkdown)}
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => copy("pic", picture)}>
             {icon("pic")}
             {label("pic", A.copyDark)}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => copy("url", url)}>
+            {icon("url")}
+            {label("url", A.copyAddress)}
           </button>
           <a className="btn btn-ghost" href={item.address} target="_blank" rel="noopener">
             <ExternalLink aria-hidden="true" />

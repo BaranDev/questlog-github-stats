@@ -37,8 +37,7 @@ const picture = (day: string, night: string, alt: string) => {
     `  <img alt="${alt}" src="https://questlog.cc${day}">`,
     "</picture>",
   ];
-  // a card opens the site when clicked, a banner does not
-  return (day.startsWith("/decorations/") ? lines : ['<a href="https://questlog.cc">', ...lines.map((l) => `  ${l}`), "</a>"]).join("\n");
+  return ['<a href="https://questlog.cc">', ...lines.map((l) => `  ${l}`), "</a>"].join("\n");
 };
 
 const steps = (what: string) => [
@@ -273,7 +272,7 @@ const list: Post[] = [
   {
     slug: "readme-banners",
     published: "2026-12-23",
-    updated: "2026-12-28",
+    updated: "2026-12-30",
     link: "README banners",
     meta: {
       title: "Pixel art banners for your GitHub README | questlog",
@@ -422,7 +421,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
   {
     slug: "github-readme-stats-not-working",
     published: "2026-12-27",
-    updated: "2026-12-28",
+    updated: "2026-12-30",
     link: "GitHub readme stats not showing",
     meta: {
       title: "GitHub readme stats not showing? How to fix it | questlog",
@@ -456,13 +455,11 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       },
       {
         id: "by-hand",
-        title: "Or change the address by hand",
-        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>."],
-        code: `github-readme-stats.vercel.app/api?username=you
-  -> https://questlog.cc/you/stats
+        title: "Or swap the line by hand",
+        p: ["Delete the whole line of the old card, with the link around it. Paste one of these in its place and put your login in place of <code>you</code>. A click on the card then opens questlog.cc."],
+        code: `[![My GitHub stats](https://questlog.cc/you/stats)](https://questlog.cc)
 
-github-readme-stats.vercel.app/api/top-langs/?username=you
-  -> https://questlog.cc/you/languages`,
+[![My top languages](https://questlog.cc/you/languages)](https://questlog.cc)`,
         after: "The look changes: questlog cards are pixel art scenes. The <stats>stats card</stats> and the <languages>languages card</languages> have a page each with everything you can change.",
       },
     ],

@@ -210,7 +210,7 @@ export const health = {
 
 export const allCards = {
   title: "All cards",
-  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every fire size. Click a card to open it live, or copy its address for your README.",
+  lede: "Pick a scene to see every card it has: by day and by night, in fine and in chunky pixels, with every fire size. Click a card to open it live, or copy its line for your README.",
   pickScene: "Pick a scene",
   extras: "More",
   own: "Forest and quests",
@@ -226,7 +226,8 @@ export const allCards = {
   previewLabel: (alt: string) => `Preview: ${alt}`,
   copied: "Copied",
   copyFailed: "Copy failed",
-  copyAddress: "Copy address",
+  copyLine: "Copy the line",
+  copyAddress: "Copy address only",
   copyMarkdown: "Copy Markdown line",
   copyDark: "Copy with dark mode switch",
   openLive: "Open live card",
@@ -237,9 +238,9 @@ export const allCards = {
     `${place}, ${look.toLowerCase()} · ${n} of ${count}`,
   bigAlt: (name: string, look: string) => `${name}, ${look}`,
   helpOwn:
-    "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. These cards show the owner's stats: put your login in their place, or use the <a>profile builder</a>.",
+    "The Markdown line works in any README, and a click on the card opens questlog.cc. The dark mode switch does the same and shows the night painting to readers who use a dark theme. These cards show the owner's stats: put your login in their place, or use the <a>profile builder</a>.",
   wikiPlace: "Wiki",
-  help: "The Markdown line works in any README. The dark mode switch shows the night painting to readers who use a dark theme. Demo cards show a sample account: put your login in place of <code>/demo</code>, as in <code>/you/stats</code>, or use the <a>profile builder</a>.",
+  help: "The Markdown line works in any README, and a click on the card opens questlog.cc. The dark mode switch does the same and shows the night painting to readers who use a dark theme. Demo cards show a sample account: put your login in place of <code>/demo</code>, as in <code>/you/stats</code>, or use the <a>profile builder</a>.",
 };
 
 export const attributions = {
