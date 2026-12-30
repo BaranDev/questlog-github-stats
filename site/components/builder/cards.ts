@@ -236,6 +236,12 @@ export function writeSpot(c: Card, alt: string, mode: "single" | "auto", attrs =
   return `![${alt.replace(/[[\]]/g, "")}](${writeCard(c)})`;
 }
 
+/** A banner's text. With a title it is a heading, so search engines and screen readers read its words as the name of
+ * the section. */
+export function writeBanner(c: Card, alt: string, mode: "single" | "auto") {
+  return getParam(c, "title") ? `### ${writeSpot(c, alt, mode, "", true)}` : writeSpot(c, alt, mode);
+}
+
 /** A card's text inside a link: a Markdown image in a Markdown link, HTML in an <a>. */
 function linked(card: string, href: string) {
   if (card.startsWith("![")) return `[${card}](${href})`;
@@ -501,9 +507,12 @@ function findAndRename(text: string, start: number, alt: string) {
 /** The text without one card, and without the blank line it leaves behind. */
 export function removeSpot(text: string, spot: Spot): string {
   let { start, end } = spot.link?.only ? spot.link : spot;
-  if (!spot.inline) {
-    start = text.lastIndexOf("\n", start - 1) + 1;
-    const nl = text.indexOf("\n", end);
+  const line = text.lastIndexOf("\n", start - 1) + 1;
+  const nl = text.indexOf("\n", end);
+  // a heading with nothing else in it goes with its banner
+  const heading = /^ {0,3}#{1,6}[ \t]+$/.test(text.slice(line, start)) && /^[ \t#]*$/.test(text.slice(end, nl < 0 ? text.length : nl));
+  if (!spot.inline || heading) {
+    start = line;
     end = nl < 0 ? text.length : nl + 1;
     if (text.slice(end).startsWith("\n") && (start === 0 || text.slice(0, start).endsWith("\n\n"))) end += 1;
   }

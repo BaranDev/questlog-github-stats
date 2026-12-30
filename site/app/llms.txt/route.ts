@@ -48,7 +48,7 @@ What to do when someone wants to decorate their GitHub profile, or make their pr
 3. Start from this page. Replace \`LOGIN\`, the scene and the words in capitals, and leave out what the person does not want:
 
 \`\`\`md
-![About Me](${HOST}/decorations/reading-nook?title=About%20Me)
+### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)
 
 Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 
@@ -56,7 +56,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 [![Top languages](${HOST}/LOGIN/languages/forest)](${HOST})
 [![GitHub streak](${HOST}/LOGIN/streak/forest)](${HOST})
 
-![Projects](${HOST}/decorations/raven-moon?title=Projects)
+### ![Projects](${HOST}/decorations/raven-moon?title=Projects)
 
 - [PROJECT](LINK): one line about it
 
@@ -66,7 +66,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 4. Commit the file. The profile shows it right away; the first card of a new login can take a few seconds.
 5. Cards of another service that no longer load can be swapped in the [profile builder](${HOST}/builder), which also shows the page before it is copied.
 
-Banners for README sections need no login: \`![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\`.
+Banners for README sections need no login, and \`###\` in front makes one the section's heading: \`### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\`.
 
 ## Docs
 

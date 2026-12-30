@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1
+
+- **Banners are headings now.** The profile builder and the templates write a banner with a title as a heading (`###`), so search engines and screen readers read its words as the name of the section. The picture stays the same, with a little more space above it. Banners already in a README stay as they are; put `###` and a space in front of one to change it.
+- Search engines no longer list the card pictures themselves, only the pages of the site.
+
 ## 2.11.0
 
 - **Every scene is a banner now.** All 16, by day and by night, with nothing on them but your own words, for a project's README as much as for your profile. No login needed: `/decorations/castle?title=Install`.

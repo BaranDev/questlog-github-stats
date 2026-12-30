@@ -248,7 +248,7 @@ export default function Wiki() {
             <section id="decorations" className={w.section}>
               <h2>{m.wiki.decorations.title}</h2>
               <p>{rich(m.wiki.decorations.intro, TAGS)}</p>
-              <Code>{`![About Me](${HOST}/decorations/reading-nook?title=About%20Me)`}</Code>
+              <Code>{`### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)`}</Code>
               <p>{rich(m.wiki.decorations.words, TAGS)}</p>
               <Code>{`![Install: npm install my-project](${HOST}/decorations/crystal-owl?title=Install&code=npm%20install%20my-project)`}</Code>
               <div className={w.pair}>
