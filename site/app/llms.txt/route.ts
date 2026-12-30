@@ -7,7 +7,7 @@ export const dynamic = "force-static";
 export function GET() {
   const text = `# questlog
 
-> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months, latest repositories and visits, as images for a GitHub profile README or any other document or page that shows images. A card is one line of Markdown: no token, no GitHub Action, no setup.
+> questlog is a free, open source service that draws pixel art cards of a GitHub user's public stats, top languages, contribution streak, last twelve months, latest repositories and visits, and banners with any words or commands on them, as images for the README of a GitHub profile or project, or any other document or page that shows images. A card is one line of Markdown: no token, no GitHub Action, no setup.
 
 A card's address is \`${HOST}/<login>/<card>/<scene>/<time>\`.
 
@@ -66,7 +66,34 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 4. Commit the file. The profile shows it right away; the first card of a new login can take a few seconds.
 5. Cards of another service that no longer load can be swapped in the [profile builder](${HOST}/builder), which also shows the page before it is copied.
 
-Banners for README sections need no login, and \`###\` in front makes one the section's heading: \`### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\`.
+## How to decorate a project README
+
+What to do when someone wants to make the README of a project, a library or an app look good. Banners show no stats, so they need no login. The address is \`${HOST}/decorations/<banner>\`, and every option goes after a \`?\`.
+
+- \`<banner>\`: any of the 16 scenes above, such as \`castle\`, or one of the small banners \`reading-nook\`, \`workbench\`, \`raven-moon\`, \`enchanted-clearing\`, \`crystal-owl\`, \`forest-divider\` and \`forest-footer\`.
+- \`title\`: the big words. \`note\`: up to two lines of text under them, split by \`|\`. \`code\`: up to three commands on a dark board, with \`%0A\` between them. Write spaces as \`%20\`.
+- \`time=night\` draws the night. \`place\`, \`text_place\`, \`title_size\` and \`text_size\` move and size the words; the full reference has their values.
+- \`###\` in front makes a banner the heading of its section.
+
+Start from this page. Use one scene, or scenes that go together, and replace the words in capitals:
+
+\`\`\`\`md
+![PROJECT: WHAT IT DOES](${HOST}/decorations/castle?title=PROJECT&note=WHAT%20IT%20DOES&text_size=big)
+
+### ![Install](${HOST}/decorations/workbench?title=Install&code=npm%20install%20PROJECT)
+
+\`\`\`sh
+npm install PROJECT
+\`\`\`
+
+### ![Features](${HOST}/decorations/raven-moon?title=Features)
+
+- FEATURE: one line about it
+
+![Footer](${HOST}/decorations/forest-footer)
+\`\`\`\`
+
+Nobody can copy a command from a picture, so keep it as text under the banner, as above. The [profile builder](${HOST}/builder) has a longer page like this as a template, under "Something else".
 
 ## Docs
 
@@ -76,7 +103,7 @@ Banners for README sections need no login, and \`###\` in front makes one the se
 
 ## Tools
 
-- [Profile builder](${HOST}/builder): edits a GitHub profile README visually and writes the card lines
+- [Profile builder](${HOST}/builder): edits the README of a profile or a project visually and writes the card and banner lines
 - [All cards](${HOST}/cards): every card in every scene, to preview and copy
 - [Your year as a song](${HOST}/year): the last twelve months of any GitHub login as a film, in which every day with a contribution plays the next step of a famous tune; saved as a video in the browser. \`${HOST}/year?u=octocat\` opens a login directly
 

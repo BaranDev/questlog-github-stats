@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.2
+
+- The search texts of the front page, the profile builder and the wiki now name the banners and project READMEs too.
+- [llms.txt](https://questlog.cc/llms.txt) explains how to decorate the README of a project: the banners, your own words, commands, and a page to start from.
+
 ## 2.11.1
 
 - **Banners are headings now.** The profile builder and the templates write a banner with a title as a heading (`###`), so search engines and screen readers read its words as the name of the section. The picture stays the same, with a little more space above it. Banners already in a README stay as they are; put `###` and a space in front of one to change it.

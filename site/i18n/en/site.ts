@@ -42,18 +42,18 @@ export const meta = {
   home: {
     title: "Pixel art GitHub stats cards for your README | questlog",
     description:
-      "Free pixel art cards for your GitHub profile README (or any of your documents): stats, languages and streak in 16 scenes, your year as a forest. No token.",
+      "Free pixel art for your GitHub README, profile or project: cards with your stats, languages and streak, and banners with your own words. 16 scenes, no token.",
     siteName: "questlog",
     ogTitle: "questlog: pixel art GitHub profile cards",
-    ogDescription: "Pixel art cards for your GitHub profile README (or any of your documents): stats, languages and streak in 16 living scenes.",
+    ogDescription: "Pixel art for your GitHub README, profile or project: cards with your stats, languages and streak, and banners with your own words, in 16 living scenes.",
     ogImageAlt: "questlog: pixel art cards for your GitHub profile (or any document), beside a fire in front of a castle",
   },
   builder: {
     title: "GitHub profile README builder with pixel art cards | questlog",
     description:
-      "Write your GitHub profile README, add pixel art cards for your stats, languages and streak, and see it the way GitHub will show it, in light and dark.",
+      "Build your GitHub README with pixel art: cards with your stats and streak, banners with your own words and commands, shown the way GitHub will show it.",
     ogTitle: "questlog profile builder",
-    ogDescription: "Your GitHub profile README with pixel art cards, in four steps.",
+    ogDescription: "Your GitHub README with pixel art cards and banners, in four steps.",
     ogImageAlt: "questlog profile builder, in a guild hall",
   },
   cards: {
