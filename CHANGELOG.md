@@ -3,6 +3,7 @@
 ## 2.11.4
 
 - **Letters you can read.** M, W, m and w had gaps so narrow that bold text closed them. They are wider now, on every card, every banner and in the film of your year. G, Q, #, @, & and a few other signs are redrawn too, and wide letters of other alphabets, such as Ш and Ж, stay open in bold. Cards already in a README show the new letters by themselves.
+- The stats card no longer cuts words such as Commits and Followers beside big numbers: the columns share their room, and a crowded card writes 1.2k instead of 1,234.
 - The log on the admin page marks the owner's own requests, with the time they signed in, and says when a new login appears.
 
 ## 2.11.3
