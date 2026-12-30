@@ -199,6 +199,11 @@ export const health = {
     aria: "Recent log lines",
     title: "Recent log",
     only: "Warnings and errors only",
+    others: "Hide mine",
+    me: "You",
+    stranger: "Not you",
+    whose:
+      "You marks every request of a browser signed in with your account, with the time that browser signed in. A time you don't know is a login that isn't yours. Not you marks an admin page that opened without your login.",
     searchLabel: "Search the log",
     placeholder: "Search, e.g. a username",
     intro: (n: string) =>

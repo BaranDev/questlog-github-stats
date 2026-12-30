@@ -1,13 +1,56 @@
 //! /stats: whose card it is, the level with its XP bar, then eight counts, each with an icon.
 use crate::card::{Card, Ink, XP};
 use crate::fmt::{compact, grouped};
+use crate::letters::Letters;
 use crate::stats::{UserStats, to_next_level};
 use crate::widgets::{CLOSEST, LEFT, Look, TITLE_ROOM, WIDE, head, step};
 
-/// From the left column to the right one.
+/// From the left column to the right one, when their words allow it.
 const COLUMN: i64 = 69;
-/// A count with more digits than this is written short, 12.3k, so its label keeps its room.
-const WHOLE: u64 = 9_999;
+/// How far a crowded card may write over the edge of the scene's fire.
+const SPILL: i64 = 5;
+/// Ways to write the counts, from roomy to tight: counts above this are written short (12.3k), the air on each side of
+/// them, and how far they go over the fire's edge. The first with room for every word is used.
+const WAYS: [(u64, i64, i64); 4] = [(9_999, 1, 0), (999, 1, 0), (999, 0, 0), (999, 0, SPILL)];
+
+type Row = (&'static str, &'static str, u64);
+
+/// Where the two columns go and how their counts are written.
+struct Plan {
+    values: [Vec<String>; 2],
+    air: i64,
+    second: i64,
+    end: i64,
+    fits: bool,
+}
+
+fn plan(letters: &Letters, look: &Look, columns: &[Vec<Row>; 2], edge: i64) -> Plan {
+    let mut plans = WAYS.iter().map(|&(whole, air, spill)| {
+        let values = columns.each_ref().map(|rows| {
+            let value = |&(k, _, n): &Row| {
+                let n = if spill > 0 && n >= 10_000 { n / 1000 * 1000 } else { n }; // 12k: no room for the .3
+                look.value(k, if n > whole { compact(n) } else { grouped(n) })
+            };
+            rows.iter().map(value).collect::<Vec<_>>()
+        });
+        let need = |i: usize| {
+            let wide = |(v, r): (&String, &Row)| letters.width(v, true) + letters.width(look.word(r.0, r.1), false);
+            values[i].iter().zip(&columns[i]).map(wide).max().map_or(0, |w| w + 15 + 2 * air)
+        };
+        // after the left column's words, and early enough for its own
+        let (first, last, end) = (LEFT + need(0) + 3, edge + spill - need(1), edge + spill);
+        let fits = first <= last;
+        Plan { air, second: if fits { (LEFT + COLUMN).clamp(first, last) } else { LEFT + COLUMN }, end, fits, values }
+    });
+    let mut best = plans.next().expect("a way");
+    for p in plans {
+        if best.fits {
+            break;
+        }
+        best = p;
+    }
+    best
+}
 
 pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
     let mut y = head(c, look, &s.name, TITLE_ROOM);
@@ -20,19 +63,18 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
         [("commits", "Commits", s.commits), ("prs", "PRs", s.prs), ("reviews", "Reviews", s.reviews), ("issues", "Issues", s.issues)],
         [("stars", "Stars", s.stars), ("repos", "Repos", s.repos), ("followers", "Followers", s.followers), ("contributions", "Total", s.contributions)],
     ];
-    let right = c.scene.stats_right;
     let columns = columns.map(|rows| rows.into_iter().filter(|(k, _, _)| shown(k)).collect::<Vec<_>>());
+    let p = plan(c.letters, look, &columns, c.scene.stats_right);
     let most = columns.iter().map(Vec::len).max().unwrap_or(0) as i64;
     let row = step(y, most, look.note.len() as i64).max(CLOSEST);
     for (i, rows) in columns.iter().enumerate() {
-        let x = LEFT + i as i64 * COLUMN;
-        let end = if i == 0 { x + COLUMN - 3 } else { right };
-        for (j, &(key, word, n)) in rows.iter().enumerate() {
+        let (x, end) = if i == 0 { (LEFT, p.second - 3) } else { (p.second, p.end) };
+        let count = x + 12 + p.air;
+        for (j, &(key, word, _)) in rows.iter().enumerate() {
             let at = y + j as i64 * row;
             c.icon(key, x, at - 1);
-            let value = look.value(key, if n > WHOLE { compact(n) } else { grouped(n) });
-            let value = c.letters.fit(&value, true, end - x - 13);
-            let label_x = x + 13 + c.say(&value, x + 13, at, Ink::Number, true) + 4;
+            let value = c.letters.fit(&p.values[i][j], true, end - count);
+            let label_x = count + c.say(&value, count, at, Ink::Number, true) + 3 + p.air;
             let label = c.letters.fit(look.word(key, word), false, end - label_x);
             c.say(&label, label_x, at, Ink::Soft, false);
         }
@@ -88,7 +130,19 @@ mod tests {
         for scene in a.scene_names() {
             let img = draw(&a, Widget::Stats, &Look { scene: scene.into(), hide: ["title".to_string()].into(), ..Default::default() }, &s).unwrap().layer;
             let right = (0..img.px.len()).filter(|&i| img.px[i][3] > 0).map(|i| i % img.w).max().unwrap() as i64;
-            assert!(right <= a.scene(scene).unwrap().stats_right + 1, "{scene}: {right}");
+            assert!(right <= a.scene(scene).unwrap().stats_right + 1 + super::SPILL, "{scene}: {right}");
+        }
+    }
+
+    #[test]
+    fn no_word_is_cut_beside_everyday_counts() {
+        let a = Assets::embedded().unwrap();
+        for scene in a.scene_names().into_iter().filter(|s| *s != "witch-cottage") {
+            for (commits, followers, total) in [(606, 60, 5_254), (1_234, 180, 9_999), (2_800, 999, 48_800), (99_900, 3_700, 99_900)] {
+                let columns = [vec![("commits", "Commits", commits), ("reviews", "Reviews", 999)], vec![("followers", "Followers", followers), ("contributions", "Total", total)]];
+                let p = super::plan(&a.letters, &Look::default(), &columns, a.scene(scene).unwrap().stats_right);
+                assert!(p.fits, "{scene}: {:?}", p.values);
+            }
         }
     }
 }

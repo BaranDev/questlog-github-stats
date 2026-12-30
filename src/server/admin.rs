@@ -6,7 +6,7 @@ use crate::BoxError;
 use axum::extract::ConnectInfo;
 use jsonwebtoken::jwk::JwkSet;
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::net::SocketAddr;
 use std::sync::Mutex;
 use std::time::Instant;
@@ -24,6 +24,8 @@ pub struct Access {
     validation: Validation,
     emails: Vec<String>,
     keys: RwLock<Keys>,
+    /// The logins that opened an admin page since the start, for one log line each.
+    seen: Mutex<HashSet<(String, u64)>>,
     http: reqwest::Client,
 }
 
@@ -36,6 +38,8 @@ struct Keys {
 #[derive(serde::Deserialize)]
 struct Claims {
     email: Option<String>,
+    #[serde(default)]
+    iat: u64,
 }
 
 impl Access {
@@ -58,6 +62,7 @@ impl Access {
             validation,
             emails,
             keys: RwLock::default(),
+            seen: Mutex::default(),
             http: reqwest::Client::builder().timeout(Duration::from_secs(10)).build().unwrap_or_default(),
         }
     }
@@ -71,9 +76,33 @@ impl Access {
         let kid = header.kid.ok_or("login token has no key id")?;
         let short: String = kid.chars().take(64).collect();
         let key = self.key(&kid).await.ok_or_else(|| format!("login token signed with an unknown key ({short:?})"))?;
-        let data = decode::<Claims>(token, &key, &self.validation).map_err(|e| format!("login token refused ({e})"))?;
+        Ok(self.login(token, &key)?.0)
+    }
+
+    /// Whose login it is, and when they signed in.
+    fn login(&self, token: &str, key: &DecodingKey) -> Result<(String, u64), String> {
+        let data = decode::<Claims>(token, key, &self.validation).map_err(|e| format!("login token refused ({e})"))?;
         let email = data.claims.email.unwrap_or_default().to_ascii_lowercase();
-        if self.emails.contains(&email) { Ok(email) } else { Err(format!("{email} is signed in but not an admin")) }
+        if self.emails.contains(&email) { Ok((email, data.claims.iat)) } else { Err(format!("{email} is signed in but not an admin")) }
+    }
+
+    /// The same for a request's log line. Access's cookie comes with every request of a signed-in browser, for any
+    /// address. Keys are never fetched here, so a stranger's made-up cookie costs nothing.
+    pub(super) async fn signed_in(&self, h: &HeaderMap) -> Option<(String, u64)> {
+        let token = token_of(h)?;
+        let kid = decode_header(token).ok()?.kid?;
+        let key = self.keys.read().await.by_kid.get(&kid)?.clone();
+        self.login(token, &key).ok()
+    }
+
+    /// True the first time a login is seen since the start.
+    pub(super) fn is_new(&self, login: &(String, u64)) -> bool {
+        self.seen.lock().unwrap().insert(login.clone())
+    }
+
+    /// Loads the signing keys, so the first requests after a start are recognized too.
+    pub async fn warm(&self) {
+        self.key("").await;
     }
 
     async fn key(&self, kid: &str) -> Option<DecodingKey> {
@@ -113,6 +142,15 @@ impl Access {
     }
 }
 
+/// The login token of a request: Access's header, or its cookie.
+fn token_of(h: &HeaderMap) -> Option<&str> {
+    let cookie = || {
+        let all = h.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';'));
+        all.into_iter().find_map(|c| c.trim().strip_prefix("CF_Authorization="))
+    };
+    h.get("cf-access-jwt-assertion").and_then(|v| v.to_str().ok()).or_else(cookie)
+}
+
 /// A local run (a loopback client, no Cloudflare header) may open the admin pages; anything else needs a valid
 /// Access login.
 async fn allowed<F: Fetcher>(app: &App<F>, req: axum::extract::Request) -> bool {
@@ -131,13 +169,7 @@ pub(super) async fn admin_email<F: Fetcher>(app: &App<F>, req: axum::extract::Re
         crate::warn!("admin", "refused {uri}: the admin login is not set up (ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS)");
         return None;
     };
-    let cookie = h
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .flat_map(|v| v.split(';'))
-        .find_map(|c| c.trim().strip_prefix("CF_Authorization="));
-    let Some(token) = h.get("cf-access-jwt-assertion").and_then(|v| v.to_str().ok()).or(cookie) else {
+    let Some(token) = token_of(&h) else {
         crate::warn!("admin", "refused {uri}: no Cloudflare Access login came with the request");
         return None;
     };
@@ -373,7 +405,7 @@ mod tests {
         let mut h = Header::new(Algorithm::HS256);
         h.kid = Some(kid.into());
         let exp = now_secs() as i64 + exp_in;
-        let claims = serde_json::json!({"aud": [aud], "iss": format!("https://{TEAM}"), "email": email, "exp": exp});
+        let claims = serde_json::json!({"aud": [aud], "iss": format!("https://{TEAM}"), "email": email, "exp": exp, "iat": 1_792_506_721});
         encode(&h, &claims, &EncodingKey::from_secret(b"secret").unwrap()).unwrap()
     }
 
@@ -396,6 +428,22 @@ mod tests {
         ] {
             assert!(a.check(&t).await.is_err(), "{why}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_request_is_recognized_by_its_login() {
+        let a = access().await;
+        let with = |name: &'static str, v: String| HeaderMap::from_iter([(HeaderName::from_static(name), v.parse().unwrap())]);
+        let mine = token("k1", "aud1", "owner@example.com", 600);
+        let me = Some(("owner@example.com".to_string(), 1_792_506_721));
+        assert_eq!(a.signed_in(&with("cookie", format!("a=b; CF_Authorization={mine}"))).await, me);
+        assert_eq!(a.signed_in(&with("cf-access-jwt-assertion", mine)).await, me);
+        for bad in [token("k1", "aud1", "someone@example.com", 600), token("k1", "aud1", "owner@example.com", -600), token("k9", "aud1", "owner@example.com", 600), "x".into()] {
+            assert_eq!(a.signed_in(&with("cookie", format!("CF_Authorization={bad}"))).await, None);
+        }
+        assert_eq!(a.signed_in(&HeaderMap::new()).await, None);
+        let me = me.unwrap();
+        assert!(a.is_new(&me) && !a.is_new(&me));
     }
 
     #[test]

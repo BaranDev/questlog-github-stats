@@ -720,13 +720,19 @@ function Traffic({ minutes }: { minutes: Minute[] }) {
   );
 }
 
+/** Whose request a log line is: the signed-in owner's, or an admin page that opened without their login. A line without
+ * a ray id did not come from the internet. */
+const whoseLine = (l: string): "me" | "stranger" | null =>
+  / \| signed in as /.test(l) ? "me" : /\/admin\/\S* -> 2\d\d /.test(l) && / \| ray /.test(l) ? "stranger" : null;
+
 function Log({ lines }: { lines: string[] }) {
   const [only, setOnly] = useState(false);
+  const [others, setOthers] = useState(false);
   const [find, setFind] = useState("");
   const shown = lines
     .slice()
     .reverse()
-    .filter((l) => (!only || / (WARN|ERROR) /.test(l)) && (!find || l.toLowerCase().includes(find.toLowerCase())));
+    .filter((l) => (!only || / (WARN|ERROR) /.test(l)) && (!others || whoseLine(l) !== "me") && (!find || l.toLowerCase().includes(find.toLowerCase())));
   return (
     <section className={`${s.panel} ${s.wide}`} aria-label={H.log.aria}>
       <header className={s.panelHead}>
@@ -734,6 +740,9 @@ function Log({ lines }: { lines: string[] }) {
         <div className={s.tools}>
           <button type="button" className={s.toggle} aria-pressed={only} onClick={() => setOnly((o) => !o)}>
             {H.log.only}
+          </button>
+          <button type="button" className={s.toggle} aria-pressed={others} onClick={() => setOthers((o) => !o)}>
+            {H.log.others}
           </button>
           <label className={s.search}>
             <span className="visually-hidden">{H.log.searchLabel}</span>
@@ -743,13 +752,22 @@ function Log({ lines }: { lines: string[] }) {
       </header>
       <div className={s.notes}>
         <p>{rich(H.log.intro(num(lines.length)), { code: (c) => <code>{c}</code> })}</p>
+        <p>{H.log.whose}</p>
       </div>
       {shown.length ? (
         <ol className={s.log}>
           {shown.map((l, i) => {
             const level = / ERROR /.test(l) ? "error" : / WARN /.test(l) ? "warn" : "info";
+            const whose = whoseLine(l);
             return (
               <li key={i} data-level={level}>
+                {whose && (
+                  <>
+                    <strong className={s.whose} data-whose={whose}>
+                      {H.log[whose]}
+                    </strong>{" "}
+                  </>
+                )}
                 {l}
               </li>
             );

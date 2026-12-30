@@ -12,7 +12,7 @@ export const cardLine = (alt: string, url: string, link = HOST) => `[![${alt}]($
 
 /** The picture a page shows when its link is shared: its scene, the brand, what the page is and a button. Raise the number when
  * the pictures change, or chats and social sites keep the old ones. */
-export const ogImages = (page: string, alt: string) => [{ url: `/static/og/${page}.png?v=2`, width: 1200, height: 630, alt }];
+export const ogImages = (page: string, alt: string) => [{ url: `/static/og/${page}.png?v=3`, width: 1200, height: 630, alt }];
 
 export type Widget = "stats" | "languages" | "streak" | "visitors" | "forest" | "quests";
 /** The cards that come in every scene, and those with one painting of their own. */

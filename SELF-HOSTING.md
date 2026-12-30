@@ -37,7 +37,7 @@ The server writes one plain line per request and per background event to stderr 
 
 `/status` and `/health` show the public state: up, whether GitHub fetching runs, whether new users get in, with times in UTC. When GitHub's hourly limit is reached, cards say how many minutes the wait is.
 
-`/admin/status` and `/admin/health` show every count and capacity, the last hour's traffic and the latest log lines. Put them behind a Cloudflare Access app and set `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAILS`: the server then checks the login token Access signs on every request, so the pages stay closed even if someone reaches the server another way. Without those settings they open only for a local run.
+`/admin/status` and `/admin/health` show every count and capacity, the last hour's traffic and the latest log lines. Put them behind a Cloudflare Access app and set `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAILS`: the server then checks the login token Access signs on every request, so the pages stay closed even if someone reaches the server another way. Without those settings they open only for a local run. The log marks every request of a signed-in admin with their address and the time they signed in, and a login it sees for the first time gets a warning line.
 
 ## Newsletter
 

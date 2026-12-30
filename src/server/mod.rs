@@ -184,9 +184,9 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/{user}/{widget}", get(card_at::<F>))
         .route("/{user}/{widget}/{scene}", get(card_at::<F>))
         .route("/{user}/{widget}/{scene}/{time}", get(card_at::<F>))
-        .with_state(app)
+        .with_state(app.clone())
         .layer(axum::middleware::from_fn(page_for_404))
-        .layer(axum::middleware::from_fn(log_request))
+        .layer(axum::middleware::from_fn_with_state(app, log_request::<F>))
 }
 
 /// A browser or crawler that opens a wrong address gets the site's "no such page" with links, still as a 404. Images
@@ -200,8 +200,9 @@ async fn page_for_404(req: axum::extract::Request, next: axum::middleware::Next)
     (StatusCode::NOT_FOUND, static_file("404.html", MISSING)).into_response()
 }
 
-/// One log line per request. Busy and failed answers are WARN, server errors ERROR.
-async fn log_request(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+/// One log line per request. Busy and failed answers are WARN, server errors ERROR. A request with the owner's login
+/// says whose it is and when they signed in, so an admin page opened by anybody else stands out.
+async fn log_request<F: Fetcher>(State(app): State<Arc<App<F>>>, req: axum::extract::Request, next: axum::middleware::Next) -> Response {
     let start = std::time::Instant::now();
     // a newsletter address can carry a reader's key, which is nobody's business in a log
     let uri = if req.uri().path().starts_with("/api/newsletter") { req.uri().path().to_string() } else { req.uri().to_string() };
@@ -209,6 +210,10 @@ async fn log_request(req: axum::extract::Request, next: axum::middleware::Next) 
     let h = req.headers();
     let hv = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let (country, ray, client) = (hv("cf-ipcountry"), hv("cf-ray"), client_kind(&hv("user-agent")));
+    let me = match &app.access {
+        Some(a) => a.signed_in(h).await.map(|me| (a.is_new(&me), me)),
+        None => None,
+    };
     let res = next.run(req).await;
     let ms = start.elapsed().as_millis();
     let status = res.status();
@@ -225,6 +230,13 @@ async fn log_request(req: axum::extract::Request, next: axum::middleware::Next) 
     let mut who = vec![client];
     if !country.is_empty() {
         who.push(country);
+    }
+    if let Some((new, (email, since))) = me {
+        let login = format!("signed in as {email} since {} UTC", crate::log::stamp(since));
+        if new {
+            crate::warn!("admin", "a new login: {login} | {}", who.join(" | "));
+        }
+        who.push(login);
     }
     if !ray.is_empty() {
         who.push(format!("ray {ray}"));
