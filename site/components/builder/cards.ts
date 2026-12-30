@@ -236,10 +236,11 @@ export function writeSpot(c: Card, alt: string, mode: "single" | "auto", attrs =
   return `![${alt.replace(/[[\]]/g, "")}](${writeCard(c)})`;
 }
 
-/** A banner's text. With a title it is a heading, so search engines and screen readers read its words as the name of
- * the section. */
+/** A banner's text, with a link to the site like a card's. With a title it is a heading, so search engines and screen
+ * readers read its words as the name of the section. */
 export function writeBanner(c: Card, alt: string, mode: "single" | "auto") {
-  return getParam(c, "title") ? `### ${writeSpot(c, alt, mode, "", true)}` : writeSpot(c, alt, mode);
+  const link = siteLink("", c.origin);
+  return getParam(c, "title") ? `### ${writeSpot(c, alt, mode, "", true, false, link)}` : writeSpot(c, alt, mode, "", false, false, link);
 }
 
 /** A card's text inside a link: a Markdown image in a Markdown link, HTML in an <a>. */
@@ -285,7 +286,8 @@ export function linkAll(text: string, origin: string, ownHost = ""): string {
   const done = new Set<number>();
   for (const s of [...spots].reverse()) {
     const l = s.link;
-    if (s.card.widget === "decorations" || (l && ourLink(l.href, ownHost))) continue;
+    // a banner may lead to a page of its own, such as the project it names
+    if (l && (s.card.widget === "decorations" || ourLink(l.href, ownHost))) continue;
     const href = siteLink(s.card.user, origin);
     if (!l || l.only) {
       out = setLink(out, s, href);

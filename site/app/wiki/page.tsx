@@ -43,10 +43,12 @@ const PICTURE = `<a href="${HOST}">
     <img alt="My GitHub stats" src="${HOST}/you/stats/forest">
   </picture>
 </a>`;
-const DECO_PICTURE = `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="${HOST}/decorations/raven-moon?title=Connect&time=night">
-  <img alt="Connect" src="${HOST}/decorations/raven-moon?title=Connect">
-</picture>`;
+const DECO_PICTURE = `<a href="${HOST}">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="${HOST}/decorations/raven-moon?title=Connect&time=night">
+    <img alt="Connect" src="${HOST}/decorations/raven-moon?title=Connect">
+  </picture>
+</a>`;
 
 const LEVELS = [2, 3, 4, 5, 10, 15, 20, 30, 50];
 
@@ -248,9 +250,9 @@ export default function Wiki() {
             <section id="decorations" className={w.section}>
               <h2>{m.wiki.decorations.title}</h2>
               <p>{rich(m.wiki.decorations.intro, TAGS)}</p>
-              <Code>{`### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)`}</Code>
+              <Code>{`### ${cardLine("About Me", `${HOST}/decorations/reading-nook?title=About%20Me`)}`}</Code>
               <p>{rich(m.wiki.decorations.words, TAGS)}</p>
-              <Code>{`![Install: npm install my-project](${HOST}/decorations/crystal-owl?title=Install&code=npm%20install%20my-project)`}</Code>
+              <Code>{cardLine("Install: npm install my-project", `${HOST}/decorations/crystal-owl?title=Install&code=npm%20install%20my-project`)}</Code>
               <div className={w.pair}>
                 <figure>
                   <Shot src="/decorations/crystal-owl?title=Install&code=npm%20install%20my-project" alt={m.wiki.decorations.installAlt} />

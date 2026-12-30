@@ -84,15 +84,14 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
   }, [index, count, onMove]);
 
   const url = HOST + item.address;
-  const banner = item.address.startsWith("/decorations/");
-  const md = banner ? `![${item.name}](${url})` : cardLine(item.name, url);
+  const md = cardLine(item.name, url);
   const lines = [
     "<picture>",
     `  <source media="(prefers-color-scheme: dark)" srcset="${HOST + item.night}">`,
     `  <img alt="${item.name.replace(/"/g, "&quot;")}" src="${HOST + item.day}">`,
     "</picture>",
   ];
-  const picture = (banner ? lines : [`<a href="${HOST}">`, ...lines.map((l) => `  ${l}`), "</a>"]).join("\n");
+  const picture = [`<a href="${HOST}">`, ...lines.map((l) => `  ${l}`), "</a>"].join("\n");
   const label = (key: string, text: string) => (done === key ? A.copied : done === `fail:${key}` ? A.copyFailed : text);
   const icon = (key: string) => (done === key ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />);
 

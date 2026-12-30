@@ -48,7 +48,7 @@ What to do when someone wants to decorate their GitHub profile, or make their pr
 3. Start from this page. Replace \`LOGIN\`, the scene and the words in capitals, and leave out what the person does not want:
 
 \`\`\`md
-### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)
+### [![About Me](${HOST}/decorations/reading-nook?title=About%20Me)](${HOST})
 
 Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 
@@ -56,7 +56,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 [![Top languages](${HOST}/LOGIN/languages/forest)](${HOST})
 [![GitHub streak](${HOST}/LOGIN/streak/forest)](${HOST})
 
-### ![Projects](${HOST}/decorations/raven-moon?title=Projects)
+### [![Projects](${HOST}/decorations/raven-moon?title=Projects)](${HOST})
 
 - [PROJECT](LINK): one line about it
 
@@ -73,24 +73,24 @@ What to do when someone wants to make the README of a project, a library or an a
 - \`<banner>\`: any of the 16 scenes above, such as \`castle\`, or one of the small banners \`reading-nook\`, \`workbench\`, \`raven-moon\`, \`enchanted-clearing\`, \`crystal-owl\`, \`forest-divider\` and \`forest-footer\`.
 - \`title\`: the big words. \`note\`: up to two lines of text under them, split by \`|\`. \`code\`: up to three commands on a dark board, with \`%0A\` between them. Write spaces as \`%20\`.
 - \`time=night\` draws the night. \`place\`, \`text_place\`, \`title_size\` and \`text_size\` move and size the words; the full reference has their values.
-- \`###\` in front makes a banner the heading of its section.
+- \`###\` in front makes a banner the heading of its section. The link around it is what a click opens: without one, GitHub opens the bare picture.
 
 Start from this page. Use one scene, or scenes that go together, and replace the words in capitals:
 
 \`\`\`\`md
-![PROJECT: WHAT IT DOES](${HOST}/decorations/castle?title=PROJECT&note=WHAT%20IT%20DOES&text_size=big)
+[![PROJECT: WHAT IT DOES](${HOST}/decorations/castle?title=PROJECT&note=WHAT%20IT%20DOES&text_size=big)](${HOST})
 
-### ![Install](${HOST}/decorations/workbench?title=Install&code=npm%20install%20PROJECT)
+### [![Install](${HOST}/decorations/workbench?title=Install&code=npm%20install%20PROJECT)](${HOST})
 
 \`\`\`sh
 npm install PROJECT
 \`\`\`
 
-### ![Features](${HOST}/decorations/raven-moon?title=Features)
+### [![Features](${HOST}/decorations/raven-moon?title=Features)](${HOST})
 
 - FEATURE: one line about it
 
-![Footer](${HOST}/decorations/forest-footer)
+[![Footer](${HOST}/decorations/forest-footer)](${HOST})
 \`\`\`\`
 
 Nobody can copy a command from a picture, so keep it as text under the banner, as above. The [profile builder](${HOST}/builder) has a longer page like this as a template, under "Something else".

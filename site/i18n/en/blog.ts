@@ -289,7 +289,7 @@ const list: Post[] = [
         id: "add",
         title: "Add a banner",
         p: ["Paste this line where the section starts, and change the title. Write a space as <code>%20</code>, or leave <code>title</code> out for the painting alone."],
-        code: "![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)",
+        code: "### [![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)](https://questlog.cc)",
         after: byBuilder,
       },
       {
@@ -364,7 +364,7 @@ const list: Post[] = [
         id: "template",
         title: "A template to copy",
         p: ["Change <code>you</code> to your login and fill in the words in capitals. The banners and cards are free images from questlog and need no setup."],
-        code: `![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)
+        code: `### [![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)](https://questlog.cc)
 
 Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 
@@ -376,7 +376,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 
 [![My top languages](https://questlog.cc/you/languages/forest)](https://questlog.cc)
 
-![Projects](https://questlog.cc/decorations/raven-moon?title=Projects)
+### [![Projects](https://questlog.cc/decorations/raven-moon?title=Projects)](https://questlog.cc)
 
 - [PROJECT](LINK): one line about it
 
