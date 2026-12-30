@@ -6,7 +6,7 @@ use crate::cache::IpBudget;
 use crate::dates::now_secs;
 use crate::letter::Letter;
 use lettre::message::header::{Header, HeaderName, HeaderValue};
-use lettre::message::{Mailbox, MultiPart};
+use lettre::message::{Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use serde::{Deserialize, Serialize};
@@ -24,6 +24,9 @@ const HOUR: Duration = Duration::from_secs(3600);
 /// Sign-ups one network may make in an hour, and mails one mailbox may be sent by signing up.
 const PER_NETWORK: usize = 5;
 const PER_MAILBOX: usize = 3;
+/// Suggestions from everybody together in an hour, and the letters one may have.
+const SUGGESTIONS: usize = 40;
+const LONGEST: usize = 2000;
 /// Failures in a row that stop a letter: then it is the mail server, not an address.
 const GIVE_UP: u32 = 3;
 const WHERE: [&str; 9] = ["home", "builder", "cards", "year", "wiki", "guide", "newsletter", "status", "footer"];
@@ -171,6 +174,10 @@ pub enum Refused {
     Closed,
     BadAddress,
     TooMany,
+    /// Nothing written.
+    Empty,
+    /// The mail server did not take it.
+    Failed,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -188,6 +195,7 @@ pub struct Newsletter {
     networks: IpBudget,
     mailboxes: IpBudget,
     signups: IpBudget,
+    suggestions: IpBudget,
     /// New readers to greet, after the page got its answer.
     out: mpsc::Sender<String>,
     /// Taken by `run`.
@@ -246,6 +254,10 @@ fn mailbox(email: &str) -> String {
     }
 }
 
+fn is_address(email: &str) -> bool {
+    email.len() <= 254 && email.is_ascii() && email.parse::<Address>().is_ok_and(|a| a.domain().contains('.'))
+}
+
 /// Who asks, for counting: an IPv6 customer has a whole /64, so that is one.
 fn network(ip: &str) -> String {
     match ip.parse::<std::net::Ipv6Addr>() {
@@ -277,6 +289,7 @@ impl Newsletter {
             networks: IpBudget::per(PER_NETWORK, HOUR),
             mailboxes: IpBudget::per(PER_MAILBOX, HOUR),
             signups: IpBudget::per(per_hour / 2, HOUR),
+            suggestions: IpBudget::per(SUGGESTIONS, HOUR),
             out,
             waiting: Mutex::new(Some(waiting)),
             retry: Mutex::default(),
@@ -311,8 +324,7 @@ impl Newsletter {
             return Err(Refused::TooMany);
         }
         let email = email.trim();
-        let valid = email.len() <= 254 && email.is_ascii() && email.parse::<Address>().is_ok_and(|a| a.domain().contains('.'));
-        if !valid {
+        if !is_address(email) {
             return Err(Refused::BadAddress);
         }
         let id = email.to_ascii_lowercase();
@@ -428,6 +440,50 @@ impl Newsletter {
         self.wake.notify_one();
     }
 
+    /// Mails what a visitor wrote to the owner, at the sender's own address when `owner` is None. An answer goes to
+    /// `email`, which may be empty. Nothing of it is kept or logged.
+    pub async fn suggest(&self, owner: Option<&str>, words: &str, email: &str, place: &str, ip: Option<&str>) -> Result<(), Refused> {
+        let post = self.post.as_ref().ok_or(Refused::Closed)?;
+        let words: String = words.chars().filter(|c| *c == '\n' || !c.is_control()).take(LONGEST).collect();
+        let (words, email) = (words.trim(), email.trim());
+        if words.is_empty() {
+            return Err(Refused::Empty);
+        }
+        if !email.is_empty() && !is_address(email) {
+            return Err(Refused::BadAddress);
+        }
+        if ip.is_some_and(|ip| !self.networks.take(&format!("suggest {}", network(ip)))) || !self.suggestions.take("") {
+            return Err(Refused::TooMany);
+        }
+        let place = if WHERE.contains(&place) { place } else { "other" };
+        let start: String = words.lines().next().unwrap_or_default().chars().take(60).collect();
+        let from = if email.is_empty() { "no address, so no answer possible" } else { email };
+        let mail = || -> Result<Message, BoxError> {
+            let to = owner.map_or(Ok(post.from.email.clone()), str::parse)?;
+            let mut m = Message::builder()
+                .from(post.from.clone())
+                .to(Mailbox::new(None, to))
+                .subject(format!("questlog suggestion: {start}"))
+                .message_id(Some(format!("<{}@{}>", &new_key()[..32], post.from.email.domain())));
+            if !email.is_empty() {
+                m = m.reply_to(Mailbox::new(None, email.parse()?));
+            }
+            Ok(m.singlepart(SinglePart::plain(format!("{words}\n\n--\nFrom: {from}\nPage: {place}\n")))?)
+        };
+        let sent = match mail() {
+            Ok(m) => post.smtp.send(m).await.map(|_| ()).map_err(BoxError::from),
+            Err(e) => Err(e),
+        };
+        match sent {
+            Ok(()) => crate::info!("news", "a suggestion was mailed to the owner"),
+            Err(e) => {
+                crate::error!("news", "a suggestion could not be mailed: {}", hide(&hide(&e.to_string(), email), owner.unwrap_or_default()));
+                return Err(Refused::Failed);
+            }
+        }
+        Ok(())
+    }
+
     /// Sends one letter to one address right now, as a test. The sender's own address when `to` is None.
     pub async fn test(&self, letter: &Letter, to: Option<&str>) -> Result<String, String> {
         let post = self.post.as_ref().ok_or("Mail is not set up on this server.")?;
@@ -536,6 +592,9 @@ impl Newsletter {
 
 /// Mail servers quote the address in their answers; the log never has one.
 fn hide(said: &str, email: &str) -> String {
+    if email.is_empty() {
+        return said.to_string();
+    }
     said.replace(email, "(address)").replace(&email.to_ascii_lowercase(), "(address)")
 }
 
@@ -663,6 +722,33 @@ mod tests {
         assert!(!n.unsubscribe("nope") && !n.unsubscribe(""));
         assert!(n.unsubscribe(&k) && !n.unsubscribe(&k));
         assert!(!std::fs::read_to_string(dir.join("newsletter.json")).unwrap().to_lowercase().contains("ana"), "nothing is kept");
+    }
+
+    #[tokio::test]
+    async fn a_suggestion_reaches_the_owner_and_answers_go_to_who_wrote_it() {
+        let (port, inbox) = server("nobody").await;
+        let dir = dir("news-suggest");
+        let n = open(&dir, port);
+        let owner = Some("owner@example.com");
+        n.suggest(owner, " A desert scene?\r\nBcc: x@example.com\n", "ana@example.com", "builder", Some("1.2.3.4")).await.unwrap();
+        let (to, mail) = inbox.lock().unwrap()[0].clone();
+        assert_eq!(to, "owner@example.com");
+        assert!(mail.contains("Subject: questlog suggestion: A desert scene?\r\n") && mail.contains("Reply-To: ana@example.com\r\n"), "{mail}");
+        let (head, body) = mail.split_once("\r\n\r\n").unwrap();
+        assert!(!head.contains("Bcc") && body.contains("Bcc: x@example.com") && body.contains("Page: builder"), "words stay words: {mail}");
+
+        n.suggest(None, "Hi", "", "moon", None).await.unwrap();
+        let (to, mail) = inbox.lock().unwrap()[1].clone();
+        assert!(to == "hello@questlog.test" && !mail.contains("Reply-To") && mail.contains("Page: other"), "{mail}");
+
+        assert_eq!(n.suggest(owner, " \n ", "", "home", None).await, Err(Refused::Empty));
+        assert_eq!(n.suggest(owner, "Hi", "ana", "home", None).await, Err(Refused::BadAddress));
+        assert_eq!(n.suggest(Some("nobody@example.com"), "Hi", "", "home", None).await, Err(Refused::Failed));
+        for _ in 1..PER_NETWORK {
+            n.suggest(owner, "Hi", "", "home", Some("1.2.3.4")).await.unwrap();
+        }
+        assert_eq!(n.suggest(owner, "Hi", "", "home", Some("1.2.3.4")).await, Err(Refused::TooMany), "one network");
+        assert!(!dir.join("newsletter.json").exists(), "nothing is kept");
     }
 
     #[test]

@@ -18,10 +18,12 @@ type FieldProps = {
   autoFocus?: boolean;
   onEnter?: () => void;
   end?: ReactNode;
+  /** More than one line: Enter starts the next. */
+  rows?: number;
 };
 
 /** A text field whose label sits inside it while empty and moves up once you type. */
-export function Field({ label, value, onChange, help, error, prefix, maxLength = 60, inputMode, autoFocus, onEnter, end }: FieldProps) {
+export function Field({ label, value, onChange, help, error, prefix, maxLength = 60, inputMode, autoFocus, onEnter, end, rows }: FieldProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   // a new error takes the person to the field it is about
@@ -32,6 +34,19 @@ export function Field({ label, value, onChange, help, error, prefix, maxLength =
     <div className={s.fieldWrap}>
       <label className={`${s.ff} ${prefix ? s.prefixed : ""} ${error ? s.bad : ""}`}>
         {prefix && <span className={s.pre}>{prefix}</span>}
+        {rows ? (
+          <textarea
+            value={value}
+            onChange={(e) => onChange(e.target.value.split("\n").slice(0, rows).join("\n"))}
+            placeholder=" "
+            rows={Math.min(rows, value.split("\n").length + (value ? 1 : 0))}
+            maxLength={maxLength}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-describedby={help ? `${id}-help` : undefined}
+          />
+        ) : (
         <input
           ref={input}
           value={value}
@@ -52,6 +67,7 @@ export function Field({ label, value, onChange, help, error, prefix, maxLength =
           aria-invalid={!!error}
           aria-describedby={help || error ? `${id}-help` : undefined}
         />
+        )}
         <span className={s.fl}>{label}</span>
         {end}
       </label>
@@ -146,6 +162,32 @@ export function Segmented<T extends string>({
         ))}
       </div>
       {help && <span className={s.help}>{help}</span>}
+    </fieldset>
+  );
+}
+
+const PLACES = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"] as const;
+
+/** Nine spots on a small picture of the banner, and the one the words have by themselves (an empty value). */
+export function PlacePicker({ label, value, onChange, own, picture }: { label: string; value: string; onChange: (v: string) => void; own: string; picture: string }) {
+  const name = useId();
+  return (
+    <fieldset className={s.group}>
+      <legend className={s.label}>{label}</legend>
+      <div className={s.places} style={{ backgroundImage: `url("${picture}")` }}>
+        {PLACES.map((p) => (
+          <label key={p} title={m.builderParts.cardOptions.places[p]}>
+            <input type="radio" name={name} checked={value === p} onChange={() => onChange(p)} aria-label={m.builderParts.cardOptions.places[p]} />
+            <span />
+          </label>
+        ))}
+      </div>
+      <div className={s.seg}>
+        <label>
+          <input type="radio" name={name} checked={!value} onChange={() => onChange("")} />
+          <span>{own}</span>
+        </label>
+      </div>
     </fieldset>
   );
 }

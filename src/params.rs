@@ -10,9 +10,9 @@ const MAX_HIDE: usize = 20;
 const MAX_HIDE_KEY: usize = 40;
 const MAX_NOTE: usize = 2;
 
-/// The lines of a `note`, split by |.
+/// The lines of a `note`, split by | or a line break, as commands are.
 pub fn note(s: &str) -> Vec<String> {
-    s.split('|').map(text).filter(|l| !l.is_empty()).take(MAX_NOTE).collect()
+    s.split(['|', '\n']).map(text).filter(|l| !l.is_empty()).take(MAX_NOTE).collect()
 }
 
 #[derive(Debug)]
@@ -292,6 +292,7 @@ mod tests {
         assert_eq!(r.look.values["typescript"], "Master");
         assert_eq!(r.look.note, vec!["Line one", "Line two"], "at most two lines, trimmed");
         assert!(ok(&[("user", "a"), ("note", "||")]).look.note.is_empty());
+        assert_eq!(ok(&[("user", "a"), ("note", "One\nTwo")]).look.note, ["One", "Two"], "a line break works like |");
         let long = "n".repeat(200);
         assert_eq!(ok(&[("user", "a"), ("note", &format!("{long}|{long}"))]).look.note.iter().map(String::len).collect::<Vec<_>>(), [60, 60]);
         let many: Vec<String> = (0..50).map(|i| format!("k{i}:v")).collect();

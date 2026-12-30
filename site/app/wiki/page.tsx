@@ -265,6 +265,17 @@ export default function Wiki() {
                   </figcaption>
                 </figure>
               </div>
+              <p>{rich(m.wiki.decorations.places, TAGS)}</p>
+              <div className={w.grid2}>
+                {m.catalog.combos.places.map((p) => (
+                  <figure key={p.name}>
+                    <Shot src={`/decorations/${p.address}`} dark={`/decorations/${p.address}&time=night`} alt={m.wiki.decorations.placesAlt(p.name)} />
+                    <figcaption>
+                      <code>/decorations/{p.address}</code>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
               <p>{rich(m.wiki.decorations.options, TAGS)}</p>
               <Code>{DECO_PICTURE}</Code>
               <div className={w.pair}>

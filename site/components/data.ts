@@ -82,7 +82,7 @@ export const DECORATIONS = [
   { name: "forest-footer", label: m.catalog.decorations["forest-footer"], title: "", h: 80 },
 ] as const;
 
-export const decorationLabel = (name: string) => DECORATIONS.find((d) => d.name === name)?.label ?? name;
+export const decorationLabel = (name: string) => DECORATIONS.find((d) => d.name === name)?.label ?? (SCENES.includes(name) ? sceneName(name) : name);
 
 /** A live card of the demo profile on this host. A card with its own painting has no use for the scene. */
 export function card(w: Widget, scene: string, extra = ""): string {

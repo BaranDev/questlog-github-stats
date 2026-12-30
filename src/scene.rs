@@ -329,9 +329,19 @@ impl Assets {
         load().inspect_err(|e| crate::error!("art", "own/{name}: {e}")).ok()
     }
 
+    /// The height of a README banner and its own spot for a title: a painted one, or a scene.
+    pub fn banner_room(&self, name: &str) -> Option<(usize, DecorationTitle)> {
+        match self.decorations.get(name) {
+            Some(d) => Some((d.height, d.title)),
+            None => self.scene(name).map(|_| (OH, DecorationTitle { x: 10, y: 7, w: 200, align: Align::Left, below: below() })),
+        }
+    }
+
     /// The picture of a README banner.
     pub fn banner(&self, name: &str, night: bool, chunky: bool) -> Option<Arc<Backdrop>> {
-        let d = self.decorations.get(name)?;
+        let Some(d) = self.decorations.get(name) else {
+            return self.backdrop(&Shot { scene: name.into(), picture: "stats", night, movement: false, themed: false, chunky, mark: None });
+        };
         let shot = Shot { scene: format!("decorations/{name}"), picture: "banner", night, movement: false, themed: false, chunky, mark: None };
         self.kept(&shot, if night { "night" } else { "day" }, || Backdrop::load(if night { d.night } else { d.day }, d.height, None, chunky, None))
     }

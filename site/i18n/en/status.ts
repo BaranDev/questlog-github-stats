@@ -43,7 +43,7 @@ export const health = {
       running: "Running",
       runningOf: "stats arrive as usual",
       pausedNote: (wait: string, at: string) =>
-        `GitHub asks us to slow down. Reading starts again in <strong>${wait}</strong>, at <strong>${at}</strong>. Until then cards show the last stats they had.`,
+        `GitHub asks questlog to slow down. Reading starts again in <strong>${wait}</strong>, at <strong>${at}</strong>. Until then cards show the last stats they had.`,
       note: "When a card gets old, its stats are read from GitHub again, so every card stays close to current.",
     },
     newUsers: {
@@ -261,7 +261,7 @@ export const attributions = {
   },
   tiny5: {
     what: "Tiny5",
-    credit: "By Stefan Schmidt, under the <ofl>SIL Open Font License 1.1</ofl>. Letters on the cards that our own alphabet does not have.",
+    credit: "By Stefan Schmidt, under the <ofl>SIL Open Font License 1.1</ofl>. Letters on the cards that my own alphabet does not have.",
   },
   scaly: {
     what: "Scaly Sans",

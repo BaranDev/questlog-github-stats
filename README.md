@@ -109,15 +109,17 @@ Texts are up to 60 characters, `labels` and `values` up to 20 pairs. Text that d
 
 </details>
 
-**Banners** for the sections of any README, no login needed: `reading-nook`, `workbench`, `raven-moon`, `enchanted-clearing`, `crystal-owl`, `forest-divider` and `forest-footer`. [See them all](https://questlog.cc/cards?scene=decorations).
+**Banners with your own words** for the sections of any README, no login needed: all 16 scenes, and `reading-nook`, `workbench`, `raven-moon`, `enchanted-clearing`, `crystal-owl`, `forest-divider` and `forest-footer`. [See them all](https://questlog.cc/cards?scene=decorations), or [start a project README](https://questlog.cc/builder).
 
 ```md
 ![About me](https://questlog.cc/decorations/reading-nook?title=About%20Me)
 ```
 
-`note` puts up to two lines under the title, split by `|`, and `code` shows a command: `/decorations/crystal-owl?title=Install&code=npm%20install%20my-project`.
+`note` puts up to two lines under the title, split by `|`, and `code` shows up to three commands, with `%0A` between them: `/decorations/castle?title=Install&code=npm%20install%20my-project`.
 
-They take `title`, `note`, `code`, `title_color`, `text_color`, `outline_color`, `truncate`, `animate`, `scale`, `time` and `pixels`.
+`place` moves the title and `text_place` the rest: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right`. `title_size` is `small`, `big` or `huge`, `text_size` is `small` or `big`.
+
+They take `title`, `note`, `code`, `place`, `text_place`, `title_size`, `text_size`, `title_color`, `text_color`, `outline_color`, `truncate`, `animate`, `scale`, `time` and `pixels`.
 
 ## Good to know
 

@@ -9,7 +9,7 @@ export const privacy = {
     ogImageAlt: "questlog: pixel art cards for your GitHub profile (or any document), beside a fire in front of a castle",
   },
   title: "Privacy",
-  updated: "Last updated on 28 December 2026.",
+  updated: "Last updated on 30 December 2026.",
   lede: "questlog draws pixel art cards from public GitHub data. This page says what it keeps, why, for how long, and how to have it removed.",
   sections: [
     {
@@ -28,7 +28,7 @@ export const privacy = {
         "<strong>Visits.</strong> For a login whose visitors card is used, one number: how often the card was loaded, with the days it started and was last loaded. Nothing about who looked. It is deleted a year after the last look, or together with the login.",
         "<strong>Decorations.</strong> For banners made without a login, only the banner's address is kept, with no name attached.",
         "<strong>Server logs.</strong> Each request's address, time and answer, the kind of client (such as a browser on Windows, or GitHub's image proxy), the country Cloudflare reports, and Cloudflare's request id. They help keep the service running and find faults. The log has a fixed size, so old lines are overwritten, usually within a few weeks.",
-        "<strong>Your IP address</strong> is held in memory for up to an hour, to limit how many new logins, fresh cards and newsletter sign-ups one address can ask for. It is never written to disk or to the log.",
+        "<strong>Your IP address</strong> is held in memory for up to an hour, to limit how many new logins, fresh cards, newsletter sign-ups and suggestions one address can send. It is never written to disk or to the log.",
         "<strong>Finished cards.</strong> Drawn card pictures are cached so they need not be drawn again. The cache drops the oldest pictures as it fills, and is emptied when the way cards are drawn changes, and when a login is removed.",
       ],
     },
@@ -40,6 +40,13 @@ export const privacy = {
         "You are on the list as soon as you sign up. You get a welcome email, then news about questlog, 1 to 3 emails a month, until you leave. If somebody else typed your address, the welcome email is how you find out. You can unsubscribe with one click in any email, and your address is deleted at once. Backup copies of the list are gone within 7 days.",
         "The emails do not track opens or clicks. The picture in them is loaded from questlog.cc, so the server log shows that somebody's mail program asked for it, but not who.",
         "This rests on your consent (Article 6(1)(a) of the GDPR), and unsubscribing takes it back. You can also write to <mail>contact@cevdetbaran.com</mail>.",
+      ],
+    },
+    {
+      id: "suggestions",
+      title: "Suggestions",
+      body: [
+        "What you write in the suggestion box is mailed to the owner, with the name of the page you were on and, only if you type it, your email address, which is used to answer you. The mail goes from questlog's own server through Google to the owner's inbox. The questlog server keeps no copy, and nothing of it is written to the log. To have a suggestion deleted from the inbox, write to <mail>contact@cevdetbaran.com</mail>.",
       ],
     },
     {

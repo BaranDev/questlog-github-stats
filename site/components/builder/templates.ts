@@ -1,10 +1,11 @@
-// Ready-made READMEs to start from: simple, with some details, and one with every card and decoration.
+// Ready-made READMEs to start from: simple, with some details, one with every card and decoration, and one for a project.
 import { m } from "@/i18n";
-import { writeSpot, type Card } from "./cards";
+import { autoAlt, writeSpot, type Card } from "./cards";
 import { cardAlt, siteLink, type Widget } from "../data";
 
-export type TemplateKind = "simple" | "details" | "everything";
-export const TEMPLATES: TemplateKind[] = ["simple", "details", "everything"];
+export type TemplateKind = "project" | "simple" | "details" | "everything";
+/** A page that is not a profile is most often a project's README. */
+export const templates = (other: boolean): TemplateKind[] => [...(other ? (["project"] as const) : []), "simple", "details", "everything"];
 
 type Ctx = { origin: string; login: string; name: string; other: boolean };
 
@@ -17,9 +18,9 @@ function card(c: Ctx, widget: Widget, scene: string, params: [string, string][] 
 }
 
 /** A decoration that switches with the reader's theme; `title` empty for none. */
-function deco(c: Ctx, name: string, title = ""): string {
-  const k: Card = { origin: c.origin, user: "", widget: "decorations", scene: name, night: false, params: title ? [["title", title]] : [], hash: "" };
-  return writeSpot(k, title || T().banner, "auto");
+function deco(c: Ctx, name: string, title = "", more: [string, string][] = []): string {
+  const k: Card = { origin: c.origin, user: "", widget: "decorations", scene: name, night: false, params: [...(title ? [["title", title] as [string, string]] : []), ...more], hash: "" };
+  return writeSpot(k, title ? autoAlt(k) : T().banner, "auto");
 }
 
 /** The template's text. Without a login it uses decorations only, since cards with stats need one. */
@@ -30,7 +31,23 @@ export function template(kind: TemplateKind, c: Ctx): string {
   const parts: string[] = [];
   const add = (...xs: (string | false)[]) => xs.forEach((x) => x !== false && parts.push(x));
 
-  if (kind === "simple") {
+  if (kind === "project") {
+    const p = t.project;
+    add(
+      deco(c, "castle-sky", p.name, [["title_size", "huge"], ["note", p.line]]),
+      p.intro,
+      deco(c, "castle", p.install, [["code", p.command]]),
+      `\`\`\`sh\n${p.command}\n\`\`\``,
+      deco(c, "castle-aurora", p.features, [["note", p.featuresLine]]),
+      p.featuresText,
+      deco(c, "castle-storm", p.roadmap),
+      p.roadmapText,
+      deco(c, "guild-hall", p.contributing, [["note", p.contributingLine]]),
+      p.contributingText,
+      deco(c, "forest-divider", p.license),
+      p.licenseText,
+    );
+  } else if (kind === "simple") {
     add(deco(c, "reading-nook", t.about), intro, stats && card(c, "stats", "forest"), deco(c, "forest-footer"));
   } else if (kind === "details") {
     add(

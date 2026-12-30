@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { m } from "@/i18n";
 import { Check, ChevronLeft, ChevronRight, Moon, RefreshCw, Sun, SunMoon, Trash2 } from "lucide-react";
-import { DECORATIONS, THEMES, WIDGETS, cardName, decorationLabel, hasOwnPainting, type Widget } from "../data";
+import { DECORATIONS, SCENES, THEMES, WIDGETS, cardName, decorationLabel, hasOwnPainting, type Widget } from "../data";
 import { decorationThumb, getParam, hasMark, readPairs, sceneLabel, setParam, themeOf, thumb, writePairs, type Card, type Spot } from "./cards";
-import { CloseButton, ColorField, Field, Segmented, SelectField, Toggle } from "./ui";
+import { CloseButton, ColorField, Field, PlacePicker, Segmented, SelectField, Toggle } from "./ui";
 import s from "./builder.module.css";
 
 export type Mode = "single" | "auto";
@@ -121,7 +121,7 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
       <fieldset className={s.group}>
         <legend className={s.label}>{tx.painting}</legend>
         <div className={`${s.thumbs} ${s.c3}`}>
-          {DECORATIONS.map((d) => (
+          {[...DECORATIONS, ...SCENES.map((name) => ({ name, label: decorationLabel(name), h: 128 }))].map((d) => (
             <label key={d.name} className={s.thumb}>
               <input type="radio" name={`deco-${index}`} checked={c.scene === d.name} onChange={() => onChange({ ...c, scene: d.name }, mode)} />
               <img className="pix" src={decorationThumb(d.name, time === "night")} width={640} height={d.h * 2} alt="" loading="lazy" />
@@ -156,8 +156,25 @@ function DecorationOptions({ spot, index, count, onChange, onRemove, onClose, on
         help={tx.pixelsHelp}
       />
       <Field label={tx.title} value={title} onChange={(v) => set("title", v)} help={tx.decorationTitleHelp} />
-      <Field label={tx.text} value={getParam(c, "note")} onChange={(v) => set("note", v)} maxLength={121} help={tx.textHelp} />
-      <Field label={tx.command} value={getParam(c, "code")} onChange={(v) => set("code", v)} help={tx.commandHelp} />
+      <Field label={tx.text} value={getParam(c, "note").replaceAll("|", "\n")} onChange={(v) => set("note", v.replaceAll("\n", "|"))} maxLength={121} rows={2} help={tx.textHelp} />
+      <Field label={tx.command} value={getParam(c, "code")} onChange={(v) => set("code", v)} maxLength={182} rows={3} help={tx.commandHelp} />
+      <div className={s.pair}>
+        <PlacePicker label={tx.titlePlace} value={getParam(c, "place")} onChange={(v) => set("place", v, false)} own={tx.ownPlace} picture={decorationThumb(c.scene, time === "night")} />
+        <PlacePicker label={tx.textPlace} value={getParam(c, "text_place")} onChange={(v) => set("text_place", v, false)} own={tx.underTitle} picture={decorationThumb(c.scene, time === "night")} />
+      </div>
+      <Segmented<"small" | "big" | "huge">
+        label={tx.titleSize}
+        value={(["small", "huge"] as const).find((v) => v === getParam(c, "title_size")) ?? "big"}
+        onChange={(v) => set("title_size", v === "big" ? "" : v, false)}
+        options={(["small", "big", "huge"] as const).map((value) => ({ value, label: tx.sizes[value] }))}
+        help={tx.sizeHelp}
+      />
+      <Segmented<"small" | "big">
+        label={tx.textSize}
+        value={getParam(c, "text_size") === "big" ? "big" : "small"}
+        onChange={(v) => set("text_size", v === "big" ? v : "", false)}
+        options={(["small", "big"] as const).map((value) => ({ value, label: tx.sizes[value] }))}
+      />
       <details className={s.more}>
         <summary>
           {tx.moreDecoration}

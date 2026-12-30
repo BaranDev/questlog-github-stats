@@ -15,7 +15,7 @@ export const newsletter = {
     email: "Your email",
     button: "Subscribe",
     sending: "Sending",
-    fine: "1 to 3 emails a month. Unsubscribe any time. <privacy>What we keep</privacy>",
+    fine: "1 to 3 emails a month. Unsubscribe any time. <privacy>What I keep</privacy>",
     /** The label of the field that only robots fill in. */
     trap: "Leave this empty",
     empty: "Type your email address first.",

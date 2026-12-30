@@ -7,7 +7,7 @@ Please report security problems privately, not in a public issue:
 - through GitHub: [Report a vulnerability](https://github.com/BaranDev/questlog-github-stats/security/advisories/new), or
 - by email: contact@cevdetbaran.com
 
-Say what you found, how to reproduce it, and what someone could do with it. You will get an answer within a week. Please give us a reasonable time to fix it before you talk about it publicly.
+Say what you found, how to reproduce it, and what someone could do with it. You will get an answer within a week. Please give me a reasonable time to fix it before you talk about it publicly.
 
 ## What counts
 

@@ -8,5 +8,6 @@ import { privacy } from "./privacy";
 import { blog } from "./blog";
 import { year } from "./year";
 import { newsletter, newsletterAdmin } from "./newsletter";
+import { suggest } from "./suggest";
 
-export const en = { site, meta, home, catalog, wiki, builder, builderParts, health, allCards, attributions, privacy, blog, year, newsletter, newsletterAdmin };
+export const en = { site, meta, home, catalog, wiki, builder, builderParts, health, allCards, attributions, privacy, blog, year, newsletter, newsletterAdmin, suggest };

@@ -162,6 +162,7 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/year", get(year::page::<F>))
         .route("/api/year/{login}", get(year::year::<F>))
         .route("/api/year/{login}/picture.png", get(year::picture::<F>))
+        .route("/api/suggest", axum::routing::post(newsletter::suggest::<F>))
         .route("/api/newsletter/subscribe", axum::routing::post(newsletter::subscribe::<F>))
         .route("/api/newsletter/unsubscribe", axum::routing::post(newsletter::unsubscribe::<F>))
         .route("/api/newsletter/unsubscribe/one-click", axum::routing::post(newsletter::one_click::<F>))
@@ -438,8 +439,8 @@ mod tests {
     #[test]
     fn placeholder_text_by_pause() {
         assert_eq!(placeholder_text(10, false), "Getting your numbers, ready in about 10 s");
-        assert_eq!(placeholder_text(1381, true), "GitHub asked us to slow down. Your card will be ready in about 24 min");
-        assert_eq!(placeholder_text(5, true), "GitHub asked us to slow down. Your card will be ready in about 1 min");
+        assert_eq!(placeholder_text(1381, true), "GitHub asked questlog to slow down. Your card will be ready in about 24 min");
+        assert_eq!(placeholder_text(5, true), "GitHub asked questlog to slow down. Your card will be ready in about 1 min");
     }
 
     #[tokio::test]
@@ -464,6 +465,9 @@ mod tests {
         assert_eq!(post("/api/newsletter/subscribe", r#"{"email":"ana@example.com","website":"x"}"#).await, (202, r#"{"ok":true}"#.into()));
         assert_eq!(post("/api/newsletter/subscribe", "nonsense").await.0, 400);
         assert_eq!(post("/api/newsletter/subscribe", &format!(r#"{{"email":"{}"}}"#, "a".repeat(9000))).await.0, 400);
+        assert_eq!(post("/api/suggest", r#"{"text":"A desert"}"#).await.0, 502);
+        assert_eq!(post("/api/suggest", r#"{"text":"Buy","website":"x"}"#).await.0, 202, "a robot is told all is well");
+        assert_eq!(post("/api/suggest", &format!(r#"{{"text":"{}"}}"#, "a".repeat(20_000))).await.0, 400);
         assert_eq!(post("/api/newsletter/unsubscribe", r#"{"key":"nope"}"#).await.0, 200);
         assert_eq!(post("/api/newsletter/unsubscribe/one-click?t=SECRETKEY", "List-Unsubscribe=One-Click").await.0, 200);
         assert_eq!(http.get(format!("{base}/api/newsletter/unsubscribe/one-click?t=x")).send().await.unwrap().status(), 405);

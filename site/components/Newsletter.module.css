@@ -97,7 +97,8 @@
 }
 
 /* an underline does not show through the dark edge */
-.in .fine a {
+.in .fine a,
+.in > p a {
   color: var(--gold);
   font-weight: 700;
 }

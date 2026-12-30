@@ -1,5 +1,6 @@
 import { REPO } from "./data";
 import Attributions from "./Attributions";
+import Suggest, { SUGGEST } from "./Suggest";
 import { m, rich } from "@/i18n";
 
 export default function Footer() {
@@ -17,6 +18,7 @@ export default function Footer() {
           <a href="/wiki">{m.site.footer.wiki}</a>
           <a href="/blog">{m.blog.label}</a>
           <a href="/newsletter">{m.site.footer.newsletter}</a>
+          <a href={SUGGEST}>{m.suggest.open}</a>
           <a href="/status">{m.site.footer.health}</a>
           <a href="/privacy">{m.site.footer.privacy}</a>
           <a href={REPO}>{m.site.footer.github}</a>
@@ -37,6 +39,7 @@ export default function Footer() {
         })}
       </p>
       <Attributions />
+      <Suggest />
     </footer>
   );
 }

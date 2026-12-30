@@ -113,6 +113,7 @@ export default function Newsletter({ place }: { place: Where }) {
         </h2>
         <p>{F.line}</p>
         <SignUp place={place} />
+        <p>{rich(m.suggest.ask, { a: (c) => <a href="#suggest">{c}</a> })}</p>
       </div>
     </section>
   );
