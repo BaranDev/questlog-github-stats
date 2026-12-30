@@ -382,6 +382,7 @@ mod tests {
         let h = |n: &str| res.headers().get(n).map(|v| v.to_str().unwrap().to_string()).unwrap_or_default();
         let (kind, cache) = (h("x-questlog"), h("cache-control"));
         assert_eq!(h("content-type"), crate::encode::CONTENT_TYPE);
+        assert_eq!(h("x-robots-tag"), "noindex", "{url}");
         (kind, cache, res.bytes().await.unwrap().to_vec())
     }
 

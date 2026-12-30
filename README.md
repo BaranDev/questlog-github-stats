@@ -112,8 +112,10 @@ Texts are up to 60 characters, `labels` and `values` up to 20 pairs. Text that d
 **Banners with your own words** for the sections of any README, no login needed: all 16 scenes, and `reading-nook`, `workbench`, `raven-moon`, `enchanted-clearing`, `crystal-owl`, `forest-divider` and `forest-footer`. [See them all](https://questlog.cc/cards?scene=decorations), or [start a project README](https://questlog.cc/builder).
 
 ```md
-![About me](https://questlog.cc/decorations/reading-nook?title=About%20Me)
+### ![About me](https://questlog.cc/decorations/reading-nook?title=About%20Me)
 ```
+
+The `###` makes the banner a heading, so search engines and screen readers read its words as the name of the section.
 
 `note` puts up to two lines under the title, split by `|`, and `code` shows up to three commands, with `%0A` between them: `/decorations/castle?title=Install&code=npm%20install%20my-project`.
 

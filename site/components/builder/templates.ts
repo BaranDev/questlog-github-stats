@@ -1,6 +1,6 @@
 // Ready-made READMEs to start from: simple, with some details, one with every card and decoration, and one for a project.
 import { m } from "@/i18n";
-import { autoAlt, writeSpot, type Card } from "./cards";
+import { autoAlt, writeBanner, writeSpot, type Card } from "./cards";
 import { cardAlt, siteLink, type Widget } from "../data";
 
 export type TemplateKind = "project" | "simple" | "details" | "everything";
@@ -20,7 +20,7 @@ function card(c: Ctx, widget: Widget, scene: string, params: [string, string][] 
 /** A decoration that switches with the reader's theme; `title` empty for none. */
 function deco(c: Ctx, name: string, title = "", more: [string, string][] = []): string {
   const k: Card = { origin: c.origin, user: "", widget: "decorations", scene: name, night: false, params: [...(title ? [["title", title] as [string, string]] : []), ...more], hash: "" };
-  return writeSpot(k, title ? autoAlt(k) : T().banner, "auto");
+  return writeBanner(k, title ? autoAlt(k) : T().banner, "auto");
 }
 
 /** The template's text. Without a login it uses decorations only, since cards with stats need one. */

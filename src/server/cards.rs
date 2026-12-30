@@ -171,6 +171,8 @@ pub(super) fn image(bytes: Vec<u8>, cache: impl Into<Cow<'static, str>>, kind: &
         (header::CONTENT_TYPE, Cow::from(crate::encode::CONTENT_TYPE)),
         (header::CACHE_CONTROL, cache.into()),
         (HeaderName::from_static("x-questlog"), kind.into()),
+        // a card is somebody's picture of today, nothing to find by itself
+        (HeaderName::from_static("x-robots-tag"), "noindex".into()),
     ];
     (headers.map(|(k, v)| (k, v.into_owned())), bytes).into_response()
 }

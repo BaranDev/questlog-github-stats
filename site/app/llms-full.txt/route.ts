@@ -55,7 +55,7 @@ export function GET() {
 
     `## ${W.decorations.title}`,
     markdown(W.decorations.intro),
-    `\`\`\`md\n![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\n\`\`\``,
+    `\`\`\`md\n### ![About Me](${HOST}/decorations/reading-nook?title=About%20Me)\n\`\`\``,
     `The banners: ${DECORATIONS.map((d) => `\`${d.name}\``).join(", ")}, and every scene in the table above.`,
     `${markdown(W.decorations.words)} \`${HOST}/decorations/crystal-owl?title=Install&code=npm%20install%20my-project\``,
     `${markdown(W.decorations.places)} \`${HOST}/decorations/castle?title=Install&place=top-right&text_place=bottom-left&code=git%20clone%20https://github.com/me/my-project%0Acd%20my-project%0Anpm%20start\``,

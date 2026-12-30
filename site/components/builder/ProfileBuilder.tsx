@@ -22,7 +22,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { DECORATIONS, HOST, SCENES, cardName, decorationLabel, hasOwnPainting, siteLink, type Widget } from "../data";
-import { HOSTS, autoAlt, findSpots, getParam, hasMark, insertAt, kindName, linkAll, loginIn, removeSpot, renameUser, replaceSpot, setParam, writeSpot, type Card, type Spot } from "./cards";
+import { HOSTS, autoAlt, findSpots, getParam, hasMark, insertAt, kindName, linkAll, loginIn, removeSpot, renameUser, replaceSpot, setParam, writeBanner, writeSpot, type Card, type Spot } from "./cards";
 import { rivals, swapCards } from "./swap";
 import Coach, { type CoachStep } from "./Coach";
 import { template, templates, type TemplateKind } from "./templates";
@@ -611,10 +611,10 @@ export default function ProfileBuilder() {
       params: d?.title || SCENES.includes(name) ? [["title", d?.title || m.builder.addCard.sceneTitle]] : [],
       hash: "",
     };
-    const r = insertAt(text, cursor.current ?? text.length, writeSpot(card, autoAlt(card), mode));
+    const r = insertAt(text, cursor.current ?? text.length, writeBanner(card, autoAlt(card), mode));
     edit(r.text, { now: true });
     cursor.current = r.end;
-    setFlash(findSpots(r.text, env.host).findIndex((x) => x.start === r.start));
+    setFlash(findSpots(r.text, env.host).findIndex((x) => x.start >= r.start));
     setAdding(false);
     if (narrow) setTab("preview");
     say(m.builder.profile.addedDecoration(decorationLabel(name), narrow));
