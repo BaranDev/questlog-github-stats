@@ -71,6 +71,12 @@ async fn main() -> Result<(), questlog::BoxError> {
     let admin = if access.is_some() { "admin pages open to ADMIN_EMAILS through Cloudflare Access" } else { "admin pages local only" };
     let people = store.clone();
     let app = Arc::new(App::with_cache(Arc::new(Assets::embedded()?), store, queue, newsletter, cache).with_access(access));
+    let login = app.clone();
+    tokio::spawn(async move {
+        if let Some(a) = &login.access {
+            a.warm().await;
+        }
+    });
     let trim = app.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));

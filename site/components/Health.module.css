@@ -327,6 +327,16 @@
   color: var(--parch);
 }
 
+.whose {
+  padding: 0 0.4em;
+  background: var(--good);
+  color: var(--well);
+}
+
+.whose[data-whose="stranger"] {
+  background: var(--bad);
+}
+
 .log li[data-level="warn"] {
   color: var(--watch);
 }

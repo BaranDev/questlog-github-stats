@@ -79,7 +79,7 @@ pub(super) async fn page<F: Fetcher>(State(app): State<Arc<App<F>>>, RawQuery(q)
     let (what, on) = numbers(all, days);
     // each tag stands in the page twice: as itself, and quoted in the script that takes the page over
     let mut html = html.replace(
-        "https://questlog.cc/static/og/year.png?v=2",
+        "https://questlog.cc/static/og/year.png?v=3",
         &format!("https://questlog.cc/api/year/{}/picture.png?v={}", s.login.to_lowercase(), s.year_to),
     );
     for (tag, from, to) in [

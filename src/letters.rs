@@ -45,6 +45,26 @@ impl Mask {
         out
     }
 
+    /// Rows with a gap in them that bold would fill from end to end: with two or more a letter is a block, not an M.
+    fn closed(&self) -> usize {
+        let bold = self.heavier();
+        (0..self.h).filter(|y| self.on[y * self.w..][..self.w].contains(&false) && bold.on[y * bold.w..][..bold.w].iter().all(|&b| b)).count()
+    }
+
+    /// A letter bold would close, with its gaps of one pixel made two wide.
+    fn open(self) -> Mask {
+        if self.closed() < 2 {
+            return self;
+        }
+        let gap = |x: usize| (0..self.h as i64).any(|y| self.at(x as i64 - 1, y) && !self.at(x as i64, y) && self.at(x as i64 + 1, y));
+        let from: Vec<usize> = (0..self.w).flat_map(|x| vec![x; if gap(x) { 2 } else { 1 }]).collect();
+        let mut out = Mask::new(from.len(), self.h, self.top);
+        for (i, on) in out.on.iter_mut().enumerate() {
+            *on = self.on[i / from.len() * self.w + from[i % from.len()]];
+        }
+        out
+    }
+
     /// Twice the size; the inner corners of diagonal steps fill in, square corners stay square.
     fn twice(&self) -> Mask {
         let mut out = Mask::new(self.w * 2, self.h * 2, self.top * 2);
@@ -164,7 +184,7 @@ impl Letters {
                 }
             }
         }
-        out
+        out.open()
     }
 
     fn set(&self, s: &str, gap: usize, shape: impl Fn(Mask) -> Mask) -> Mask {
@@ -270,6 +290,15 @@ mod tests {
         let d = show(&l.big("D"));
         assert!(d[4].starts_with("##"), "the corner that tells D from O: {d:?}");
         assert_eq!((l.big("D").h, l.huge("D").h), (22, 44));
+    }
+
+    #[test]
+    fn bold_letters_keep_their_gaps() {
+        let l = &Assets::embedded().unwrap().letters;
+        for &c in l.glyphs.keys().chain(&['Ш', 'Ж', 'М', 'ш', 'ж', 'м', 'Ω']) {
+            assert!(l.glyph(c).closed() < 2, "{c} is a block in bold: {:?}", show(&l.line(&c.to_string(), true)));
+        }
+        assert_eq!(show(&l.line("m", true))[5], "##.##.##");
     }
 
     #[test]

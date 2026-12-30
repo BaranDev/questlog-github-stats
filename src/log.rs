@@ -5,7 +5,8 @@
 //! ```
 //!
 //! Columns: UTC time, level (INFO, WARN, ERROR), area (start, http, queue, github, cache, status), then the event
-//! in words. Client IPs are never written; Cloudflare's ray id finds the same request in its dashboard.
+//! in words. Client IPs are never written; Cloudflare's ray id finds the same request in its dashboard. Requests of a
+//! signed-in owner say so: `signed in as me@example.com since 2026-10-20 09:12:44 UTC`.
 use crate::dates::civil_from_days;
 use std::collections::VecDeque;
 use std::io::Write;
