@@ -6,7 +6,7 @@ import { Check, Copy } from "lucide-react";
 import Pic from "./Pic";
 import Place from "./Place";
 import Preview, { PreviewHint, itemOf } from "./Preview";
-import { DECORATIONS, HOST, THEMES, sceneName, snap } from "./data";
+import { DECORATIONS, HOST, THEMES, cardLine, sceneName, snap } from "./data";
 import { DECORATION_GROUPS, LOOKS, MESSAGE_GROUPS, OWN_GROUPS, address, copyOf, groups, looksOf, type Group, type Look } from "./combos";
 import s from "./AllCards.module.css";
 
@@ -138,6 +138,7 @@ function Combos({ title, list }: { title: string; list: Group[] }) {
                   <Tile
                     key={l.label}
                     address={address(r, l)}
+                    name={r.name}
                     look={l}
                     alt={A.tileAlt(r.name, title, l.label)}
                     h={r.h}
@@ -156,12 +157,12 @@ function Combos({ title, list }: { title: string; list: Group[] }) {
   );
 }
 
-/** One card: the site's copy of it, which opens the preview, and a button that copies its address. */
-function Tile({ address, look, alt, h, onOpen }: { address: string; look: Look; alt: string; h: number; onOpen: () => void }) {
+/** One card: the site's copy of it, which opens the preview, and a button that copies its line for a README. */
+function Tile({ address, name, look, alt, h, onOpen }: { address: string; name: string; look: Look; alt: string; h: number; onOpen: () => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(HOST + address);
+      await navigator.clipboard.writeText(cardLine(name, HOST + address));
       setCopied("yes");
     } catch {
       setCopied("no");
@@ -178,7 +179,7 @@ function Tile({ address, look, alt, h, onOpen }: { address: string; look: Look; 
         <span className={s.look}>{look.label}</span>
         <button type="button" className={s.copy} onClick={copy} aria-live="polite">
           {copied === "yes" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          {copied === "yes" ? A.copied : copied === "no" ? A.copyFailed : A.copyAddress}
+          {copied === "yes" ? A.copied : copied === "no" ? A.copyFailed : A.copyLine}
         </button>
       </figcaption>
     </figure>

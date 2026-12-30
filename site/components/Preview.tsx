@@ -84,15 +84,14 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
   }, [index, count, onMove]);
 
   const url = HOST + item.address;
-  const banner = item.address.startsWith("/decorations/");
-  const md = banner ? `![${item.name}](${url})` : cardLine(item.name, url);
+  const md = cardLine(item.name, url);
   const lines = [
     "<picture>",
     `  <source media="(prefers-color-scheme: dark)" srcset="${HOST + item.night}">`,
     `  <img alt="${item.name.replace(/"/g, "&quot;")}" src="${HOST + item.day}">`,
     "</picture>",
   ];
-  const picture = (banner ? lines : [`<a href="${HOST}">`, ...lines.map((l) => `  ${l}`), "</a>"]).join("\n");
+  const picture = [`<a href="${HOST}">`, ...lines.map((l) => `  ${l}`), "</a>"].join("\n");
   const label = (key: string, text: string) => (done === key ? A.copied : done === `fail:${key}` ? A.copyFailed : text);
   const icon = (key: string) => (done === key ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />);
 
@@ -131,19 +130,19 @@ export default function Preview({ items, index, onMove, onClose, demo = false }:
             <ChevronRight aria-hidden="true" />
           </button>
         </div>
-        <code className={s.previewUrl}>{url}</code>
+        <code className={s.previewUrl}>{md}</code>
         <div className={s.previewActions}>
-          <button type="button" className="btn btn-primary" onClick={() => copy("url", url)}>
-            {icon("url")}
-            {label("url", A.copyAddress)}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => copy("md", md)}>
+          <button type="button" className="btn btn-primary" onClick={() => copy("md", md)}>
             {icon("md")}
             {label("md", A.copyMarkdown)}
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => copy("pic", picture)}>
             {icon("pic")}
             {label("pic", A.copyDark)}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => copy("url", url)}>
+            {icon("url")}
+            {label("url", A.copyAddress)}
           </button>
           <a className="btn btn-ghost" href={item.address} target="_blank" rel="noopener">
             <ExternalLink aria-hidden="true" />

@@ -37,8 +37,7 @@ const picture = (day: string, night: string, alt: string) => {
     `  <img alt="${alt}" src="https://questlog.cc${day}">`,
     "</picture>",
   ];
-  // a card opens the site when clicked, a banner does not
-  return (day.startsWith("/decorations/") ? lines : ['<a href="https://questlog.cc">', ...lines.map((l) => `  ${l}`), "</a>"]).join("\n");
+  return ['<a href="https://questlog.cc">', ...lines.map((l) => `  ${l}`), "</a>"].join("\n");
 };
 
 const steps = (what: string) => [
@@ -273,7 +272,7 @@ const list: Post[] = [
   {
     slug: "readme-banners",
     published: "2026-12-23",
-    updated: "2026-12-28",
+    updated: "2026-12-30",
     link: "README banners",
     meta: {
       title: "Pixel art banners for your GitHub README | questlog",
@@ -289,7 +288,7 @@ const list: Post[] = [
         id: "add",
         title: "Add a banner",
         p: ["Paste this line where the section starts, and change the title. Write a space as <code>%20</code>, or leave <code>title</code> out for the painting alone."],
-        code: "![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)",
+        code: "### [![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)](https://questlog.cc)",
         after: byBuilder,
       },
       {
@@ -364,7 +363,7 @@ const list: Post[] = [
         id: "template",
         title: "A template to copy",
         p: ["Change <code>you</code> to your login and fill in the words in capitals. The banners and cards are free images from questlog and need no setup."],
-        code: `![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)
+        code: `### [![About Me](https://questlog.cc/decorations/reading-nook?title=About%20Me)](https://questlog.cc)
 
 Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 
@@ -376,7 +375,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
 
 [![My top languages](https://questlog.cc/you/languages/forest)](https://questlog.cc)
 
-![Projects](https://questlog.cc/decorations/raven-moon?title=Projects)
+### [![Projects](https://questlog.cc/decorations/raven-moon?title=Projects)](https://questlog.cc)
 
 - [PROJECT](LINK): one line about it
 
@@ -422,7 +421,7 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
   {
     slug: "github-readme-stats-not-working",
     published: "2026-12-27",
-    updated: "2026-12-28",
+    updated: "2026-12-30",
     link: "GitHub readme stats not showing",
     meta: {
       title: "GitHub readme stats not showing? How to fix it | questlog",
@@ -456,13 +455,11 @@ Hi, I'm NAME. I build THINGS, mostly in LANGUAGE.
       },
       {
         id: "by-hand",
-        title: "Or change the address by hand",
-        p: ["Replace the old address in your README with the new one and put your login in place of <code>you</code>."],
-        code: `github-readme-stats.vercel.app/api?username=you
-  -> https://questlog.cc/you/stats
+        title: "Or swap the line by hand",
+        p: ["Delete the whole line of the old card, with the link around it. Paste one of these in its place and put your login in place of <code>you</code>. A click on the card then opens questlog.cc."],
+        code: `[![My GitHub stats](https://questlog.cc/you/stats)](https://questlog.cc)
 
-github-readme-stats.vercel.app/api/top-langs/?username=you
-  -> https://questlog.cc/you/languages`,
+[![My top languages](https://questlog.cc/you/languages)](https://questlog.cc)`,
         after: "The look changes: questlog cards are pixel art scenes. The <stats>stats card</stats> and the <languages>languages card</languages> have a page each with everything you can change.",
       },
     ],

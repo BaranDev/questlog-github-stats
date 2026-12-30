@@ -112,7 +112,7 @@ export const wiki = {
   decorations: {
     title: "Decorations",
     intro:
-      "Painted banners to head a section of your README, or to divide two. They show no stats, so they need no login: give them a <code>title</code>, or leave it out for the painting alone. Each of the 16 scenes is a banner too, such as <code>/decorations/castle</code>. The <code>###</code> in front makes the banner a heading, so search engines and screen readers read its words as the name of the section.",
+      "Painted banners to head a section of your README, or to divide two. They show no stats, so they need no login: give them a <code>title</code>, or leave it out for the painting alone. Each of the 16 scenes is a banner too, such as <code>/decorations/castle</code>. The <code>###</code> in front makes the banner a heading, so search engines and screen readers read its words as the name of the section. The link around it is what a click opens: without one, GitHub opens the bare picture.",
     words:
       "<code>note</code> puts up to two lines under the title, split by |. <code>code</code> shows up to three commands on a dark board, with <code>%0A</code> between them. Nobody can copy a command from a picture, so write it under the banner too:",
     places:

@@ -178,7 +178,7 @@ export const builderParts = {
     anywhere: {
       items: [
         "<b>Anywhere that shows Markdown:</b> a repository README, a wiki or docs page, a blog that takes Markdown. Paste the text as it is.",
-        '<b>On an HTML page:</b> the <code><picture></code> and <code><img></code> lines work as they are. For a Markdown line, use its address as an image: <code><img src="..." alt="..."></code>.',
+        '<b>On an HTML page:</b> the <code><picture></code> and <code><img></code> lines work as they are. For a Markdown line, write its address like this: <code><a href="https://questlog.cc"><img src="..." alt="..."></a></code>.',
         "<b>Where only plain images are allowed</b> (some forums and chat apps), paste a card's address on its own.",
       ],
       back: "Back to my text",

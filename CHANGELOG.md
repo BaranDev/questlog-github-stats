@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.3
+
+- **A click on a banner opens questlog.cc**, like a click on a card. Without a link GitHub opens the bare picture. The profile builder, the templates and every line to copy have the link now, and the builder adds it to the banners already in your README when you copy. A banner that leads somewhere of its own keeps its link.
+- On [All cards](https://questlog.cc/cards) and in the wiki, the copy buttons give the line with the link first. The address alone is still there, as the last button.
+
 ## 2.11.2
 
 - The search texts of the front page, the profile builder and the wiki now name the banners and project READMEs too.
