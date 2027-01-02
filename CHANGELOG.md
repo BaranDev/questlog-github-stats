@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.6
+
+- On phones with a short screen the profile builder opens at the top of the page. It used to open a little scrolled down, with the top of the logo cut off.
+- questlog is built with Rust 1.100.
+
 ## 2.11.5
 
 **Cards**

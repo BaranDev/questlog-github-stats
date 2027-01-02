@@ -26,6 +26,10 @@ type FieldProps = {
 export function Field({ label, value, onChange, help, error, prefix, maxLength = 60, inputMode, autoFocus, onEnter, end, rows }: FieldProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  // not the autofocus attribute: on a short phone it scrolls the top of a page that just opened out of view
+  useEffect(() => {
+    if (autoFocus) input.current?.focus({ preventScroll: window.scrollY === 0 });
+  }, [autoFocus]);
   // a new error takes the person to the field it is about
   useEffect(() => {
     if (error) input.current?.focus();
@@ -60,7 +64,6 @@ export function Field({ label, value, onChange, help, error, prefix, maxLength =
           placeholder=" "
           maxLength={maxLength}
           inputMode={inputMode}
-          autoFocus={autoFocus}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
