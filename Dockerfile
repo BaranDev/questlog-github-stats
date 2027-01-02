@@ -8,7 +8,7 @@ COPY src/alphabet.txt ../src/
 RUN npm run build
 
 # Build and test on Alpine (musl → a static binary), run from scratch.
-FROM rust:1.99-alpine AS build
+FROM rust:1.100-alpine AS build
 RUN apk add --no-cache musl-dev cmake make perl
 WORKDIR /src
 COPY . .
