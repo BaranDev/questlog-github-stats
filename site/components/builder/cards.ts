@@ -316,10 +316,11 @@ function quiet(text: string): [number, number][] {
   const out: [number, number][] = [];
   const fence = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
   for (const m of text.matchAll(fence)) out.push([m.index, m.index + m[0].length]);
-  for (const m of text.matchAll(/<!--[\s\S]*?(?:-->|$(?![\s\S]))/g)) out.push([m.index, m.index + m[0].length]);
-  // a code span ends at a blank line, like on GitHub
-  for (const m of text.matchAll(/(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)/g)) {
-    if (!out.some(([a, b]) => m.index >= a && m.index < b)) out.push([m.index, m.index + m[0].length]);
+  const rest = out.reduce((t, [a, b]) => t.slice(0, a) + t.slice(a, b).replace(/[^\n]/g, " ") + t.slice(b), text);
+  // whichever starts first holds the other: `<!--` is code, and a ` in a comment is hidden. A code span ends at a blank
+  // line, like on GitHub
+  for (const m of rest.matchAll(/<!--[\s\S]*?(?:-->|$(?![\s\S]))|(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)/g)) {
+    out.push([m.index, m.index + m[0].length]);
   }
   return out;
 }
@@ -521,13 +522,22 @@ export function removeSpot(text: string, spot: Spot): string {
   return text.slice(0, start) + text.slice(end);
 }
 
+/** HTML that a blank line in the middle would break, such as another card or a centered row of badges. */
+const WHOLE = /<(picture|table|pre|a|p|h[1-6])\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+
 /** The text with a new card put at the cursor, on lines of its own with a blank line around it. */
 export function insertAt(text: string, at: number, snippet: string): { text: string; start: number; end: number } {
   let i = Math.max(0, Math.min(at, text.length));
-  // never split a line: a card goes after the line the cursor is on
-  const nl = text.indexOf("\n", i);
-  if (text.slice(text.lastIndexOf("\n", i - 1) + 1, i).trim() || (nl >= 0 && text.slice(i, nl).trim())) {
-    i = nl < 0 ? text.length : nl;
+  const whole = [...quiet(text), ...[...text.matchAll(WHOLE)].map((m): [number, number] => [m.index, m.index + m[0].length])];
+  for (let inside: [number, number] | undefined; ; i = inside[1]) {
+    // never split a line: a card goes after the line the cursor is on
+    const nl = text.indexOf("\n", i);
+    if (text.slice(text.lastIndexOf("\n", i - 1) + 1, i).trim() || (nl >= 0 && text.slice(i, nl).trim())) {
+      i = nl < 0 ? text.length : nl;
+    }
+    // nor a block of HTML or code: it goes after all of it
+    inside = whole.find(([a, b]) => a < i && i < b);
+    if (!inside) break;
   }
   const before = text.slice(0, i);
   const after = text.slice(i);

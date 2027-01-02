@@ -220,7 +220,7 @@ impl Letters {
 
     /// `s`, or as much of it as fits in `w` with "..." after it.
     pub fn fit(&self, s: &str, bold: bool, w: i64) -> String {
-        if self.width(s, bold) <= w {
+        if s.is_empty() || self.width(s, bold) <= w {
             return s.to_string();
         }
         let chars: Vec<char> = s.chars().collect();

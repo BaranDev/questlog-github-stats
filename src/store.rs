@@ -101,12 +101,13 @@ impl Store {
         }
         let path = self.path(&stats.login);
         let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec(&stats)?)?;
-        std::fs::rename(&tmp, &path)?; // atomic: readers never see half a file
+        let bytes = serde_json::to_vec(&stats)?;
+        let saved = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, &path)); // atomic: readers never see half a file
+        // kept in memory also when the disk is full, or every look at the card would fetch again
         let mut m = self.mem.lock().unwrap();
         m.unknown.remove(&stats.login);
         m.users.insert(stats.login.clone(), stats);
-        Ok(())
+        Ok(saved?)
     }
 
     /// Drops a user's file and memory entries, so a deleted or renamed account stops being served.
@@ -244,6 +245,15 @@ mod tests {
         });
         assert!(failed.join().is_err());
         assert!(!rx.recv().unwrap().exists());
+    }
+
+    #[test]
+    fn a_full_disk_still_shows_the_card() {
+        let dir = temp_dir("store-full");
+        let s = Store::open(&dir).unwrap();
+        std::fs::remove_dir_all(dir.join("users")).unwrap(); // nothing can be written any more
+        assert!(s.put(stats("octocat", 1000)).is_err());
+        assert!(s.get("octocat", 1000).is_some());
     }
 
     #[test]

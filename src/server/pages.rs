@@ -17,6 +17,7 @@ pub(super) fn content_type(path: &str) -> &'static str {
         "png" => "image/png",
         "webp" => "image/webp",
         "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
         "ttf" => "font/ttf",
         "otf" => "font/otf",
         "woff2" => "font/woff2",

@@ -52,7 +52,7 @@ impl Default for QueueConfig {
             capacity: 500,
             workers: 2,
             per_ip_per_hour: 30,
-            new_per_hour: 600,
+            new_per_hour: 1500, // a first fetch costs 2 to 4 of the 5,000 points GitHub gives an hour
             min_quota: 200,
             refresh_capacity: 20_000,
             refresh_min_quota: 1500,
@@ -69,6 +69,10 @@ pub enum Enqueued {
     IpLimited,
     Failed,
 }
+
+/// GitHub's image proxy as a visitor. It asks for everybody's README, so it may bring half of the hour's new logins; the
+/// other half stays for people on the site, whatever calls itself the proxy.
+pub const PROXY: &str = "github-camo";
 
 const HOUR: Duration = Duration::from_secs(3600);
 /// Past this many entries, the IP log and the failed map are swept of expired entries, at most once per SWEEP_EVERY.
@@ -244,8 +248,9 @@ impl<F: Fetcher> Queue<F> {
             while log.front().is_some_and(|&t| now.duration_since(t) >= HOUR) {
                 log.pop_front();
             }
-            if log.len() >= cfg.per_ip_per_hour {
-                crate::warn!("queue", "{login} turned away with the busy card: this visitor asked for {} new users this hour", cfg.per_ip_per_hour);
+            let most = if ip == PROXY { cfg.new_per_hour / 2 } else { cfg.per_ip_per_hour };
+            if log.len() >= most {
+                crate::warn!("queue", "{login} turned away with the busy card: this visitor asked for {most} new users this hour");
                 return Enqueued::IpLimited;
             }
             log.push_back(now);
@@ -528,7 +533,8 @@ mod tests {
     async fn global_hourly_cap_applies_to_everyone() {
         let cfg = QueueConfig { new_per_hour: 2, ..Default::default() };
         let (q, _, _) = setup("q-global", cfg, vec![]);
-        assert!(matches!(q.enqueue("a", Some("ip1")), Enqueued::Waiting { .. }));
+        assert!(matches!(q.enqueue("a", Some(PROXY)), Enqueued::Waiting { .. }));
+        assert_eq!(q.enqueue("b", Some(PROXY)), Enqueued::IpLimited, "the proxy leaves half of the hour to people");
         assert!(matches!(q.enqueue("b", Some("ip2")), Enqueued::Waiting { .. }));
         assert_eq!(q.enqueue("c", Some("ip3")), Enqueued::Full);
         assert_eq!(q.enqueue("c", None), Enqueued::Full);

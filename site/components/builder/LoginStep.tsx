@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { m, rich } from "@/i18n";
-import { ArrowRight, FileText, LoaderCircle, Sparkles } from "lucide-react";
+import { ArrowRight, FileText, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { LOGIN, loginIn } from "./cards";
 import { CloseButton, Field } from "./ui";
 import s from "./builder.module.css";
@@ -23,27 +23,30 @@ export const otherTemplate = () => tx.otherTemplate;
 export const plainTemplate = () => tx.plainTemplate;
 
 /** The account's display name and avatar; ok is false when GitHub has no such account and null when it could not
- * say (offline, or its hourly limit for this reader). */
-async function lookUp(login: string): Promise<{ ok: boolean | null; profile?: Profile }> {
+ * say (offline, or its hourly limit for this reader). An organization has no stats to show. */
+async function lookUp(login: string): Promise<{ ok: boolean | null; profile?: Profile; organization?: boolean }> {
   try {
     const r = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, { headers: { Accept: "application/vnd.github+json" } });
     if (r.status === 404) return { ok: false };
     if (!r.ok) return { ok: null };
     const j = await r.json();
-    return { ok: true, profile: { login: j.login || login, name: j.name || j.login || login, avatar: j.avatar_url || "" } };
+    return { ok: true, organization: j.type === "Organization", profile: { login: j.login || login, name: j.name || j.login || login, avatar: j.avatar_url || "" } };
   } catch {
     return { ok: null };
   }
 }
 
-/** The README of the account's profile repository (login/login) on its default branch, if there is one. */
-async function profileReadme(login: string): Promise<string | null> {
-  for (const file of ["README.md", "readme.md", "Readme.md"]) {
+/** The README of the account's profile repository (login/login) on its default branch: null when there is none, and
+ * undefined when GitHub did not say, so nobody with a README is told to paste over it. */
+async function profileReadme(login: string): Promise<string | null | undefined> {
+  for (const file of ["README.md", "readme.md", "Readme.md", "ReadMe.md", "README.MD"]) {
     try {
       const r = await fetch(`https://raw.githubusercontent.com/${login}/${login}/HEAD/${file}`);
-      if (r.ok) return (await r.text()).slice(0, 200_000);
+      // the editor counts a Windows line end as one letter
+      if (r.ok) return (await r.text()).slice(0, 200_000).replace(/\r\n?/g, "\n");
+      if (r.status !== 404) return undefined;
     } catch {
-      return null;
+      return undefined;
     }
   }
   return null;
@@ -89,7 +92,7 @@ export default function LoginStep({
   const [login, setLogin] = useState(initial);
   const [phase, setPhase] = useState<"ask" | "checking" | "choose">("ask");
   const [error, setError] = useState("");
-  const [found, setFound] = useState<{ profile: Profile; readme: string | null } | null>(null);
+  const [found, setFound] = useState<{ profile: Profile; readme: string | null | undefined } | null>(null);
   // each lookup gets a number; an answer to an older one, or one arriving after the step closed, is dropped
   const run = useRef(0);
   useEffect(
@@ -114,13 +117,13 @@ export default function LoginStep({
     // a page that is not a GitHub profile does not start from the profile README
     const [who, readme] = await Promise.all([lookUp(trimmed), other ? Promise.resolve(null) : profileReadme(trimmed)]);
     if (id !== run.current) return;
-    if (who.ok === false) {
+    if (who.ok === false || who.organization) {
       setPhase("ask");
-      setError(tx.noAccount(trimmed));
+      setError(who.organization ? tx.organization(trimmed) : tx.noAccount(trimmed));
       return;
     }
     const profile = who.profile ?? { login: trimmed, name: trimmed, avatar: "" };
-    if (!readme && (!keepable || profile.login.toLowerCase() === current.toLowerCase())) {
+    if (!readme && readme !== undefined && (!keepable || profile.login.toLowerCase() === current.toLowerCase())) {
       onDone(profile, keepable ? null : fresh(profile.name), keepable ? "keep" : "fresh");
       return;
     }
@@ -225,6 +228,11 @@ export default function LoginStep({
                 <h2 className={s.soloTitle}>{tx.foundTitle}</h2>
                 <p className={s.soloText}>{tx.foundText(found.profile.login, found.readme.split("\n").length)}</p>
               </>
+            ) : found.readme === undefined ? (
+              <>
+                <h2 className={s.soloTitle}>{tx.unreadTitle}</h2>
+                <p className={s.soloText}>{tx.unreadText(found.profile.login)}</p>
+              </>
             ) : (
               <>
                 <h2 className={s.soloTitle}>{tx.keepTitle}</h2>
@@ -232,8 +240,18 @@ export default function LoginStep({
               </>
             )}
             <div className={s.choices}>
+              {found.readme === undefined && (
+                <button type="button" className={s.choice} onClick={next}>
+                  <RefreshCw aria-hidden="true" />
+                  <span>
+                    <b>{tx.readAgain}</b>
+                    <small>{tx.readAgainNote}</small>
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              )}
               {found.readme && (
-                <button type="button" className={s.choice} onClick={() => onDone(found.profile, found.readme, "github")}>
+                <button type="button" className={s.choice} onClick={() => onDone(found.profile, found.readme ?? null, "github")}>
                   <FileText aria-hidden="true" />
                   <span>
                     <b>{tx.startFromReadme}</b>

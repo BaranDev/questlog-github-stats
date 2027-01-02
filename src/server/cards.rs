@@ -18,6 +18,8 @@ pub(super) async fn card_at<F: Fetcher>(
     q.insert("user".into(), user);
     // a card with its own painting has no scene to name: /octocat/forest/night
     let own = Widget::from_path(&widget).is_some_and(Widget::has_own_painting);
+    // and no scene is called night: /octocat/stats/night
+    let own = own || (parts.len() == 1 && matches!(parts.as_slice()[0].as_str(), "day" | "night"));
     for key in if own { ["time", "scene"] } else { ["scene", "time"] } {
         if let Some(v) = parts.next() {
             q.insert(key.into(), v);
@@ -78,7 +80,7 @@ pub(super) async fn serve_card<F: Fetcher>(
     if app.store.is_unknown(&req.user, now) {
         return message(&app, w, req.look, UNKNOWN.into(), "unknown", ip).await;
     }
-    match app.queue.enqueue(&req.user, ip) {
+    match app.queue.enqueue(&req.user, asker(&headers).as_deref()) {
         Enqueued::Waiting { eta_secs, paused } => {
             message(&app, w, req.look, placeholder_text(eta_secs, paused), "placeholder", ip).await
         }

@@ -194,7 +194,7 @@ export default function Home() {
                   {H.copy.show}
                 </button>
               </div>
-              <p id="login-said" className={s.said} role="status" data-wrong={wrong || (!guest && ["unknown", "failed", "offline", "error"].includes(status)) ? "" : undefined}>
+              <p id="login-said" className={s.said} role="status" data-wrong={wrong || (!guest && ["unknown", "failed", "removed", "offline", "error"].includes(status)) ? "" : undefined}>
                 {said}
               </p>
             </form>

@@ -75,8 +75,8 @@ fn goldens() {
         cases.push((format!("forest-{}-placeholder", w.key()), wait.unwrap()));
     }
     for (name, text) in [
-        ("forest-stats-unknown", "No GitHub user with that name"),
-        ("forest-stats-busy", "Too busy right now, try again in a minute"),
+        ("forest-stats-unknown", "No GitHub user with that name. Organizations have no card"),
+        ("forest-stats-busy", "Too busy right now, try again later"),
         ("forest-stats-quota", "GitHub asked us to slow down. Your card will be ready in about 24 min"),
         ("forest-stats-bad-scene", "Unknown scene 'castel'"),
     ] {

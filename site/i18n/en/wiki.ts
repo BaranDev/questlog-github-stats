@@ -184,7 +184,7 @@ export const wiki = {
     placeholder:
       "The first time anyone asks for your login, questlog fetches your stats from GitHub. It takes a few seconds: refresh and your card is there.",
     quota: "GitHub's hourly limit is used up. Your login waits in line and the card says how many minutes are left.",
-    unknown: "No GitHub account has this login. Check the spelling; questlog remembers a missing login for an hour.",
+    unknown: "No GitHub user has this login. Organizations have no cards. Check the spelling; questlog remembers a missing login for an hour.",
     busy: "Too many new logins are waiting, or too many came from one network this hour. Try again in a while.",
     failed: "GitHub didn't answer when your stats were fetched. questlog waits a little before it tries again.",
     error: "A parameter is wrong, here scene=castel. The card names the parameter and what it takes.",

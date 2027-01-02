@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.11.5
+
+**Cards**
+
+- **The percent sign looks like one.** On the languages card it read as a Z. A language with less than half a percent now says <1% instead of 0%, and the one beside it no longer says 100%.
+- Jupyter Notebook is written as Jupyter where the whole name has no room, and the stats card no longer cuts Commits or Followers in the witch cottage or beside very big numbers.
+- A count of one is written as one: 1 Star, 1 Follower.
+- `/you/stats/night` works like `/you/stats/forest/night`. A slash at the end, capitals in the card's name and `&amp;` in place of `&` no longer give a broken or an error card.
+- Accounts with more than 1,000 repositories get the stars of their 1,000 most starred ones, not of any 1,000.
+- Older GitHub logins with two hyphens in a row, or one at the end, have cards too.
+
+**Profile builder**
+
+- **Banners stay when your numbers arrive.** For a login questlog had not seen before, every banner in the preview turned into an error card after a few seconds. The README you copied was fine.
+- A new card never lands inside another card, a table or a block of code.
+- When GitHub does not hand over your README, the builder says so and tries again, instead of starting a new one.
+- The tour's "Add one for me" keeps what you typed, and its button works on the smallest phones. The builder's title is back on phones.
+- A README with Windows line ends, or with `<!--` in code, works like any other.
+- An organization is told that cards show a person's numbers, not that it does not exist.
+
+**Service**
+
+- 1,500 new people an hour instead of 600, and half of that is always left for people on the site.
+- When GitHub asks for a short break, questlog takes a short break, not one until the end of the hour.
+
 ## 2.11.4
 
 - **Letters you can read.** M, W, m and w had gaps so narrow that bold text closed them. They are wider now, on every card, every banner and in the film of your year. G, Q, #, @, & and a few other signs are redrawn too, and wide letters of other alphabets, such as Ш and Ж, stay open in bold. Cards already in a README show the new letters by themselves.

@@ -40,7 +40,7 @@ pub(super) async fn subscribe<F: Fetcher>(State(app): State<Arc<App<F>>>, header
     if !s.website.is_empty() {
         return ok();
     }
-    match app.newsletter.subscribe(&s.email, &s.place, client_ip(&headers).as_deref(), now_secs()) {
+    match app.newsletter.subscribe(&s.email, &s.place, network(&headers).as_deref(), now_secs()) {
         Ok(()) => ok(),
         Err(Refused::Closed) => wrong(StatusCode::SERVICE_UNAVAILABLE, None, "The newsletter is not open yet. Try again in a few days."),
         Err(Refused::BadAddress) => {
@@ -70,7 +70,7 @@ pub(super) async fn suggest<F: Fetcher>(State(app): State<Arc<App<F>>>, headers:
         return ok();
     }
     let owner = std::env::var("ADMIN_EMAILS").ok().and_then(|v| Some(v.split(',').next()?.trim().to_string())).filter(|v| !v.is_empty());
-    match app.newsletter.suggest(owner.as_deref(), &s.text, &s.email, &s.place, client_ip(&headers).as_deref()).await {
+    match app.newsletter.suggest(owner.as_deref(), &s.text, &s.email, &s.place, network(&headers).as_deref()).await {
         Ok(()) => ok(),
         Err(Refused::Empty) => wrong(StatusCode::BAD_REQUEST, Some("text"), "Write your suggestion first."),
         Err(Refused::BadAddress) => {

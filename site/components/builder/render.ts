@@ -18,7 +18,7 @@ const PURIFY = {
 };
 
 /** Where the preview loads a card from: this site, so a self-hosted or local copy draws its own cards. `v` changes
- * only to load a card again after its stats arrive; the server ignores it. */
+ * only to load a card again after its stats arrive; a banner has none, and refuses options it does not know. */
 export function previewSrc(url: string, ownHost: string, v: number) {
   const card = parseCard(url, ownHost);
   if (!card) return url;
@@ -29,7 +29,7 @@ export function previewSrc(url: string, ownHost: string, v: number) {
     return url;
   }
   const local = new URL(`${u.pathname}${u.search}`, location.origin);
-  if (v) local.searchParams.set("v", String(v));
+  if (v && card.widget !== "decorations") local.searchParams.set("v", String(v));
   return local.href;
 }
 

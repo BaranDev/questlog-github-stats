@@ -60,8 +60,8 @@ pub const DEMO: &str = "public, max-age=86400";
 const DEMO_USER: &str = "demo-adventurer";
 const DEMO_STATS: &str = include_str!("../../tests/fixtures/sample.json");
 pub const ASSET: &str = "public, max-age=604800";
-const UNKNOWN: &str = "No GitHub user with that name";
-const BUSY: &str = "Too busy right now, try again in a minute";
+const UNKNOWN: &str = "No GitHub user with that name. Organizations have no card";
+const BUSY: &str = "Too busy right now, try again later";
 const FAILED: &str = "GitHub is not answering, try again later";
 const REMOVED: &str = "This person asked not to be shown";
 
@@ -147,7 +147,7 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
             r = r.route(&old, get(move || async move { Redirect::permanent(&format!("/blog/{p}")) }));
         }
     }
-    for f in ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "blog/feed.xml"] {
+    for f in ["favicon.ico", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "blog/feed.xml"] {
         r = r.route(&format!("/{f}"), get(move || async move { static_file(f, PAGE) }));
     }
     r
@@ -182,10 +182,12 @@ pub fn router<F: Fetcher>(app: Arc<App<F>>) -> Router {
         .route("/{widget}", get(card::<F>))
         // the short form: /octocat/stats, /octocat/stats/forest-misty, /octocat/stats/forest-misty/night
         .route("/{user}/{widget}", get(card_at::<F>))
+        .route("/{user}/{widget}/", get(card_at::<F>))
         .route("/{user}/{widget}/{scene}", get(card_at::<F>))
         .route("/{user}/{widget}/{scene}/{time}", get(card_at::<F>))
         .with_state(app.clone())
         .layer(axum::middleware::from_fn(page_for_404))
+        .layer(axum::middleware::from_fn(plain_ampersands))
         .layer(axum::middleware::from_fn_with_state(app, log_request::<F>))
 }
 
@@ -198,6 +200,19 @@ async fn page_for_404(req: axum::extract::Request, next: axum::middleware::Next)
         return res;
     }
     (StatusCode::NOT_FOUND, static_file("404.html", MISSING)).into_response()
+}
+
+/// A README writes the & of an address as &amp; in HTML. GitHub and browsers turn it back; some other readers take the
+/// address as it is written, so it is turned back here.
+async fn plain_ampersands(mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    if let Some(q) = req.uri().query().filter(|q| q.contains("&amp")) {
+        let q = q.replace("&amp;", "&");
+        let fixed = format!("{}?{}", req.uri().path(), q.strip_suffix("&amp").unwrap_or(&q));
+        if let Ok(uri) = fixed.parse() {
+            *req.uri_mut() = uri;
+        }
+    }
+    next.run(req).await
 }
 
 /// One log line per request. Busy and failed answers are WARN, server errors ERROR. A request with the owner's login
@@ -347,7 +362,18 @@ fn client_ip(h: &HeaderMap) -> Option<String> {
     if ua.starts_with("github-camo") {
         return None;
     }
+    network(h)
+}
+
+/// The visitor's address as Cloudflare saw it, whatever program they say they are. For the forms, which the proxy never
+/// sends.
+fn network(h: &HeaderMap) -> Option<String> {
     h.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).map(str::to_string)
+}
+
+/// Who asks for a new login: an address, the proxy as one visitor of its own, or None for a local request.
+fn asker(h: &HeaderMap) -> Option<String> {
+    client_ip(h).or_else(|| network(h).map(|_| crate::queue::PROXY.to_string()))
 }
 
 #[cfg(test)]
@@ -510,7 +536,7 @@ mod tests {
     #[tokio::test]
     async fn errors_are_images() {
         let (base, _) = serve(QueueConfig::default()).await;
-        for (url, want) in [("/stats", "error"), ("/stats?user=a--b", "error"), ("/languages?user=a&scene=castel", "error")] {
+        for (url, want) in [("/stats", "error"), ("/stats?user=a_b", "error"), ("/languages?user=a&scene=castel", "error")] {
             let (kind, cache, _) = get(&format!("{base}{url}"), &[]).await;
             assert_eq!((kind.as_str(), cache.as_str()), (want, DEMO), "{url}: a bad URL never changes, cached a day");
         }
@@ -769,7 +795,7 @@ mod tests {
         assert_eq!(v["new_users"]["open"], true);
         assert!(v.get("github").is_none() && v.get("quota").is_none(), "no capacities in public: {v}");
         let full: serde_json::Value = reqwest::get(format!("{base}/admin/health")).await.unwrap().json().await.unwrap();
-        assert_eq!(full["new_users"]["per_hour"], 600);
+        assert_eq!(full["new_users"]["per_hour"], 1500);
         assert!(full["traffic"].as_array().is_some_and(|t| t.len() == 60) && full["recent"].is_array(), "{full}");
         let client = reqwest::Client::new();
         for path in ["/admin/health", "/admin/people", "/admin/status", "/static/admin/status.html"] {
@@ -895,12 +921,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_address_copied_out_of_html_works() {
+        let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
+        app.store.put(derive(&RawUser { login: "octo".into(), ..Default::default() }, now_secs())).unwrap();
+        for (written, plain) in [
+            ("/decorations/workbench?title=Hi&amp;code=npm%20i&amp;time=night", "/decorations/workbench?title=Hi&code=npm%20i&time=night"),
+            ("/decorations/workbench?title=Hi&amp", "/decorations/workbench?title=Hi"),
+            ("/stats?scene=castle&amp;user=octo", "/stats?scene=castle&user=octo"),
+            ("/decorations/workbench?title=Q%26amp;A", "/decorations/workbench?title=Q%26amp%3BA"), // part of the words
+        ] {
+            let (a, b) = (get(&format!("{base}{written}"), &[]).await, get(&format!("{base}{plain}"), &[]).await);
+            assert_eq!((a.0.as_str(), &a.2), ("card", &b.2), "{written}");
+        }
+    }
+
+    #[tokio::test]
     async fn the_short_path_draws_the_same_card() {
         let (base, app) = serve(QueueConfig { workers: 0, ..Default::default() }).await;
         app.store.put(derive(&RawUser { login: "octo".into(), ..Default::default() }, now_secs())).unwrap();
         for (short, long) in [
             ("/octo/stats", "/stats?user=octo"),
             ("/octo/streak/castle", "/streak?user=octo&scene=castle"),
+            ("/octo/stats/night", "/stats?user=octo&time=night"),
+            ("/octo/stats/", "/stats?user=octo"),
+            ("/octo/Stats", "/stats?user=octo"),
             ("/octo/languages/forest-misty/night?langs=3", "/languages?user=octo&scene=forest-misty&time=night&langs=3"),
         ] {
             let (a, b) = (get(&format!("{base}{short}"), &[]).await, get(&format!("{base}{long}"), &[]).await);

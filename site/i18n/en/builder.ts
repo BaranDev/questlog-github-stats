@@ -82,8 +82,8 @@ export const builder = {
       checkNow: "Check now",
       placeholder: (login: string) =>
         `Getting ${login}'s GitHub stats for the first time. Until they arrive your cards say <b>"Getting your numbers"</b>. That's normal: it takes a few seconds, and the preview updates by itself.`,
-      unknown: (login: string) => `GitHub has no account named <b>${login}</b>, so the cards say "No GitHub user with that name".`,
-      busy: "questlog is busy right now, so some cards may show a busy message. Wait a minute, then try again.",
+      unknown: (login: string) => `GitHub has no user named <b>${login}</b>, so the cards have nothing to show. Check the spelling. Organizations have no cards.`,
+      busy: "questlog is busy right now, so some cards may show a busy message. Try again in a few minutes.",
       failed: "GitHub didn't answer just now. Try again in a minute.",
       offline: "questlog didn't answer. Check your connection, then try again in a minute.",
     },
