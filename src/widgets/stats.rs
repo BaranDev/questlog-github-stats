@@ -9,9 +9,11 @@ use crate::widgets::{CLOSEST, LEFT, Look, TITLE_ROOM, WIDE, head, step};
 const COLUMN: i64 = 69;
 /// How far a crowded card may write over the edge of the scene's fire.
 const SPILL: i64 = 5;
+/// And how far when a word would be cut otherwise.
+const MOST: i64 = 13;
 /// Ways to write the counts, from roomy to tight: counts above this are written short (12.3k), the air on each side of
 /// them, and how far they go over the fire's edge. The first with room for every word is used.
-const WAYS: [(u64, i64, i64); 4] = [(9_999, 1, 0), (999, 1, 0), (999, 0, 0), (999, 0, SPILL)];
+const WAYS: [(u64, i64, i64); 5] = [(9_999, 1, 0), (999, 1, 0), (999, 0, 0), (999, 0, SPILL), (999, 0, MOST)];
 
 type Row = (&'static str, &'static str, u64);
 
@@ -63,7 +65,8 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
         [("commits", "Commits", s.commits), ("prs", "PRs", s.prs), ("reviews", "Reviews", s.reviews), ("issues", "Issues", s.issues)],
         [("stars", "Stars", s.stars), ("repos", "Repos", s.repos), ("followers", "Followers", s.followers), ("contributions", "Total", s.contributions)],
     ];
-    let columns = columns.map(|rows| rows.into_iter().filter(|(k, _, _)| shown(k)).collect::<Vec<_>>());
+    let one = |(k, word, n): Row| (k, if n == 1 { word.strip_suffix('s').unwrap_or(word) } else { word }, n); // 1 Star
+    let columns = columns.map(|rows| rows.into_iter().filter(|(k, _, _)| shown(k)).map(one).collect::<Vec<_>>());
     let p = plan(c.letters, look, &columns, c.scene.stats_right);
     let most = columns.iter().map(Vec::len).max().unwrap_or(0) as i64;
     let row = step(y, most, look.note.len() as i64).max(CLOSEST);
@@ -130,15 +133,18 @@ mod tests {
         for scene in a.scene_names() {
             let img = draw(&a, Widget::Stats, &Look { scene: scene.into(), hide: ["title".to_string()].into(), ..Default::default() }, &s).unwrap().layer;
             let right = (0..img.px.len()).filter(|&i| img.px[i][3] > 0).map(|i| i % img.w).max().unwrap() as i64;
-            assert!(right <= a.scene(scene).unwrap().stats_right + 1 + super::SPILL, "{scene}: {right}");
+            assert!(right <= a.scene(scene).unwrap().stats_right + 1 + super::MOST, "{scene}: {right}");
         }
     }
 
     #[test]
     fn no_word_is_cut_beside_everyday_counts() {
         let a = Assets::embedded().unwrap();
-        for scene in a.scene_names().into_iter().filter(|s| *s != "witch-cottage") {
-            for (commits, followers, total) in [(606, 60, 5_254), (1_234, 180, 9_999), (2_800, 999, 48_800), (99_900, 3_700, 99_900)] {
+        for scene in a.scene_names() {
+            for (commits, followers, total) in [(606, 60, 5_254), (1_234, 180, 9_999), (2_800, 999, 48_800), (99_900, 3_700, 99_900), (150_000, 1_500, 180_000)] {
+                if scene == "witch-cottage" && commits > 2_000 {
+                    continue; // its fire leaves less room
+                }
                 let columns = [vec![("commits", "Commits", commits), ("reviews", "Reviews", 999)], vec![("followers", "Followers", followers), ("contributions", "Total", total)]];
                 let p = super::plan(&a.letters, &Look::default(), &columns, a.scene(scene).unwrap().stats_right);
                 assert!(p.fits, "{scene}: {:?}", p.values);

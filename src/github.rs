@@ -32,7 +32,7 @@ const PROFILE: &str = "query($login: String!, $after: String) {
   user(login: $login) {
     login createdAt
     followers { totalCount } pullRequests { totalCount } issues { totalCount }
-    repositories(first: 100, after: $after, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
+    repositories(first: 100, after: $after, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, orderBy: {field: STARGAZERS, direction: DESC}) {
       totalCount pageInfo { hasNextPage endCursor }
       nodes { stargazerCount languages(first: 10, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name } } } }
     }
@@ -43,7 +43,7 @@ const PROFILE: &str = "query($login: String!, $after: String) {
 }";
 /// Heavy accounts exceed GitHub's resource limits when every year is asked for in one query.
 const YEARS_PER_QUERY: i64 = 4;
-const MAX_PAGES: usize = 10; // 1,000 repos
+const MAX_PAGES: usize = 10; // 1,000 repos, the most starred ones
 
 /// One aliased contributionsCollection per year: a collection may span one year at most.
 fn years_query(first: i64, last: i64) -> String {
@@ -118,6 +118,10 @@ impl<T: Transport> GitHub<T> {
     }
 
     pub async fn raw(&self, login: &str) -> Result<(RawUser, Option<Quota>), FetchError> {
+        self.raw_at(login, now_secs()).await
+    }
+
+    async fn raw_at(&self, login: &str, now: u64) -> Result<(RawUser, Option<Quota>), FetchError> {
         let (mut user, mut after, mut repos) = (Value::Null, Value::Null, Vec::new());
         for _ in 0..MAX_PAGES {
             let (page, _) = self.query(PROFILE, json!({"login": login, "after": after})).await?;
@@ -137,7 +141,6 @@ impl<T: Transport> GitHub<T> {
             .and_then(|s| s.get(..4))
             .and_then(|y| y.parse().ok())
             .ok_or_else(|| FetchError::Transient("profile without createdAt".into()))?;
-        let now = now_secs();
         let last = civil_from_days(day_of(now)).0;
         let past = self.load_past(login, first, now);
         // the years already kept run first..=k with no gaps; read from the one after
@@ -155,9 +158,11 @@ impl<T: Transport> GitHub<T> {
         for y in kept..=last {
             years.insert(y, year(cal.get(&format!("y{y}")).unwrap_or(&Value::Null)));
         }
-        // keep every year that is over; a full read restarts the 30 days
+        // keep every year that is over; west of here the old one lasts some hours longer, so it is read again on the
+        // first two days of January. A full read restarts the 30 days
         let read_at = past.as_ref().map_or(now, |p| p.read_at);
-        let done = years.range(..last).map(|(&y, r)| (y, r.clone())).collect();
+        let over = civil_from_days(day_of(now) - 2).0;
+        let done = years.range(..over).map(|(&y, r)| (y, r.clone())).collect();
         self.save_past(login, &PastYears { read_at, first, years: done });
         let raw = RawUser {
             login: user["login"].as_str().unwrap_or(login).to_string(),
@@ -309,6 +314,16 @@ impl Http {
     }
 }
 
+/// When to ask again after GitHub said no: in the seconds it names, when the hour's quota refills if that is used up, and
+/// in a minute otherwise (its limit on bursts also sends the hour's reset, which is not the one to wait for).
+fn asks_again_at(now: u64, retry_after: Option<u64>, remaining: Option<u64>, reset: Option<u64>) -> u64 {
+    match (retry_after, remaining, reset) {
+        (Some(secs), _, _) => now + secs,
+        (None, Some(0), Some(reset)) => reset,
+        _ => now + 60,
+    }
+}
+
 impl Transport for Http {
     fn post(&self, body: Value) -> impl Future<Output = Result<Value, FetchError>> + Send {
         async move {
@@ -321,9 +336,10 @@ impl Transport for Http {
                 .await
                 .map_err(|e| FetchError::Transient(e.to_string()))?;
             let status = res.status();
-            let reset = res.headers().get("x-ratelimit-reset").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
             if status == 403 || status == 429 {
-                return Err(FetchError::RateLimited { reset_at: reset.unwrap_or(now_secs() + 60) });
+                let n = |k: &str| res.headers().get(k).and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
+                let reset_at = asks_again_at(now_secs(), n("retry-after"), n("x-ratelimit-remaining"), n("x-ratelimit-reset"));
+                return Err(FetchError::RateLimited { reset_at });
             }
             if !status.is_success() {
                 if let Some(app) = self.app.as_ref().filter(|_| status == 401) {
@@ -341,6 +357,14 @@ mod tests {
     use super::*;
     use std::collections::VecDeque;
     use std::sync::Mutex;
+
+    #[test]
+    fn a_burst_limit_does_not_stop_the_hour() {
+        assert_eq!(asks_again_at(1000, Some(30), Some(4000), Some(4600)), 1030, "the seconds GitHub names");
+        assert_eq!(asks_again_at(1000, None, Some(0), Some(4600)), 4600, "the quota is used up");
+        assert_eq!(asks_again_at(1000, None, Some(4000), Some(4600)), 1060);
+        assert_eq!(asks_again_at(1000, None, None, None), 1060);
+    }
 
     #[derive(Default)]
     struct Script(Mutex<VecDeque<Value>>, Mutex<Vec<Value>>);
@@ -412,11 +436,15 @@ mod tests {
                 "contributionCalendar": {"weeks": [{"contributionDays": [{"date": format!("{y}-06-02"), "contributionCount": 9}]}]}});
             json!({"data": {"rateLimit": {"remaining": 4980, "resetAt": "2026-10-11T12:00:00Z"}, "user": {format!("y{y}"): cal}}})
         };
-        s.0.lock().unwrap().extend([profile(false, 1), years(), profile(false, 1), now_only()]);
-        let first = g.raw("octocat").await.unwrap().0;
-        let again = g.raw("octocat").await.unwrap().0;
+        let at = |date: &str| crate::dates::parse_utc(&format!("{}-{date}T12:00:00Z", this_year())).unwrap();
+        s.0.lock().unwrap().extend([profile(false, 1), years(), profile(false, 1), years(), profile(false, 1), now_only()]);
+        g.raw_at("octocat", at("01-02")).await.unwrap();
+        let first = g.raw_at("octocat", at("01-03")).await.unwrap().0;
+        let again = g.raw_at("octocat", at("01-04")).await.unwrap().0;
         let sent = s.1.lock().unwrap();
         let q = sent[3]["query"].as_str().unwrap();
+        assert!(q.contains(&format!("y{}:", this_year() - 1)), "on 2 January last year may have grown: {q}");
+        let q = sent[5]["query"].as_str().unwrap();
         assert!(q.contains(&format!("y{}:", this_year())) && !q.contains(&format!("y{}:", this_year() - 1)), "{q}");
         assert_eq!(again.years[0], first.years[0], "last year from disk");
         assert_eq!(again.years[1].commits, 9, "this year read again");

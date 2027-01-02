@@ -66,7 +66,7 @@ function restore(): Partial<Saved> & { oldLogin?: string } {
           : null;
       return {
         profile,
-        text: typeof v.text === "string" ? v.text : "",
+        text: typeof v.text === "string" ? v.text.replace(/\r\n?/g, "\n") : "",
         theme: v.theme === "light" ? "light" : "dark",
         tour: v.tour !== false,
         coached: v.coached === true,
@@ -81,6 +81,18 @@ function restore(): Partial<Saved> & { oldLogin?: string } {
   } catch {
     return {};
   }
+}
+
+/** Where the cursor is after the text changed somewhere else, so the next card still lands where it was. */
+function follow(at: number | null, from: string, to: string) {
+  if (at === null || from === to) return at;
+  const most = Math.min(from.length, to.length);
+  let head = 0;
+  while (head < most && from[head] === to[head]) head++;
+  let tail = 0;
+  while (tail < most - head && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail++;
+  if (at >= from.length - tail) return at + to.length - from.length;
+  return at > head ? to.length - tail : at;
 }
 
 async function toClipboard(text: string): Promise<boolean> {
@@ -455,12 +467,14 @@ export default function ProfileBuilder() {
     else h.push({ text, at: t, typing: !!o.typing });
     if (h.length > 80) h.shift();
     setCanUndo(true);
+    cursor.current = follow(cursor.current, text, next);
     setText(next);
     if (o.now) setShown(next);
   };
   const undo = () => {
     const last = history.current.pop();
     if (last) {
+      cursor.current = follow(cursor.current, text, last.text);
       setText(last.text);
       setShown(last.text);
     }
@@ -479,11 +493,12 @@ export default function ProfileBuilder() {
     if (t === "write" && sel !== null) closeOptions();
   };
 
+  const addFirst = useRef(() => {});
   // the tour opens by itself once, right after the login; its steps are fixed when it opens
   const openCoach = () => {
     setTourAsk(false);
     setSel(null);
-    setCoach(coachSteps(purpose, spots.length === 0, () => (noLogin ? addDecoration("reading-nook") : add("stats", "forest")), noLogin));
+    setCoach(coachSteps(purpose, spots.length === 0, () => addFirst.current(), noLogin));
     setCoachOpen(true);
   };
   useEffect(() => {
@@ -522,7 +537,10 @@ export default function ProfileBuilder() {
   const onLogin = (p: Profile, next: string | null, start: Start) => {
     const old = profile?.login;
     let t = next ?? text;
-    if (start === "keep" && old && old.toLowerCase() !== p.login.toLowerCase()) t = renameUser(t, old, p.login, env.host);
+    if (start === "keep" && old && old.toLowerCase() !== p.login.toLowerCase()) {
+      t = renameUser(t, old, p.login, env.host);
+      setOriginal(null); // that README was somebody else's
+    }
     history.current = [];
     setCanUndo(false);
     setProfile(p);
@@ -619,6 +637,9 @@ export default function ProfileBuilder() {
     if (narrow) setTab("preview");
     say(m.builder.profile.addedDecoration(decorationLabel(name), narrow));
   };
+
+  // the tour's own button, pressed after the text may have changed
+  addFirst.current = () => (noLogin ? addDecoration("reading-nook") : add("stats", "forest"));
 
   const applyTemplate = (kind: TemplateKind) => {
     if (!profile) return;

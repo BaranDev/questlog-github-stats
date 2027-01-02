@@ -28,13 +28,12 @@ pub struct ParamError {
     pub message: String,
 }
 
-/// GitHub's login rules: 1–39 characters, letters, digits and single hyphens, not at either end.
+/// GitHub's login rules: 1–39 characters, letters, digits and hyphens, not first. Accounts from before today's rules also
+/// have two in a row or one at the end.
 pub fn valid_login(s: &str) -> bool {
     (1..=39).contains(&s.len())
         && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
         && !s.starts_with('-')
-        && !s.ends_with('-')
-        && !s.contains("--")
 }
 
 pub(crate) fn clip(s: &str) -> String {
@@ -42,7 +41,7 @@ pub(crate) fn clip(s: &str) -> String {
 }
 
 pub(crate) fn text(s: &str) -> String {
-    s.trim().chars().take(MAX_TEXT).collect()
+    s.trim().chars().map(|c| if c.is_control() { ' ' } else { c }).take(MAX_TEXT).collect()
 }
 
 /// `key:Text,key:Text`, for labels and values.
@@ -265,11 +264,12 @@ mod tests {
     fn logins_are_normalized_or_refused() {
         assert_eq!(ok(&[("user", " OctoCat ")]).user, "octocat", "one cache entry per user");
         let long = "x".repeat(40);
-        for bad in ["octo cat", "a--b", "-a", "a-", long.as_str(), "../x", "a_b"] {
+        for bad in ["octo cat", "-a", long.as_str(), "../x", "a_b"] {
             assert!(err(&[("user", bad)]).message.contains("not a GitHub login"), "{bad}");
         }
         assert!(err(&[]).message.starts_with("Add ?user="));
         assert!(valid_login(&"x".repeat(39)));
+        assert!(valid_login("a--b") && valid_login("a-"), "older accounts");
     }
 
     #[test]
@@ -281,6 +281,7 @@ mod tests {
         assert_eq!(r.look.labels["commits"], "Deeds");
         assert_eq!(r.look.labels["prs"], "Pacts");
         assert_eq!(r.look.title.as_deref(), Some("My Journey"));
+        assert_eq!(ok(&[("user", "a"), ("title", "My\tnew\nquest")]).look.title.as_deref(), Some("My new quest"));
         let long = "t".repeat(200);
         assert_eq!(ok(&[("user", "a"), ("title", long.as_str())]).look.title.unwrap().len(), 60);
     }

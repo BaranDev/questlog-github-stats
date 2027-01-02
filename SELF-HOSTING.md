@@ -15,7 +15,7 @@ They live in `.env`; [.env.example](.env.example) lists them.
 |---|---|
 | `GITHUB_TOKEN` | a fine-grained token that can read public repositories. With your own token, your instance can count your private contributions too |
 | `GITHUB_APP_ID`, `GITHUB_APP_KEY` | a GitHub App in place of the token, see below. With both, the token is what is left when the App cannot sign in |
-| `NEW_LOGINS_PER_HOUR` | how many logins are fetched for the first time each hour, 600 by default. Raise it for a busy day; GitHub's own limit still pauses fetching when it runs low |
+| `NEW_LOGINS_PER_HOUR` | how many logins are fetched for the first time each hour, 1,500 by default. Raise it for a busy day; GitHub's own limit still pauses fetching when it runs low |
 | `PORT`, `HOST` | where the server listens, `8080` on all addresses by default |
 | `DATA_DIR` | where it keeps its cache, `/data` by default |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS` | who may open the admin pages, see below |

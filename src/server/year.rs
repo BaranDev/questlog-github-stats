@@ -43,7 +43,7 @@ pub(super) async fn year<F: Fetcher>(State(app): State<Arc<App<F>>>, Path(login)
     if app.store.is_unknown(&login, now) {
         return answer(StatusCode::NOT_FOUND, "unknown", serde_json::json!({}));
     }
-    match app.queue.enqueue(&login, client_ip(&headers).as_deref()) {
+    match app.queue.enqueue(&login, asker(&headers).as_deref()) {
         Enqueued::Waiting { eta_secs, .. } => wait(eta_secs),
         Enqueued::Full | Enqueued::IpLimited => answer(StatusCode::TOO_MANY_REQUESTS, "busy", serde_json::json!({})),
         Enqueued::Failed => answer(StatusCode::BAD_GATEWAY, "failed", serde_json::json!({})),

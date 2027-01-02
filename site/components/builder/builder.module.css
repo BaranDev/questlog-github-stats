@@ -24,15 +24,17 @@
 
 
 .small {
+  --side: 1rem;
   min-height: 2.5rem;
-  padding: 0 1rem;
+  padding: 0 var(--side);
   font-size: 1.012rem;
 }
 
 .quiet {
+  --side: 0.5rem;
   min-height: 2.5rem;
   margin: 0;
-  padding: 0 0.5rem;
+  padding: 0 var(--side);
   background: none;
   box-shadow: none;
   color: var(--soft);

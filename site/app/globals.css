@@ -184,7 +184,8 @@ pre code {
   gap: 0.55rem;
   min-height: 3rem;
   margin: var(--px);
-  padding: 0.1rem 1.25rem 0.3rem;
+  --side: 1.25rem;
+  padding: 0.1rem var(--side) 0.3rem;
   border: 0;
   border-radius: 0;
   background: var(--plate);
@@ -208,7 +209,7 @@ pre code {
 }
 
 .btn:active {
-  padding: 0.3rem 1.25rem 0.1rem;
+  padding: 0.3rem var(--side) 0.1rem;
   box-shadow:
     0 calc(-1 * var(--px)) var(--ink),
     0 var(--px) var(--ink),
@@ -570,9 +571,19 @@ img[src*="/streak"] {
 }
 
 /* a tool needs its room: only a strip of the painting */
+/* as low as its words allow: on a phone the links take two lines, and the title still needs its own */
+.place-low {
+  min-height: clamp(8rem, 9.5vw, 9rem);
+  min-height: round(clamp(8rem, 9.5vw, 9rem), 4px);
+}
+
+.place-low .place-art {
+  position: absolute;
+  inset: 0;
+}
+
 .place-low .place-art img {
-  height: clamp(8rem, 9.5vw, 9rem);
-  height: round(clamp(8rem, 9.5vw, 9rem), 4px);
+  height: 100%;
   object-position: 50% 74%;
 }
 
@@ -581,6 +592,9 @@ img[src*="/streak"] {
 }
 
 .place-low .place-in {
+  position: relative;
+  gap: 0.35rem;
+  min-height: inherit;
   padding-bottom: 0.75rem;
 }
 

@@ -72,7 +72,9 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
     let shares: Vec<String> = langs
         .iter()
         .map(|(name, share)| {
-            let real = format!("{}{}", (share * 100.0).round() as u64, look.word("percent", "%"));
+            // a small share is not none, and then the big one is not all
+            let n = if *share < 1.0 { (share * 100.0).round().min(99.0) as u64 } else { 100 };
+            let real = format!("{}{}", if n == 0 && *share > 0.0 { "<1".into() } else { n.to_string() }, look.word("percent", "%"));
             c.letters.fit(&look.value(&name.to_lowercase(), real), true, 60)
         })
         .collect();
@@ -83,8 +85,14 @@ pub fn render(c: &mut Card, look: &Look, s: &UserStats) {
         let at = list + i as i64 * row;
         c.bar((LEFT + 1, at, 7, 7), &[(1.0, color_of(name))]);
         c.say_right(share, end, at, Ink::Number, true);
+        let room = right - end - 6;
+        let whole = |l: &str| c.letters.width(l, false) <= room;
         let label = look.labels.get(&name.to_lowercase()).unwrap_or(name);
-        let label = c.letters.fit(label, false, right - end - 6);
+        // Jupyter says more than Jupyter Noteb...
+        let label = match label.rsplit_once(' ') {
+            Some((start, _)) if !whole(label) && whole(start) => start.to_string(),
+            _ => c.letters.fit(label, false, room),
+        };
         c.say(&label, end + 6, at, Ink::Text, false);
     }
     c.lines(&look.note, LEFT, list + langs.len() as i64 * row, WIDE, Ink::Text);
@@ -98,6 +106,19 @@ mod tests {
 
     fn layer(look: &Look, s: &UserStats) -> crate::canvas::Image {
         draw(&Assets::embedded().unwrap(), Widget::Languages, look, s).unwrap().layer
+    }
+
+    #[test]
+    fn a_small_share_is_not_none_and_a_long_name_ends_with_a_word() {
+        let langs = |l: &[(&str, f64)]| UserStats { languages: l.iter().map(|&(n, s)| (n.to_string(), s)).collect(), ..sample() };
+        let said = |words: &str| Look { values: [("python".to_string(), words.to_string())].into(), ..Default::default() };
+        let plain = |share: f64| layer(&Look::default(), &langs(&[("Python", share)]));
+        for (share, words) in [(0.003, "<1%"), (0.998, "99%"), (1.0, "100%"), (0.0, "0%")] {
+            assert_eq!(plain(share), layer(&said(words), &langs(&[("Python", share)])), "{share}");
+        }
+        let named = |l: &str| Look { labels: [("jupyter notebook".to_string(), l.to_string())].into(), ..Default::default() };
+        let jupyter = langs(&[("Jupyter Notebook", 0.9), ("Python", 0.1)]);
+        assert_eq!(layer(&Look::default(), &jupyter), layer(&named("Jupyter"), &jupyter));
     }
 
     #[test]
